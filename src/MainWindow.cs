@@ -175,7 +175,7 @@ namespace G7ProTurbo
 
             tabs = new[] { Get<RadioButton>("TabRules"), Get<RadioButton>("TabSticks"), Get<RadioButton>("TabTriggers"), Get<RadioButton>("TabOptions") };
             pages = new[] { rulesPage, Get<FrameworkElement>("SticksPage"), Get<FrameworkElement>("TriggersPage"), Get<FrameworkElement>("OptionsPage") };
-            foreach (var t in tabs) t.Checked += (s, e) => { for (int i = 0; i < pages.Length; i++) pages[i].Visibility = tabs[i].IsChecked == true ? Visibility.Visible : Visibility.Collapsed; ShowMode(); };
+            foreach (var t in tabs) t.Checked += (s, e) => { ShowPage(!EditorOpen); ShowMode(); };
 
             Say say = Toast;
             cards = new[] { new StickCard("Left stick", "Copy these settings to the right stick", say), new StickCard("Right stick", "Copy these settings to the left stick", say) };
@@ -205,6 +205,7 @@ namespace G7ProTurbo
             Get<Button>("ImportProfile").Click += (s, e) => Import();
             padView.Picked += PickOnDrawing;
             padView.Describe = Describe;
+            BuildMap();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + GetType().Assembly.GetName().Version.ToString(2);
 
@@ -535,10 +536,11 @@ namespace G7ProTurbo
                 if (shown.HasValue) { sent = shown.Value.Held(); output = shown; }
             }
             bool connected = h != null ? h.Slot >= 0 : slot >= 0;
-            padView.Show(connected, input, sent, output, now);
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
             if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
             var down = raw.Down;
+            if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
+            else { padView.Show(connected, input, sent, output, now); padView.ShowRear(RearDown(down)); }
             foreach (var c in rearChips) Highlight(c.Value, down.Contains(c.Key));
             foreach (var l in lights) l.Value.Fill = Ui.Brush(h != null && h.IsActive(l.Key) ? "Green" : "LineStrong");
         }
@@ -552,6 +554,7 @@ namespace G7ProTurbo
         void OnSignal(string signal)
         {
             if (heardSignals.Add(signal)) BuildRear();
+            if (Learned(signal)) return;
             if (EditorOpen) editor.OnSignal(signal);
         }
 
@@ -637,6 +640,7 @@ namespace G7ProTurbo
             else if (!wantHidden) { icon = "\uE73E"; color = "Green"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
             else if (!replugged) { icon = "\uE88E"; color = "Amber"; title = L.T("Unplug the controller, then plug it back in"); text = L.T("Same USB port, so that nothing is doubled. To avoid this step, choose simple mode in Options."); }
             else { icon = "\uE73E"; color = "Green"; title = L.T("Active"); text = L.T("Profile “{0}”. You can play, keep the tool open.", config.Profile.Name); }
+            if (statusIcon.Text != icon && !loading) Motion.Pop(statusIcon);
             statusIcon.Text = icon;
             statusIcon.Foreground = statusHalo.Fill = Ui.Brush(color);
             statusTitle.Text = title;
@@ -651,8 +655,8 @@ namespace G7ProTurbo
             Get<FrameworkElement>("ModeChoice").IsEnabled = services.CanHide && !Busy;
             padDot.Fill = Ui.Brush(found ? "Green" : "Red");
             padText.Text = found ? L.T("Plugged in") : L.T("Not plugged in");
-            bool standard = found && productId != 0 && productId != AdvancedMode;
-            rearHelp.Text = standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Hold View + X for 3 seconds to change mode.")
+            bool standard = found && StandardMode;
+            rearHelp.Text = standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
                 : rearChips.Count == 0 ? L.T("Press a rear button: it will show up here. If not, assign it a key in GameSir Nexus.") : "";
             rearHelp.Foreground = Ui.Brush(standard ? "Amber" : "Muted");
             rearHelp.Visibility = rearHelp.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -664,9 +668,13 @@ namespace G7ProTurbo
 
         void ShowEditor(bool show)
         {
+            bool was = EditorOpen;
+            StopLearning();
             editorHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            Get<FrameworkElement>("Pages").Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+            pagesBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
             if (show) { editingIn = config.Profile; tabs[0].IsChecked = true; }
+            ShowPage(false);
+            if (show != was) { if (show) Motion.Enter(editorHost, 28, 0); else Motion.Enter(pagesBox, -28, 0); }
             toast.Margin = new Thickness(0, 0, 0, show ? 84 : 24);
             if (show) HideToast(); else Keyboard.ClearFocus();
         }
@@ -691,6 +699,7 @@ namespace G7ProTurbo
             if (i >= 0) Rules[i] = rule; else Rules.Add(rule);
             ShowEditor(false);
             Changed();
+            if (i < 0) Motion.Enter(ruleList.Children[Rules.Count - 1], 0, 14, 260, 80);
             if (state == RunState.Stopped && slot >= 0) Toast(L.T("Rule saved"), L.T("Start"), async () => await StartAsync());
             else Toast(L.T("Rule saved"));
         }
@@ -700,10 +709,23 @@ namespace G7ProTurbo
             var list = Rules;
             int i = list.IndexOf(rule);
             if (i < 0) return;
+            double height = HeightOf(i);
             list.RemoveAt(i);
             Changed();
-            Toast(L.T("Rule deleted"), L.T("Cancel"), () => { list.Insert(Math.Min(i, list.Count), rule); Changed(); });
+            CloseUp(i, height);
+            Toast(L.T("Rule deleted"), L.T("Cancel"), () =>
+            {
+                int at = Math.Min(i, list.Count);
+                list.Insert(at, rule);
+                Changed();
+                if (Rules != list) return;
+                CloseUp(at + 1, -height);
+                Motion.Enter(ruleList.Children[at], 0, 0);
+            });
         }
+
+        double HeightOf(int card) { var c = (FrameworkElement)ruleList.Children[card]; return c.ActualHeight + c.Margin.Bottom; }
+        void CloseUp(int from, double height) { for (int i = from; i < ruleList.Children.Count; i++) Motion.Shift(ruleList.Children[i], height); }
 
         void Changed()
         {
@@ -733,11 +755,13 @@ namespace G7ProTurbo
 
         IEnumerable<string> KnownRear()
         {
-            return config.Names.Keys.Concat(config.Profiles.SelectMany(p => p.Rules).SelectMany(r => Rule.Parts(r.Source))).Concat(heardSignals).Where(s => !string.IsNullOrEmpty(s) && !Labels.IsPad(s)).Distinct().OrderBy(Labels.Source).Take(12).ToList();
+            return config.Names.Keys.Concat(config.Rear.Values).Concat(config.Profiles.SelectMany(p => p.Rules).SelectMany(r => Rule.Parts(r.Source))).Concat(heardSignals).Where(s => !string.IsNullOrEmpty(s) && !Labels.IsPad(s)).Distinct().OrderBy(Labels.Source).Take(12).ToList();
         }
 
         void BuildRear()
         {
+            FindRear();
+            FillMap();
             rearList.Children.Clear();
             rearChips.Clear();
             foreach (var s in KnownRear())
@@ -762,7 +786,7 @@ namespace G7ProTurbo
             foreach (var r in Rules) ruleList.Children.Add(RuleCard(r));
             padView.Marked = MarkedButtons();
             CountRules();
-            emptyState.Visibility = Rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            emptyState.Visibility = Rules.Count == 0 && !MapShown ? Visibility.Visible : Visibility.Collapsed;
         }
 
         IEnumerable<Btn> MarkedButtons() { return Rules.Where(r => r.Enabled).SelectMany(r => Rule.Parts(r.Source)).Where(Labels.IsPad).SelectMany(x => MacroText.ParseButtons(x.Substring(4))); }
@@ -835,6 +859,7 @@ namespace G7ProTurbo
 
         internal void Toast(string text, string label = null, Action action = null, bool isProblem = false)
         {
+            StopLearning();
             toastText.Text = text;
             toastIcon.Text = isProblem ? "\uE7BA" : "\uE73E";
             toastIcon.Foreground = Ui.Brush(isProblem ? "Amber" : "Green");
@@ -851,15 +876,16 @@ namespace G7ProTurbo
 
         void HideToast()
         {
+            StopLearning();
             if (toast.Visibility != Visibility.Visible) return;
             toastTimer.Stop();
-            Slide(16, 0, 140, () => { if (!toastTimer.IsEnabled) toast.Visibility = Visibility.Collapsed; });
+            Slide(16, 0, 140, () => { if (!toastTimer.IsEnabled && Learning == null) toast.Visibility = Visibility.Collapsed; });
         }
 
         void Slide(double y, double opacity, int ms, Action done)
         {
             var move = (TranslateTransform)toast.RenderTransform;
-            bool animate = SystemParameters.ClientAreaAnimation;
+            bool animate = Motion.Allowed;
             var fade = new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(ms));
             if (done != null) fade.Completed += (s, e) => done();
             toast.BeginAnimation(OpacityProperty, fade);

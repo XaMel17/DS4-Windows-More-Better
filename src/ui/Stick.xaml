@@ -14,23 +14,31 @@
     <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
 
     <DockPanel Margin="0,14,0,0">
-      <TextBlock x:Name="DeadZoneText" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      <Button x:Name="Measure" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Measure" Padding="8,3" Margin="0,-3,8,-3" ToolTip="Let go of the stick: the tool measures how much it trembles and picks the dead zone."/>
-      <TextBlock Text="Dead zone" VerticalAlignment="Center" ToolTip="Ignores small movements. Increase it if your character moves on its own."/>
+      <Button x:Name="Measure" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Measure" Padding="8,3" Margin="0,-3,-8,-3" ToolTip="Let go of the stick: the tool measures how much it trembles and picks the dead zone."/>
+      <TextBlock Text="Active range" VerticalAlignment="Center"/>
     </DockPanel>
-    <Slider x:Name="DeadZone" Maximum="40" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Dead zone"/>
+    <Grid>
+      <g:RangeTrack x:Name="Range"/>
+      <Slider x:Name="DeadZone" Style="{StaticResource Range}" AutomationProperties.Name="Dead zone" ToolTip="Ignores small movements. Increase it if your character moves on its own."/>
+      <Slider x:Name="Outer" Style="{StaticResource Range}" AutomationProperties.Name="Maximum reached at" ToolTip="The game receives the maximum before you push all the way."/>
+    </Grid>
+    <DockPanel>
+      <TextBlock x:Name="OuterText" DockPanel.Dock="Right" Style="{StaticResource Help}"/>
+      <TextBlock x:Name="DeadZoneText" Style="{StaticResource Help}"/>
+    </DockPanel>
 
-    <DockPanel Margin="0,10,0,0">
+    <DockPanel Margin="0,14,0,0">
       <TextBlock x:Name="ResponseText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
       <TextBlock Text="Response" ToolTip="Precise: fine movements near the centre, good for aiming. Fast: reacts strongly right away."/>
     </DockPanel>
+    <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Margin="0,8,0,4">
+      <UniformGrid Columns="3">
+        <RadioButton x:Name="CurveLinear" Style="{StaticResource Segment}" Padding="6,6" g:Look.Icon="M 2,14 L 14,2" Content="Original"/>
+        <RadioButton x:Name="CurvePrecise" Style="{StaticResource Segment}" Padding="6,6" g:Look.Icon="M 2,14 C 9,13.5 13,10 14,2" Content="Precise"/>
+        <RadioButton x:Name="CurveFast" Style="{StaticResource Segment}" Padding="6,6" g:Look.Icon="M 2,14 C 3,6 7,2.5 14,2" Content="Fast"/>
+      </UniformGrid>
+    </Border>
     <Slider x:Name="Response" Style="{StaticResource Centered}" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Response"/>
-
-    <DockPanel Margin="0,10,0,0">
-      <TextBlock x:Name="OuterText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-      <TextBlock Text="Maximum reached at" ToolTip="The game receives the maximum before you push all the way."/>
-    </DockPanel>
-    <Slider x:Name="Outer" Minimum="60" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Maximum reached at"/>
 
     <DockPanel Margin="0,10,0,0">
       <TextBlock x:Name="AntiDeadText" DockPanel.Dock="Right" FontWeight="SemiBold"/>

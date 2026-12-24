@@ -7,6 +7,7 @@ namespace G7ProTurbo
     static class Labels
     {
         public static Dictionary<string, string> Names = new Dictionary<string, string>();
+        public static Dictionary<string, string> Rear = new Dictionary<string, string>();
 
         static readonly Dictionary<int, string> Media = new Dictionary<int, string>
         {
@@ -36,7 +37,7 @@ namespace G7ProTurbo
             string name;
             var parts = Rule.Parts(s);
             if (parts.Length > 1) return string.Join(" + ", parts.Select(Source));
-            return s != null && Names.TryGetValue(s, out name) ? name : Signal(s);
+            return s != null && (Names.TryGetValue(s, out name) || Rear.TryGetValue(s, out name)) ? name : Signal(s);
         }
 
         public static string Signal(string s)

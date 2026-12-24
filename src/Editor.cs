@@ -219,7 +219,7 @@ namespace G7ProTurbo
                     : shared ? L.T("Another rule already uses this button: both will trigger together.")
                     : limit != null ? limit
                     : parts.Length > 1 ? L.T("Combination to hold together. The game doesn't receive these buttons meanwhile.")
-                    : rear ? (name.Length > 0 ? L.T("Rear button ({0})", Labels.Signal(source)) : L.T("Rear button"))
+                    : rear ? (SourceLabel(name) != Labels.Signal(source) ? L.T("Rear button ({0})", Labels.Signal(source)) : L.T("Rear button"))
                     : stick ? L.T("The stick keeps working normally.")
                     : block ? L.T("Controller button.")
                     : Gesture != Gesture.Press ? L.T("A short press still sends {0}, unless another rule uses it.", Labels.Signal(source))
@@ -362,7 +362,7 @@ namespace G7ProTurbo
         }
 
         bool IsRear { get { return !string.IsNullOrEmpty(source) && Rule.Parts(source).Length == 1 && !Labels.IsPad(source); } }
-        string SourceLabel(string typedName) { return IsRear ? (typedName.Length > 0 ? typedName : Labels.Signal(source)) : Labels.Source(source); }
+        string SourceLabel(string typedName) { string found; return !IsRear ? Labels.Source(source) : typedName.Length > 0 ? typedName : Labels.Rear.TryGetValue(source, out found) ? found : Labels.Signal(source); }
 
         void ComposeSource()
         {
@@ -381,6 +381,12 @@ namespace G7ProTurbo
             var list = targetGrid.Selected;
             if (!list.Remove(b)) list.Add(b);
             SetButtons(list.OrderBy(x => x).ToList());
+        }
+
+        public void PickRear(string signal)
+        {
+            if (source == null || capture == Capture.Source) SetSource(signal);
+            else buttonsHelp.Text = L.T("This is a rear button: it can only trigger. Press a front button.");
         }
 
         void SetSource(string s)

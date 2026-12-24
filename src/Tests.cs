@@ -17,6 +17,7 @@ namespace G7ProTurbo
 {
     // --logic report.txt      rules only, no device
     // --ui report.txt         whole window with simulated devices, off screen, with pictures
+    // --look report.txt       controller view, rear button detection, sliders, animations (same as above for popups)
     // --menus report.txt      profile menus (popups go on the visible screen)
     // --start report.txt      real start-up, second launch, tray, idle cost
     // --signals report.txt    recorded rear button messages, needs the G7 Pro
@@ -47,6 +48,7 @@ namespace G7ProTurbo
                     case "--start-again": return Program.Run("G7ProTurbo-test", () => { throw new InvalidOperationException("only one window expected"); });
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
                     case "--open": return Program.Open("G7ProTurbo-open", args[1]);
+                    case "--look": Look(Path.GetDirectoryName(args[1])); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
                     case "--replug": Replug(); break;
                     case "--slots": report.Add(Slots()); break;
@@ -281,6 +283,7 @@ namespace G7ProTurbo
             Check(at(98, 23) == Btn.LT && at(222, 23) == Btn.RT && at(97, 58) == Btn.LB && at(223, 58) == Btn.RB, "seen from above: LT and RT behind LB and RB");
             Check(at(108, 113) == Btn.LB && at(212, 113) == Btn.RB && at(75, 124) == Btn.LB && at(245, 124) == Btn.RB, "seen from the front: LB and RB can be clicked over their whole length");
             Check(at(95, 173) == Btn.L3 && at(193, 212) == Btn.R3 && at(127, 196) == Btn.Up && at(127, 224) == Btn.Down && at(113, 212) == Btn.Left && at(141, 212) == Btn.Right && at(226, 192) == Btn.A && at(226, 154) == Btn.Y && at(141, 170) == Btn.View && at(179, 170) == Btn.Menu && at(160, 148) == Btn.Guide, "every other button is where it is drawn");
+            Check(view.RearAt(new Point(141, 272)) == "L4" && view.RearAt(new Point(179, 272)) == "R4" && view.RearAt(new Point(143, 57)) == "L5" && view.RearAt(new Point(177, 57)) == "R5" && view.RearAt(new Point(97, 58)) == null, "rear buttons on the drawing");
             Check(at(60, 250) == null && at(160, 58) == null && at(5, 5) == null, "the body itself is not a button");
         }
 
@@ -460,6 +463,7 @@ namespace G7ProTurbo
             var path = Path.Combine(work, "config.json");
             if (File.Exists(path)) File.Delete(path);
             Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Motion.Force = false;
             Drawing();
             var pads = new FakePads();
             var outs = new List<FakeOut>();
@@ -484,7 +488,7 @@ namespace G7ProTurbo
             Shoot(w, Path.Combine(folder, "2-detection.png"));
             rear(97, true); rear(97, false);
             Pump(50);
-            Check(Find<TextBlock>(ed, "SourceName").Text == "Numpad 1", "rear button detected even with a very short tap");
+            Check(Find<TextBlock>(ed, "SourceName").Text == "L4", "rear button detected even with a very short tap");
             Find<TextBox>(ed, "NameBox").Text = "Left paddle";
             Check(!Find<Button>(ed, "Save").IsEnabled, "can't save without a button to send");
 
@@ -664,12 +668,12 @@ namespace G7ProTurbo
             rear(98, false); Pump(40);
             Check(w.Editor.Capturing && w.Editor.HelpText.Contains("Release"), "combination: waits until everything is released");
             pads.Now = new Pad(); Pump(60);
-            Check(Find<TextBlock>(ed, "SourceName").Text == "Numpad 2 + LB", "combination detected: " + Find<TextBlock>(ed, "SourceName").Text);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "R4 + LB", "combination detected: " + Find<TextBlock>(ed, "SourceName").Text);
             w.Editor.Pick(Btn.Y); w.Editor.Pick(Btn.X); w.Editor.Pick(Btn.X);
             Check(Find<ButtonGrid>(ed, "TargetGrid").Selected.SequenceEqual(new[] { Btn.Y }), "buttons to send chosen by clicking the drawing");
             Click(Find<RadioButton>(ed, "GestureLong"));
             Click(Find<RadioButton>(ed, "ModeRemap"));
-            Check(w.Editor.SummaryText == "When you keep Numpad 2 + LB held for a moment, Y stays pressed.", "summary: " + w.Editor.SummaryText);
+            Check(w.Editor.SummaryText == "When you keep R4 + LB held for a moment, Y stays pressed.", "summary: " + w.Editor.SummaryText);
             Click(Find<Button>(ed, "Save"));
             Pump(50);
             Check(w.Rules.Last().Gesture == Gesture.Long && w.Rules.Last().Source == "KEY:98+PAD:LB", "combination saved");
@@ -862,6 +866,142 @@ namespace G7ProTurbo
             w.SetLanguage(L.English);
             Pump(30);
             Check((string)Find<RadioButton>(root, "TabRules").Content == "Buttons" && w.StatusSummary.StartsWith("Active") && Find<ButtonGrid>(ed, "TargetGrid").ToolTips.Contains("D-pad up"), "and back to English");
+        }
+
+        static void Look(string folder)
+        {
+            IntPtr keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true);
+            if (keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
+            var work = Path.Combine(folder, "app");
+            Directory.CreateDirectory(work);
+            var path = Path.Combine(work, "config.json");
+            var first = new Config();
+            first.Profile.Rules.Add(new Rule { Source = "KEY:97", Target = "RT", RateHz = 15 });
+            first.Profile.Rules.Add(new Rule { Source = "PAD:R3", Mode = RuleMode.Macro, Macro = "A:50, -:50, B:50" });
+            first.Profile.Rules.Add(new Rule { Source = "PAD:LB+PAD:A", Target = "Y", Mode = RuleMode.Remap });
+            first.Profile.Rules.Add(new Rule { Source = "PAD:Guide", Mode = RuleMode.Block });
+            first.Profiles.Add(new Profile { Name = "Racing" });
+            first.Save(path);
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Motion.Force = false;
+            var pads = new FakePads();
+            var w = OpenWindow(new Services(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = () => new FakeOut() });
+            var root = (FrameworkElement)w.Content;
+            var ed = w.Editor.Root;
+            Action<ushort> tap = vk => { w.Raw.Process(Message(1, keys, Key(vk, false))); w.Raw.Process(Message(1, keys, Key(vk, true))); Pump(30); };
+
+            Shoot(w, Path.Combine(folder, "1-list.png"));
+            Click(Find<RadioButton>(root, "ViewMap"));
+            Pump(50);
+            Check(w.Map.IsVisible && !Find<ScrollViewer>(root, "RuleScroll").IsVisible && !Find<ScrollViewer>(root, "Side").IsVisible && Config.Load(path).ShowMap, "controller view shown, and the choice is saved");
+            Check(w.Map.ActionOf("L4").Contains("RT") && w.Map.ActionOf("R3") != null && w.Map.ActionOf("A") == "With LB: sends Y" && w.Map.ActionOf("X") == null && w.Map.ActionOf("R4") == null, "each label says what its button does: " + w.Map.ActionOf("L4"));
+            pads.Now = With(Btn.B, Btn.Left);
+            Shoot(w, Path.Combine(folder, "2-map.png"));
+            pads.Now = new Pad();
+            w.Map.LabelOf("X").RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent });
+            Shoot(w, Path.Combine(folder, "2b-hover.png"));
+            w.Map.LabelOf("X").RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0) { RoutedEvent = System.Windows.Input.Mouse.MouseLeaveEvent });
+            Click(w.Map.LabelOf("L4"));
+            Pump(50);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "L4" && !w.Map.IsVisible && Find<ScrollViewer>(root, "Side").IsVisible, "a label opens the rule of its button");
+            w.Editor.Escape();
+            Pump(50);
+            Check(w.Map.IsVisible, "leaving the rule goes back to the controller view");
+            Click(w.Map.LabelOf("X"));
+            Pump(50);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "X", "a free button starts a new rule");
+            w.Editor.Escape();
+
+            Click(w.Map.LabelOf("R4"));
+            Pump(50);
+            Check(w.Learning == "R4" && w.ToastMessage.StartsWith("Press R4"), "unknown rear button: the tool asks to press it");
+            Shoot(w, Path.Combine(folder, "3-learning.png"));
+            tap(97);
+            Check(w.Learning == "R4", "a button that is already known is ignored");
+            tap(105);
+            Check(w.Learning == "L5" && Config.Load(path).Rear["R4"] == "KEY:105", "R4 recognised, then L5 is asked");
+            Click(Find<Button>(root, "ToastAction"));
+            Check(w.Learning == null, "cancelled: the others can wait");
+            Click(w.Map.LabelOf("R4"));
+            Pump(50);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "R4", "R4 can now have a rule");
+            w.Editor.Escape();
+            Click(Find<RadioButton>(root, "ViewList"));
+            Click(Find<Button>(root, "DetectRear"));
+            tap(98); tap(98); tap(97); tap(100); tap(99);
+            var rear = Config.Load(path).Rear;
+            Check(w.Learning == null && w.ToastMessage == "Rear buttons recognised" && rear["L4"] == "KEY:98" && rear["R4"] == "KEY:97" && rear["L5"] == "KEY:100" && rear["R5"] == "KEY:99", "all four learned again, in any order");
+            Check(All<TextBlock>(Find<StackPanel>(root, "RuleList")).Any(x => x.Text == "R4"), "the list uses the same names");
+            pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found"));
+            Click(Find<Button>(root, "DetectRear"));
+            Check(w.Learning == null && w.ToastMessage.StartsWith("Plug in"), "nothing is asked without a controller");
+            pads.Present = true; WaitFor(() => !w.StatusSummary.Contains("not found"));
+
+            Click(Find<RadioButton>(root, "TabSticks"));
+            Pump(50);
+            var stick = (FrameworkElement)Find<ContentControl>(root, "LeftStick").Content;
+            var s = w.Config.Profile.LeftStick;
+            Click(Find<RadioButton>(stick, "CurvePrecise"));
+            Check(s.Curve == 50 && Find<Slider>(stick, "Response").Value == 50, "ready-made response: precise");
+            Find<Slider>(stick, "Response").Value = 35;
+            Check(s.Curve == 35 && Find<RadioButton>(stick, "CurvePrecise").IsChecked == false && Find<RadioButton>(stick, "CurveLinear").IsChecked == false, "a response of your own is none of the ready-made ones");
+            Find<Slider>(stick, "DeadZone").Value = 70;
+            Find<Slider>(stick, "Outer").Value = 20;
+            Check(s.DeadZone == StickSettings.MaxDeadZone && Find<Slider>(stick, "DeadZone").Value == s.DeadZone && s.Outer == StickSettings.MinOuter && Find<Slider>(stick, "Outer").Value == s.Outer, "the two handles can't cross");
+            var range = Find<RangeTrack>(stick, "Range");
+            range.Pick(12); range.Pick(93);
+            Check(s.DeadZone == 12 && s.Outer == 93, "a click on the track moves the nearest handle");
+            pads.Now = new Pad { LX = 15000, LY = 9000 };
+            Shoot(w, Path.Combine(folder, "4-sticks.png"));
+            Click(Find<RadioButton>(root, "TabTriggers"));
+            var trigger = (FrameworkElement)Find<ContentControl>(root, "LeftTrigger").Content;
+            Find<RangeTrack>(trigger, "Range").Pick(15); Find<RangeTrack>(trigger, "Range").Pick(80);
+            Check(w.Config.Profile.LeftTrigger.Start == 15 && w.Config.Profile.LeftTrigger.End == 80, "same slider for the triggers");
+            Click(Find<CheckBox>((FrameworkElement)Find<ContentControl>(root, "RightTrigger").Content, "Instant"));
+            Shoot(w, Path.Combine(folder, "5-triggers.png"));
+            pads.Now = new Pad();
+
+            Motion.Force = true;
+            var pages = new[] { "RulesPage", "SticksPage", "TriggersPage", "OptionsPage" }.Select(n => Find<FrameworkElement>(root, n)).ToArray();
+            var line = Find<Border>(root, "TabLine");
+            Func<double> at = () => ((TranslateTransform)line.RenderTransform).X;
+            double from = at();
+            Click(Find<RadioButton>(root, "TabRules"));
+            Check(WaitFor(() => pages[0].Opacity < 1 && at() > 1 && at() < from, 200), "changing tab: the page appears while the line slides to its tab");
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Pump(700);
+            var tab = Find<RadioButton>(root, "TabOptions");
+            Check(Math.Abs(at() - tab.TranslatePoint(new Point(), Find<StackPanel>(root, "TabBar")).X) < .5 && Math.Abs(line.ActualWidth - tab.ActualWidth) < .5, "interrupted half way: the line ends under the last tab");
+            Check(pages.All(p => p.Opacity == 1 && (p.RenderTransform as TranslateTransform ?? new TranslateTransform()).X == 0), "nothing stays faded or shifted");
+            Click(Find<RadioButton>(root, "TabRules"));
+            w.SwitchProfile(w.Config.Profiles[1], null);
+            w.SwitchProfile(w.Config.Profiles[0], null);
+            Pump(700);
+            Check(Find<StackPanel>(root, "RuleList").Children.Cast<FrameworkElement>().All(c => c.Opacity == 1), "rules all visible after changing profile twice");
+            Click(Find<RadioButton>(root, "ViewMap"));
+            w.Edit(w.Rules[0]);
+            w.Editor.Escape();
+            Pump(700);
+            Check(w.Map.Opacity == 1 && w.Map.IsVisible && Find<FrameworkElement>(root, "Pages").Opacity == 1, "rule opened and closed at once: the page is there");
+            Motion.Force = false;
+
+            w.SetLanguage(L.French);
+            Shoot(w, Path.Combine(folder, "6-map-fr.png"));
+            w.Width = 1020; w.Height = 600;
+            Shoot(w, Path.Combine(folder, "7-map-small.png"));
+            w.Width = 1800; w.Height = 1000;
+            Shoot(w, Path.Combine(folder, "8-map-large.png"));
+            Click(w.Map.LabelOf("Guide"));
+            Click(Find<Button>(ed, "Cancel"));
+            Click(Find<Button>(root, "MapProfile"));
+            Pump(300);
+            var menu = Shown();
+            Check(menu != null && menu.Items.Count == 2, "profiles can be changed from the controller view");
+            menu.IsOpen = false;
+            Click(Find<RadioButton>(root, "TabSticks"));
+            Shoot(w, Path.Combine(folder, "9-sticks-fr.png"));
+            Check(L.Missing.Count == 0, "no missing translation " + string.Join(" / ", L.Missing));
+            w.Close();
         }
 
         static void Menus(string folder)

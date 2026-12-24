@@ -133,10 +133,12 @@ namespace G7ProTurbo
     {
         public bool HideRealController = true;
         public string Language = L.English;
-        public bool StartOnOpen, MinimizeToTray;
+        public bool StartOnOpen, MinimizeToTray, ShowMap;
         public List<Profile> Profiles = new List<Profile>();
         public int Current;
         public Dictionary<string, string> Names = new Dictionary<string, string>();
+        // Rear buttons recognised by the user: L4 => KEY:97.
+        public Dictionary<string, string> Rear = new Dictionary<string, string>();
         public double[] Window = new double[0];
         public bool Maximized;
         // Versions before 3 had a single list of rules.
@@ -156,6 +158,7 @@ namespace G7ProTurbo
             Language = Language == L.French ? L.French : L.English;
             Current = Math.Max(0, Math.Min(Profiles.Count - 1, Current));
             Names = Names ?? new Dictionary<string, string>();
+            Rear = (Rear ?? new Dictionary<string, string>()).Where(r => GamepadView.RearNames.Contains(r.Key) && !string.IsNullOrEmpty(r.Value)).GroupBy(r => r.Value).ToDictionary(g => g.First().Key, g => g.Key);
             Window = Window ?? new double[0];
         }
 

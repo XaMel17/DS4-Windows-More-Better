@@ -19,6 +19,7 @@ namespace G7ProTurbo
         {
             profileList.Children.Clear();
             for (int i = 0; i < config.Profiles.Count; i++) profileList.Children.Add(ProfileRow(config.Profiles[i], i == config.Current));
+            NameMap();
         }
 
         FrameworkElement ProfileRow(Profile p, bool current)
@@ -28,7 +29,7 @@ namespace G7ProTurbo
             int n = p.Rules.Count(r => r.Enabled);
             var about = (n == 0 ? L.T("No rule") : n == 1 ? L.T("1 rule") : L.T("{0} rules", n)) + (p.IsPlain() ? "" : ", " + L.T("custom settings")) + (p.Game.Length > 0 ? ", " + L.T("with {0}", GameName(p)) : "");
             texts.Children.Add(new TextBlock { Text = about, Style = Ui.Res<Style>("Help"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
-            var choice = new RadioButton { Style = Ui.Res<Style>("ProfileRow"), Content = texts, IsChecked = current };
+            var choice = new RadioButton { Style = Ui.Res<Style>("ProfileRow"), Tag = (config.Profiles.IndexOf(p) + 1).ToString(), Content = texts, IsChecked = current };
             AutomationProperties.SetName(choice, L.T("Profile {0}", p.Name));
             choice.Click += (s, e) => { if (config.Profile != p) SwitchProfile(p, null); };
             choice.MouseDoubleClick += (s, e) => { if (config.Profile == p) Rename(p); };
@@ -135,6 +136,7 @@ namespace G7ProTurbo
             config.Current = i;
             OpenProfile();
             Apply();
+            if (MapShown) Motion.Enter(map, 0, 10); else Motion.Cascade(ruleList);
             if (message != null) Toast(message);
         }
 

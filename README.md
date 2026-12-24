@@ -4,10 +4,13 @@ Turbo, macros and remaps for the Xbox version of the GameSir G7 Pro on Windows, 
 
 GameSir Nexus only offers a basic remap for the rear buttons. This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360 controller.
 
-![Main window](screenshot.png)
+![Controller view](controller.png)
+
+![List of rules](screenshot.png)
 
 ## What it does
 
+- A view of the controller that tells what each button does, click one to change it
 - Turbo from 1 to 30 presses per second, with adjustable press length
 - Macros, recorded on the controller or built step by step
 - Remaps, stick directions and disabled buttons
@@ -20,7 +23,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 ## Setup
 
 1. Install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) and [HidHide](https://github.com/nefarius/HidHide/releases). HidHide is only needed for the completely hidden mode.
-2. In GameSir Nexus, assign a keyboard key you don't use to each rear button, a different one for each. Numpad keys work well.
+2. In GameSir Nexus, assign Numpad 1, 2, 3 and 4 to L4, R4, L5 and R5, then close Nexus. The controller remembers it, so this is done once.
 3. If the rear buttons are not seen, hold View + X for 3 seconds to leave standard mode.
 4. Run `build.cmd`. It uses the C# compiler that comes with Windows and creates `G7 Pro Turbo.exe`.
 5. Open it, add a rule and click Start.
@@ -30,6 +33,10 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 **Completely hidden** hides the real controller, so games only see the virtual one. Every setting works. If the game was already running, unplug the controller and plug it back in once.
 
 **Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once.
+
+## Rear buttons
+
+A rear button without a key sends nothing at all to the PC, which is why step 2 is needed. Other keys work too, as long as each button has its own: click Detect in the tool and press the buttons one after the other.
 
 ## Good to know
 

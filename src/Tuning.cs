@@ -43,6 +43,13 @@ namespace G7ProTurbo
 
         protected void Watch(Slider s, Action<int> set) { s.ValueChanged += (o, e) => { if (Filling) return; set((int)Math.Round(s.Value)); Touched(); }; }
         protected void Watch(CheckBox c, Action<bool> set) { c.Click += (o, e) => { set(c.IsChecked == true); Touched(); }; }
+
+        // A click on the track moves the nearest handle.
+        protected void Pair(Slider low, Slider high)
+        {
+            Get<RangeTrack>("Range").Picked += v => { if (!high.IsEnabled || Math.Abs(v - low.Value) <= Math.Abs(v - high.Value)) low.Value = v; else high.Value = v; };
+        }
+
         void Touched() { Fill(); if (Changed != null) Changed(); }
         protected void Edited() { Touched(); }
 
@@ -54,6 +61,8 @@ namespace G7ProTurbo
     class StickCard : Card
     {
         const double MeasureMs = 1500;
+        static readonly int[] Curves = { 0, 50, -50 };
+        static readonly string[] CurveNames = { "CurveLinear", "CurvePrecise", "CurveFast" };
         StickSettings s = new StickSettings();
         readonly StickView live;
         readonly CurveView curve;
@@ -65,9 +74,15 @@ namespace G7ProTurbo
         public StickCard(string title, string copyHelp, Say say) : base("Stick.xaml", title, copyHelp, say)
         {
             live = Get<StickView>("Live"); curve = Get<CurveView>("Curve"); liveText = Get<TextBlock>("LiveText"); measure = Get<Button>("Measure");
-            Watch(Get<Slider>("DeadZone"), v => s.DeadZone = v);
+            Watch(Get<Slider>("DeadZone"), v => s.DeadZone = Math.Min(v, StickSettings.MaxDeadZone));
             Watch(Get<Slider>("Response"), v => s.Curve = v);
-            Watch(Get<Slider>("Outer"), v => s.Outer = v);
+            Watch(Get<Slider>("Outer"), v => s.Outer = Math.Max(v, StickSettings.MinOuter));
+            Pair(Get<Slider>("DeadZone"), Get<Slider>("Outer"));
+            for (int i = 0; i < Curves.Length; i++)
+            {
+                int value = Curves[i];
+                Get<RadioButton>(CurveNames[i]).Click += (o, e) => { s.Curve = value; Edited(); };
+            }
             Watch(Get<Slider>("AntiDead"), v => s.AntiDead = v);
             Watch(Get<CheckBox>("InvertX"), v => s.InvertX = v);
             Watch(Get<CheckBox>("InvertY"), v => s.InvertY = v);
@@ -88,10 +103,12 @@ namespace G7ProTurbo
             Get<Slider>("DeadZone").Value = s.DeadZone; Get<Slider>("Response").Value = s.Curve;
             Get<Slider>("Outer").Value = s.Outer; Get<Slider>("AntiDead").Value = s.AntiDead;
             Get<CheckBox>("InvertX").IsChecked = s.InvertX; Get<CheckBox>("InvertY").IsChecked = s.InvertY;
+            for (int i = 0; i < Curves.Length; i++) Get<RadioButton>(CurveNames[i]).IsChecked = s.Curve == Curves[i];
             Filling = false;
-            Get<TextBlock>("DeadZoneText").Text = s.DeadZone == 0 ? L.T("none") : Percent(s.DeadZone);
+            Get<RangeTrack>("Range").Show(s.DeadZone, s.Outer);
+            Get<TextBlock>("DeadZoneText").Text = s.DeadZone == 0 ? L.T("No dead zone") : L.T("Dead zone {0}", Percent(s.DeadZone));
             Get<TextBlock>("ResponseText").Text = s.Curve == 0 ? L.T("original") : s.Curve > 0 ? L.T("more precise, {0}", Percent(s.Curve)) : L.T("faster, {0}", Percent(-s.Curve));
-            Get<TextBlock>("OuterText").Text = s.Outer == 100 ? L.T("the end") : Percent(s.Outer);
+            Get<TextBlock>("OuterText").Text = L.T("Maximum at {0}", Percent(s.Outer));
             Get<TextBlock>("AntiDeadText").Text = s.AntiDead == 0 ? L.T("normal") : Percent(s.AntiDead);
             Get<Button>("Reset").IsEnabled = !s.IsDefault();
             live.Change(s);
@@ -152,8 +169,9 @@ namespace G7ProTurbo
         public TriggerCard(string title, string copyHelp, Say say) : base("Trigger.xaml", title, copyHelp, say)
         {
             live = Get<TriggerView>("Live"); liveText = Get<TextBlock>("LiveText");
-            Watch(Get<Slider>("Start"), v => { s.Start = v; s.Repair(); });
-            Watch(Get<Slider>("End"), v => { s.End = v; s.Start = Math.Min(s.Start, Math.Max(0, v - TriggerSettings.MinTravel)); });
+            Pair(Get<Slider>("Start"), Get<Slider>("End"));
+            Watch(Get<Slider>("Start"), v => { s.Start = Math.Min(v, TriggerSettings.MaxStart); s.Repair(); });
+            Watch(Get<Slider>("End"), v => { v = Math.Max(v, TriggerSettings.MinEnd); s.End = v; s.Start = Math.Min(s.Start, Math.Max(0, v - TriggerSettings.MinTravel)); });
             Watch(Get<CheckBox>("Instant"), v => { s.Instant = v; if (v && s.Start == 0) s.Start = 5; }); // 0 would fire on a trembling finger
         }
 
@@ -164,10 +182,11 @@ namespace G7ProTurbo
             Filling = true;
             Get<Slider>("Start").Value = s.Start; Get<Slider>("End").Value = s.End; Get<CheckBox>("Instant").IsChecked = s.Instant;
             Filling = false;
-            Get<TextBlock>("StartText").Text = s.Start == 0 ? L.T("right away") : Percent(s.Start);
-            Get<TextBlock>("EndText").Text = s.End == 100 ? L.T("the end") : Percent(s.End);
-            Get<FrameworkElement>("EndRow").IsEnabled = !s.Instant;
-            Get<FrameworkElement>("EndRow").Opacity = s.Instant ? .45 : 1;
+            Get<RangeTrack>("Range").Show(s.Start, s.Instant ? 100 : s.End);
+            Get<TextBlock>("StartText").Text = L.T("Starts at {0}", Percent(s.Start));
+            Get<TextBlock>("EndText").Text = s.Instant ? L.T("Full right away") : L.T("Full at {0}", Percent(s.End));
+            Get<Slider>("End").IsEnabled = !s.Instant;
+            Get<Slider>("End").Visibility = s.Instant ? Visibility.Hidden : Visibility.Visible;
             Get<Button>("Reset").IsEnabled = !s.IsDefault();
             live.Change(s);
         }

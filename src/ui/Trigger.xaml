@@ -14,18 +14,15 @@
       <StackPanel><TextBlock Text="Instant trigger"/><TextBlock Style="{StaticResource Help}" Text="Fully pressed from the start of the travel."/></StackPanel>
     </CheckBox>
 
-    <DockPanel Margin="0,10,0,0">
-      <TextBlock x:Name="StartText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-      <TextBlock Text="Starts at" ToolTip="Below this, the game receives nothing."/>
+    <TextBlock Text="Active range" Margin="0,10,0,0"/>
+    <Grid>
+      <g:RangeTrack x:Name="Range"/>
+      <Slider x:Name="Start" Style="{StaticResource Range}" AutomationProperties.Name="Starts at" ToolTip="Below this, the game receives nothing."/>
+      <Slider x:Name="End" Style="{StaticResource Range}" AutomationProperties.Name="Full at" ToolTip="The game receives the maximum before you push all the way."/>
+    </Grid>
+    <DockPanel>
+      <TextBlock x:Name="EndText" DockPanel.Dock="Right" Style="{StaticResource Help}"/>
+      <TextBlock x:Name="StartText" Style="{StaticResource Help}"/>
     </DockPanel>
-    <Slider x:Name="Start" Maximum="60" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Starts at"/>
-
-    <StackPanel x:Name="EndRow">
-      <DockPanel Margin="0,10,0,0">
-        <TextBlock x:Name="EndText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-        <TextBlock Text="Full at" ToolTip="The game receives the maximum before you push all the way."/>
-      </DockPanel>
-      <Slider x:Name="End" Minimum="20" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Full at"/>
-    </StackPanel>
   </StackPanel>
 </Border>

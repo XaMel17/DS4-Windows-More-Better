@@ -16,7 +16,7 @@ namespace G7ProTurbo
         static readonly Geometry TopBody = Shape("M 44,72 C 38,58 46,46 62,43 L 258,43 C 274,46 282,58 276,72 C 272,83 260,83 248,80 C 214,73 106,73 72,80 C 60,83 48,83 44,72 Z");
         static readonly Geometry Body = Shape("M 92,42 C 110,34 128,38 140,40 L 180,40 C 192,38 210,34 228,42 C 260,54 276,96 288,142 C 297,178 287,198 268,198 C 249,198 238,180 222,162 C 214,154 206,152 196,152 L 124,152 C 114,152 106,154 98,162 C 82,180 71,198 52,198 C 33,198 23,178 32,142 C 44,96 60,54 92,42 Z", FrontY);
         static readonly Geometry Cross = Shape("M 122,103 L 132,103 Q 134,103 134,105 L 134,117 L 146,117 Q 148,117 148,119 L 148,129 Q 148,131 146,131 L 134,131 L 134,143 Q 134,145 132,145 L 122,145 Q 120,145 120,143 L 120,131 L 108,131 Q 106,131 106,129 L 106,119 Q 106,117 108,117 L 120,117 L 120,105 Q 120,103 122,103 Z", FrontY);
-        static readonly Geometry Port = Rounded(new Rect(148, 54, 24, 8), 4);
+        static readonly Geometry Port = Rounded(new Rect(153, 54, 14, 8), 4);
 
         const string Trigger = "M 66,38 C 63,20 73,5 96,3 C 116,1.5 127,8 128,20 L 129,38 C 129,40 128,41 126,41 C 107,38 88,38 69,41 C 67,41.3 66.3,40 66,38 Z";
         const string TopBumper = "M 60,62 C 59,53 66,48 78,47 L 127,46 C 131,46 133,48 133,51 L 133,63 C 133,66 131,67.5 128,67.5 L 67,70 C 62,70 60.5,67 60,62 Z";
@@ -36,6 +36,20 @@ namespace G7ProTurbo
             Arm(Btn.Up, 120, 103), Arm(Btn.Down, 120, 131), Arm(Btn.Left, 106, 117), Arm(Btn.Right, 134, 117),
             Round(Btn.Y, 226, 66, 10.5), Round(Btn.X, 207, 85, 10.5), Round(Btn.B, 245, 85, 10.5), Round(Btn.A, 226, 104, 10.5),
             Round(Btn.View, 141, 82, 6), Round(Btn.Menu, 179, 82, 6), Round(Btn.Guide, 160, 60, 8.5)
+        };
+
+        class RearPart { public string Name; public Geometry Shape; public Point Middle; public double TextSize; }
+
+        // L4 and R4 are under the controller, so they are drawn below it.
+        const string Paddle = "M 134,257 L 149,259 C 152,259.5 154,261 154,264 L 154,280 C 154,284 151,286 147,286 L 132,286 C 127,286 125,283 126,279 L 129,261 C 129.6,258 131,256.6 134,257 Z";
+
+        internal static readonly string[] RearNames = { "L4", "R4", "L5", "R5" };
+        static readonly RearPart[] RearParts =
+        {
+            new RearPart { Name = "L4", Shape = Shape(Paddle), Middle = new Point(141, 272), TextSize = 10 },
+            new RearPart { Name = "R4", Shape = Shape(Paddle, 0, true), Middle = new Point(179, 272), TextSize = 10 },
+            new RearPart { Name = "L5", Shape = Rounded(new Rect(136.5, 49, 13.5, 16), 4), Middle = new Point(143.2, 57), TextSize = 7.5 },
+            new RearPart { Name = "R5", Shape = Rounded(new Rect(170, 49, 13.5, 16), 4), Middle = new Point(176.8, 57), TextSize = 7.5 }
         };
 
         static Geometry Shape(string path, double down = 0, bool mirrored = false)
@@ -70,11 +84,34 @@ namespace G7ProTurbo
         double leftSent, rightSent;
         double lastTime;
         Btn? hover;
+        string rearHover;
+        ICollection<string> rearKnown = new string[0], rearMarked = new string[0], rearDown = new string[0];
         HashSet<Btn> marked = new HashSet<Btn>();
         Pen line, strong, thick, sentRing;
 
         public event Action<Btn> Picked;
+        public event Action<string> RearPicked, Hovered;
         public Func<Btn, string> Describe;
+        public Func<string, string> DescribeRear;
+        internal string Learning { get; private set; }
+        internal bool KnowsRear(string name) { return rearKnown.Contains(name); }
+        internal int LightOf(Btn b) { return glow[(int)b] > .5 ? 2 : input.IsDown(b) ? 1 : 0; }
+
+        internal void SetRear(ICollection<string> known, ICollection<string> withRule, string learning)
+        {
+            rearKnown = known;
+            rearMarked = withRule;
+            Learning = learning;
+            InvalidateVisual();
+        }
+
+        internal void ShowRear(ICollection<string> down)
+        {
+            if (down.Count == rearDown.Count && down.All(rearDown.Contains)) return;
+            rearDown = down;
+            InvalidateVisual();
+        }
+
         public IEnumerable<Btn> Marked { set { marked = new HashSet<Btn>(value); InvalidateVisual(); } }
 
         // A stick is never perfectly still, so only redraw when something visible changed.
@@ -116,29 +153,44 @@ namespace G7ProTurbo
 
         double Scale() { return Math.Min(ActualWidth / W, ActualHeight / H); }
 
+        Point OnDrawing(Point p)
+        {
+            double k = Math.Max(.01, Scale());
+            return new Point((p.X - (ActualWidth - W * k) / 2) / k, (p.Y - (ActualHeight - H * k) / 2) / k);
+        }
+
+        internal string RearAt(Point p)
+        {
+            var q = OnDrawing(p);
+            var part = RearParts.FirstOrDefault(x => x.Shape.FillContains(q));
+            return part == null ? null : part.Name;
+        }
+
         internal Btn? At(Point p)
         {
-            double k = Scale();
-            if (k <= 0) return null;
-            var q = new Point((p.X - (ActualWidth - W * k) / 2) / k, (p.Y - (ActualHeight - H * k) / 2) / k);
+            var q = OnDrawing(p);
             var part = Parts.FirstOrDefault(x => x.Shape.FillContains(q)) ?? Parts.FirstOrDefault(x => x.Shape.StrokeContains(Reach, q));
             return part == null ? (Btn?)null : part.Button;
         }
 
-        protected override void OnMouseMove(MouseEventArgs e) { Hover(At(e.GetPosition(this))); }
-        protected override void OnMouseLeave(MouseEventArgs e) { Hover(null); }
+        protected override void OnMouseMove(MouseEventArgs e) { var p = e.GetPosition(this); var rear = RearAt(p); Hover(rear == null ? At(p) : null, rear); }
+        protected override void OnMouseLeave(MouseEventArgs e) { Hover(null, null); }
 
-        void Hover(Btn? b)
+        void Hover(Btn? b, string rear)
         {
-            if (b == hover) return;
+            if (b == hover && rear == rearHover) return;
             hover = b;
-            Cursor = b.HasValue ? Cursors.Hand : null;
-            ToolTip = b.HasValue && Describe != null ? Describe(b.Value) : null;
+            rearHover = rear;
+            Cursor = b.HasValue || rear != null ? Cursors.Hand : null;
+            ToolTip = rear != null ? (DescribeRear != null ? DescribeRear(rear) : null) : b.HasValue && Describe != null ? Describe(b.Value) : null;
+            if (Hovered != null) Hovered(rear ?? (b.HasValue ? b.Value.ToString() : null));
             InvalidateVisual();
         }
 
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
+            var rear = RearAt(e.GetPosition(this));
+            if (rear != null) { if (RearPicked != null) RearPicked(rear); return; }
             var b = At(e.GetPosition(this));
             if (b.HasValue && Picked != null) Picked(b.Value);
         }
@@ -165,6 +217,7 @@ namespace G7ProTurbo
                 else if (p.Button == Btn.R3) DrawStick(dc, p, input.RX, input.RY, output.RX, output.RY);
                 else DrawButton(dc, p);
             }
+            foreach (var p in RearParts) DrawRear(dc, p);
             foreach (var p in Parts) if (marked.Contains(p.Button)) dc.DrawEllipse(Ui.Brush("Rule"), Ui.Pen("Bg", 1.5), p.Dot, 3.4, 3.4);
 
             if (!connected) dc.Pop();
@@ -192,6 +245,16 @@ namespace G7ProTurbo
             Light(dc, p.Button, p.Shape);
             if (p.Button > Btn.RB) return;
             Ui.Centered(dc, Ui.Text(p.Button.ToString(), p.TextSize, Lit(p.Button) ? Ui.Brush("OnLight") : p.Button <= Btn.Y ? Ui.Tint(p.Button) : Ui.Neutral), p.Middle.X, p.Middle.Y);
+        }
+
+        void DrawRear(DrawingContext dc, RearPart p)
+        {
+            bool known = rearKnown.Contains(p.Name), down = rearDown.Contains(p.Name), learning = p.Name == Learning;
+            dc.DrawGeometry(Ui.Brush(down ? "Text" : "Bg"), learning ? Ui.Pen("Amber", 2) : rearHover == p.Name ? strong : known ? line : Ui.Pen("LineStrong", 1.2, true), p.Shape);
+            if (!known && !learning) dc.PushOpacity(.5);
+            Ui.Centered(dc, Ui.Text(p.Name, p.TextSize, down ? Ui.Brush("OnLight") : learning ? Ui.Brush("Amber") : Ui.Neutral), p.Middle.X, p.Middle.Y);
+            if (!known && !learning) dc.Pop();
+            if (rearMarked.Contains(p.Name)) dc.DrawEllipse(Ui.Brush("Rule"), Ui.Pen("Bg", 1.5), new Point(p.Shape.Bounds.Right - 2, p.Shape.Bounds.Top + 2), 3.4, 3.4);
         }
 
         void DrawTrigger(DrawingContext dc, Part p, byte level, double sentLevel)
