@@ -21,6 +21,10 @@ namespace G7ProTurbo
     // --menus report.txt      profile menus (popups go on the visible screen)
     // --options report.txt    drivers, PS4 mode, controller choice, colours, backup, with simulated devices
     // --ps4 report.txt        real ViGEmBus: a virtual PS4 controller for a few seconds
+    // --playstation report.txt  PS4 and PS5 look, light, recoil rules, with simulated devices
+    // --more report.txt       simple recoil, special actions, keyboard, motion page, options, with simulated devices
+    // --hands report.txt      types F24 and moves the mouse by a few pixels, for real
+    // --sony report.txt       real ViGEmBus: a virtual PS4 controller read as a real one
     // --start report.txt      real start-up, second launch, tray, idle cost
     // --signals report.txt    recorded rear button messages, needs the G7 Pro
     // --loopback report.txt   real drivers, with a virtual pad playing the real one
@@ -29,7 +33,7 @@ namespace G7ProTurbo
     // --full report.txt       rear button to game, through the real window and drivers
     // --slots report.txt      XInput pads this process can see
     // --open folder           normal start with its settings in that folder
-    static class Tests
+    static partial class Tests
     {
         static readonly List<string> report = new List<string>();
         static int failures;
@@ -51,9 +55,13 @@ namespace G7ProTurbo
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
                     case "--open": return Program.Open("G7ProTurbo-open", args[1]);
                     case "--look": Look(Path.GetDirectoryName(args[1])); break;
+                    case "--hands": RealHands(); break;
+                    case "--more": More(Path.GetDirectoryName(args[1])); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
                     case "--options": Options(Path.GetDirectoryName(args[1])); break;
                     case "--ps4": RealPlayStation(); break;
+                    case "--playstation": PlayStationLook(Path.GetDirectoryName(args[1])); break;
+                    case "--sony": SonyLoopback(); break;
                     case "--replug": Replug(); break;
                     case "--slots": report.Add(Slots()); break;
                     default: report.Add("Unknown option: " + args[0]); failures++; break;
@@ -96,8 +104,134 @@ namespace G7ProTurbo
             return times;
         }
 
+        static void SonyFormats()
+        {
+            // The virtual PS4 controller writes the same report as a real one: reading it back must change nothing.
+            Func<Pad, bool> back = p =>
+            {
+                var usb = new byte[64];
+                usb[0] = 1;
+                DualShock.Report(p).CopyTo(usb, 1);
+                var air = new byte[547];
+                air[0] = 0x11; air[1] = 0xC0;
+                Array.Copy(usb, 1, air, 3, 63);
+                var brief = new byte[547];
+                Array.Copy(usb, brief, 10);
+                Pad a, b, c;
+                byte[] motion, none;
+                return SonyReport.Read(usb, false, false, out a, out motion) && motion.Length == 63 && SonyReport.Read(air, false, true, out b, out motion) && motion.Length == 63 && SonyReport.Read(brief, false, true, out c, out none) && none == null
+                    && a.SameAs(b) && a.SameAs(c) && a.Buttons == p.Buttons && a.LT == p.LT && a.RT == p.RT && DualShock.Report(a).SequenceEqual(DualShock.Report(p));
+            };
+            var each = Enumerable.Range(0, Pad.ButtonCount).Select(i => With((Btn)i)).Concat(new[] { With(Btn.Up, Btn.Right), With(Btn.Down, Btn.Right), With(Btn.Down, Btn.Left), With(Btn.Up, Btn.Left, Btn.A) }).ToList();
+            Check(each.All(back), "PS4 reports: every button read back, by cable and Bluetooth");
+            Check(Enumerable.Range(0, 256).Select(v => (v - 128) * 256).All(v => back(new Pad { LX = (short)v, LY = (short)Math.Min(32767, -v), RX = (short)-Math.Min(32767, Math.Abs(v)), RY = (short)v, LT = (byte)(v >> 8), RT = 200 })), "every stick position too");
+
+            // DualSense, bytes numbered as in the Linux driver.
+            var five = new byte[64];
+            five[0] = 1; five[1] = 255; five[2] = 0; five[3] = 128; five[4] = 128; five[5] = 10; five[6] = 250;
+            five[8] = 0x22; five[9] = 0x51; five[10] = 0x03; // right + cross, L1 + create + L3, PS + touchpad
+            five[16] = 0x34; five[17] = 0x12; five[27] = 0x77;
+            five[33] = 5; five[34] = 0x7F; five[35] = 0x77; five[36] = 0x43; // finger at 1919, 1079
+            five[37] = 0x80;
+            Pad pad;
+            byte[] all;
+            var wanted = With(Btn.Right, Btn.A, Btn.LB, Btn.View, Btn.L3, Btn.Guide, Btn.Touchpad);
+            wanted.LX = 32767; wanted.LY = 32767; wanted.LT = 10; wanted.RT = 250;
+            Check(SonyReport.Read(five, true, false, out pad, out all) && pad.SameAs(wanted), "PS5 report by cable");
+            Check(all.Length == 63 && all[12] == 0x34 && all[13] == 0x12 && all[23] == 0x77 && all[34] == 5 && (all[35] | (all[36] & 15) << 8) == 1919 && (all[36] >> 4 | all[37] << 4) == 942 && all[38] == 0x80, "its gyroscope and touchpad are put where a PS4 controller has them");
+            var wireless = new byte[78];
+            wireless[0] = 0x31;
+            Array.Copy(five, 1, wireless, 2, 63);
+            Pad same;
+            Check(SonyReport.Read(wireless, true, true, out same, out all) && same.SameAs(wanted), "PS5 report over Bluetooth");
+            var simple = new byte[78];
+            simple[0] = 1;
+            DualShock.Report(wanted).CopyTo(simple, 1);
+            Check(SonyReport.Read(simple, true, true, out same, out all) && same.Buttons == wanted.Buttons && same.RT == 250 && all == null, "PS5 controller that has just connected: short report");
+            Check(!SonyReport.Read(new byte[64], false, false, out same, out all) && !SonyReport.Read(new byte[] { 1, 0, 0 }, false, false, out same, out all) && !SonyReport.Read(new byte[] { 0x11, 0, 0, 0 }, false, true, out same, out all), "unknown or cut reports are ignored");
+
+            Check(SonyReport.Checksum((byte)'1', System.Text.Encoding.ASCII.GetBytes("23456789"), 8) == 0xCBF43926, "checksum");
+            var color = Color.FromRgb(1, 2, 3);
+            var o = SonyReport.Write(false, false, 32, 0, 220, 60, color);
+            Check(o.Length == 32 && o[0] == 5 && o[1] == 3 && o[4] == 60 && o[5] == 220 && o[6] == 1 && o[7] == 2 && o[8] == 3, "PS4 vibration and light by cable");
+            Check(SonyReport.Write(false, false, 32, 0, 1, 1, null)[1] == 1, "no colour chosen: the light is not touched");
+            o = SonyReport.Write(false, true, 547, 0, 220, 60, color);
+            Check(o.Length == 547 && o[0] == 0x11 && o[1] == 0xC0 && o[3] == 3 && o[6] == 60 && o[7] == 220 && o[8] == 1 && o[10] == 3 && BitConverter.ToUInt32(o, 74) == SonyReport.Checksum(0xA2, o, 74), "PS4 over Bluetooth, signed");
+            o = SonyReport.Write(true, false, 48, 0, 220, 60, color);
+            Check(o.Length == 48 && o[0] == 2 && o[1] == 3 && o[2] == 4 && o[3] == 60 && o[4] == 220 && o[45] == 1 && o[47] == 3, "PS5 by cable");
+            o = SonyReport.Write(true, true, 78, 5, 220, 60, color);
+            Check(o.Length == 78 && o[0] == 0x31 && o[1] == 0x50 && o[2] == 0x10 && o[3] == 3 && o[5] == 60 && o[6] == 220 && o[47] == 1 && o[49] == 3 && BitConverter.ToUInt32(o, 74) == SonyReport.Checksum(0xA2, o, 74), "PS5 over Bluetooth, signed");
+            Check(Hid.DeviceOf(@"\\?\HID#VID_054C&PID_05C4#7&12&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}") == @"HID\VID_054C&PID_05C4\7&12&0&0000", "device behind an address");
+            int vendor, product;
+            Check(DeviceTree.TryId(Hid.DeviceOf(@"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&0002054c_PID&05c4#8&12&8&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}"), out vendor, out product) && vendor == Models.Sony && product == 0x05C4, "PS4 controller recognised over Bluetooth");
+            var known = new[] { 0x05C4, 0x09CC, 0x0CE6 }.Select(id => new PadInfo { Vid = Models.Sony, Pid = id }).ToList();
+            Check(known.All(k => k.IsPlayStation && !k.InStandardMode) && known[2].IsDualSense && !known[0].IsDualSense && known[2].Name == "DualSense (PS5)" && known[0].SharesId && !known[1].SharesId, "models recognised");
+        }
+
+        static void RecoilLogic()
+        {
+            var rule = new Rule { Source = "PAD:RT", Mode = RuleMode.Recoil, Recoil = "0/20:100, -10/50:200, 5/30:50" };
+            Check(rule.Validate() == null && RecoilText.Format(RecoilText.Parse(" 0/20:100,-10/50:200 , 5/30:50")) == rule.Recoil, "recoil text is parsed");
+            foreach (var bad in new[] { "20:100", "0/20", "0/120:50", "0/20:0", "a/b:c", "0:20/5", "1/2/3:4" })
+            {
+                bool refused = false;
+                try { RecoilText.Parse(bad); } catch (FormatException) { refused = true; }
+                Check(refused, "recoil refused: \"" + bad + "\"");
+            }
+            Check(new Rule { Mode = RuleMode.Recoil }.Validate() != null && new Rule { Mode = RuleMode.Recoil, Recoil = "0/0:50" }.Validate() != null && new Rule { Mode = RuleMode.Recoil, Recoil = "0/9:50", Trigger = TriggerMode.Once }.Validate() != null, "recoil without a push refused");
+
+            var fire = new Pad { RT = 255 };
+            var e = new Engine(new[] { rule });
+            Func<double, Pad, Pad> at = (t, p) => e.Tick(t, p, None);
+            Func<double, int> y = v => (int)Math.Round(v * 327.67);
+            Check(at(0, new Pad()).SameAs(new Pad()), "recoil: nothing before the button");
+            var o = at(10, fire);
+            Check(o.RT == 255 && o.RY == -y(20) && o.RX == 0, "the shot still reaches the game and the stick goes down");
+            Check(at(109, fire).RY == -y(20) && at(111, fire).RY == -y(50) && at(111, fire).RX == -y(10), "then the second step");
+            Check(at(311, fire).RY == -y(30) && at(9000, fire).RY == -y(30) && at(9000, fire).RX == y(5), "the last step stays");
+            Check(at(9001, new Pad()).SameAs(new Pad()), "released: the stick comes back at once");
+            Check(at(9100, fire).RY == -y(20), "pressed again: starts over");
+            var aim = new Pad { RT = 255, RX = 9000, RY = 5000, LX = 77 };
+            o = at(9101, aim);
+            Check(o.RX == 9000 && o.RY == 5000 - y(20) && o.LX == 77, "added to the aim of the player");
+            o = at(9102, new Pad { RT = 255, RY = -32000 });
+            Check(o.RY == -32767, "never beyond the end of the stick");
+            o = e.Tick(9103, aim, None, true);
+            Check(o.RT == 0 && o.RX == 9000 && o.RY == 5000 - y(20), "simple mode: only the right stick is sent, aim included");
+
+            e = new Engine(new[] { rule, new Rule { Source = "PAD:LT+PAD:RT", Mode = RuleMode.Recoil, Recoil = "0/10:100" }, new Rule { Source = "PAD:RT", Target = "RT", RateHz = 10 } });
+            at(0, new Pad());
+            Check(at(1, fire).RY == -y(20) && at(1, fire).RT == 255 && at(60, fire).RT == 0, "rapid fire and recoil on the same button");
+            o = at(62, new Pad { LT = 255, RT = 255 });
+            Check(o.RY == -y(10) && o.LT == 255, "aiming too: the recoil of the combination takes over, both triggers reach the game");
+            Check(at(64, fire).RY == -y(20), "aim released: back to the other one");
+            e = new Engine(new[] { new Rule { Source = "KEY:97", Mode = RuleMode.Recoil, Trigger = TriggerMode.Toggle, Recoil = "0/40:100" } });
+            e.Tick(0, new Pad(), new[] { "KEY:97" });
+            Check(e.Tick(50, new Pad(), None).RY == -y(40), "on / off with a rear button");
+
+            var recorder = new RecoilRecorder();
+            for (int t = 0; t <= 600; t += 16) recorder.Add(t, new Pad { RY = (short)(t < 300 ? -10000 : -20000), RX = 1000 });
+            var steps = recorder.Finish();
+            Check(steps.Count >= 2 && steps.Count <= 4 && steps[0].Down == 31 && steps[0].Side == 3 && steps.Last().Down == 61 && Math.Abs(steps.Sum(s => s.Ms) - 600) < 60, "movement recorded: " + RecoilText.Format(steps));
+            recorder = new RecoilRecorder();
+            for (int t = 0; t <= 600; t += 16) recorder.Add(t, new Pad { RX = 200 });
+            Check(recorder.Finish().Count == 0, "a stick at rest records nothing");
+            Check(Config.Parse("{\"Light\":\"#0040FF\"}").Light == "#0040FF" && Config.Parse("{\"Light\":\"blue\"}").Light == "", "light colour kept, or dropped when wrong");
+        }
+
         static void Logic()
         {
+            SonyFormats();
+            RecoilLogic();
+            SimpleRecoil();
+            SpecialActions();
+            Keyboard();
+            KeyPlaces();
+            MotionLogic();
+            MouseGyroLogic();
+            MoreSettings();
+            LightAndBattery();
+            Server();
             int down;
             var turbo = new Rule { Source = "PAD:A", Target = "A", RateHz = 10 };
             var p = Presses(turbo, t => t < 1000, 1500, Btn.A, out down);
@@ -330,7 +464,7 @@ namespace G7ProTurbo
 
             var bad = new Profile { Name = " ", Rules = null, Game = null, Vibration = 900, LeftStick = null, RightStick = new StickSettings { DeadZone = -5, Outer = 0, Curve = 999 }, LeftTrigger = new TriggerSettings { Start = 99, End = 1 } };
             bad.Repair();
-            Check(bad.Name == "Profile" && bad.Vibration == 100 && bad.RightStick.Outer == 60 && bad.RightStick.DeadZone == 0 && bad.LeftTrigger.End - bad.LeftTrigger.Start >= 10, "damaged file: values brought back within limits");
+            Check(bad.Name == "Profile" && bad.Vibration == 200 && bad.RightStick.Outer == 60 && bad.RightStick.DeadZone == 0 && bad.LeftTrigger.End - bad.LeftTrigger.Start >= 10, "damaged file: values brought back within limits");
         }
 
         static void Files()
@@ -376,10 +510,19 @@ namespace G7ProTurbo
             protected override bool HasRealXbox360() { return Real360; }
             public int Vid = Models.GameSir;
             public List<PadInfo> Others = new List<PadInfo>();
-            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product } } : new PadInfo[0]).Concat(Others).ToList(); }
+            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(Others).ToList(); }
             public override bool TryRead(int slot, out Pad pad) { pad = Present ? Now : new Pad(); return Present; }
+            public bool Wireless;
+            public byte[] Gyro;
+            public override byte[] Motion(int slot) { return Gyro ?? FromMouse.Block(); }
             public int Shake;
-            public override void Rumble(int slot, byte large, byte small) { Shake = Math.Max(Shake, large); }
+            public override void Rumble(int slot, byte large, byte small) { Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
+            public volatile int ShakeNow, Pulses, Power = -1, Resting, Offs;
+            public volatile bool Cable;
+            public string Resistance = "";
+            public override void Feel(TriggerSettings left, TriggerSettings right) { Resistance = left.Feel + " " + right.Feel; }
+            public override int RestingMs(int slot) { return Resting; }
+            public override bool TurnOff(int slot) { Offs++; return Wireless; }
         }
 
         class FakeOut : IVirtualPad
@@ -390,10 +533,13 @@ namespace G7ProTurbo
             public bool Disposed;
             public event Action<byte, byte> Rumble;
             public PadKind Kind;
+            public Color? Light { get; set; }
             public bool UsesSlot { get { return Kind == PadKind.Xbox; } }
             public void Shake(byte power) { if (Rumble != null) Rumble(power, power); }
             public Pad Last { get { lock (gate) return sent.Count > 0 ? sent[sent.Count - 1] : new Pad(); } }
-            public void Submit(Pad pad) { if (Broken) throw new IOException("driver stopped (simulated)"); lock (gate) sent.Add(pad); }
+            public byte[] Motion;
+            public volatile int Yaw; // the fastest turn to the right
+            public void Submit(Pad pad, byte[] motion) { Motion = motion; if (motion != null) Yaw = Math.Min(Yaw, BitConverter.ToInt16(motion, 14)); if (Broken) throw new IOException("driver stopped (simulated)"); lock (gate) sent.Add(pad); }
             public void Dispose() { Disposed = true; }
             public void Clear() { lock (gate) sent.Clear(); }
             public int Presses(Btn b)
@@ -483,7 +629,7 @@ namespace G7ProTurbo
             var outs = new List<FakeOut>();
             var hid = new FakeHidHide();
             int front = 1;
-            Func<Services> services = () => new Services(work) { Pads = pads, HidHide = hid, CanHide = () => true, HasBus = () => true, FrontProcess = () => front, ProcessName = id => id == 7 ? "MyGame" : "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } };
+            Func<Services> services = () => new SafeServices(work) { Pads = pads, HidHide = hid, CanHide = () => true, HasBus = () => true, FrontProcess = () => front, ProcessName = id => id == 7 ? "MyGame" : "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } };
 
             var w = OpenWindow(services());
             var root = (FrameworkElement)w.Content;
@@ -899,7 +1045,7 @@ namespace G7ProTurbo
             Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Motion.Force = false;
             var pads = new FakePads();
-            var w = OpenWindow(new Services(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => new FakeOut() });
+            var w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => new FakeOut() });
             var root = (FrameworkElement)w.Content;
             var ed = w.Editor.Root;
             Action<ushort> tap = vk => { w.Raw.Process(Message(1, keys, Key(vk, false))); w.Raw.Process(Message(1, keys, Key(vk, true))); Pump(30); };
@@ -1023,7 +1169,7 @@ namespace G7ProTurbo
             var work = Path.Combine(folder, "app");
             if (Directory.Exists(work)) Directory.Delete(work, true);
             Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var w = OpenWindow(new Services(work) { Pads = new FakePads(), HidHide = new FakeHidHide(), CanHide = () => false, HasBus = () => false, Programs = () => new Dictionary<string, string> { { "Racer", "Racer 2" }, { "Rocket", "Rocket League" } } });
+            var w = OpenWindow(new SafeServices(work) { Pads = new FakePads(), HidHide = new FakeHidHide(), CanHide = () => false, HasBus = () => false, Programs = () => new Dictionary<string, string> { { "Racer", "Racer 2" }, { "Rocket", "Rocket League" } } });
             var root = (FrameworkElement)w.Content;
             var list = Find<StackPanel>(root, "ProfileList");
             Func<int, ContextMenu> open = i =>
@@ -1050,7 +1196,7 @@ namespace G7ProTurbo
             };
             Check(Find<TextBlock>(root, "ModeHelp").Text.StartsWith("HidHide must be installed") && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled && Find<RadioButton>(root, "ModeSimple").IsChecked == true, "without HidHide: only simple mode, with the reason");
             var one = open(0);
-            Check(one != null && one.Items.Count == 5 && !((MenuItem)one.Items[4]).IsEnabled, "profile menu: the last profile can't be deleted");
+            Check(one != null && one.Items.Count == 6 && !((MenuItem)one.Items[5]).IsEnabled, "profile menu: the last profile can't be deleted");
             shoot("menu.png", one);
             choose(one, "Duplicate");
             Check(w.Config.Profiles.Count == 2 && w.Config.Profile.Name == "Main (2)", "profile duplicated: " + w.Config.Profile.Name);
@@ -1100,6 +1246,230 @@ namespace G7ProTurbo
             }
         }
 
+        static void PlayStationLook(string folder)
+        {
+            var work = Path.Combine(folder, "app");
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            var path = Path.Combine(work, "config.json");
+            var first = new Config();
+            first.Profile.Rules.Add(new Rule { Source = "PAD:A", Target = "A", RateHz = 12 });
+            first.Profile.Rules.Add(new Rule { Source = "PAD:Touchpad", Target = "Y", Mode = RuleMode.Remap });
+            first.Profile.Rules.Add(new Rule { Source = "PAD:RT", Mode = RuleMode.Recoil, Recoil = "0/20:200, -8/35:400, 5/28:300" });
+            first.Save(path);
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Motion.Force = false;
+            var pads = new FakePads();
+            var hid = new FakeHidHide();
+            var outs = new List<FakeOut>();
+            var w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = hid, CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
+            var root = (FrameworkElement)w.Content;
+            var ed = w.Editor.Root;
+            var view = Find<GamepadView>(root, "PadView");
+            Func<ButtonGrid, bool> touch = g => All<ToggleButton>(g).First(k => (string)k.Content == "Touchpad").IsVisible;
+
+            Check(!view.PlayStation && !w.Map.View.PlayStation && w.Map.LabelOf("L4") != null && Find<FrameworkElement>(root, "RearBox").IsVisible, "G7 Pro: Xbox drawing with its rear buttons");
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Pump(50);
+            Check(!Find<FrameworkElement>(root, "LightChoice").IsVisible && Find<TextBlock>(root, "LightHelp").Text.StartsWith("No known command"), "G7 Pro: says that its light can't be changed");
+            pads.Vid = Models.Microsoft; pads.Product = 0x0B00;
+            w.SetController("").Wait(1);
+            Pump(500);
+            Click(Find<RadioButton>(root, "LanguageFr")); Click(Find<RadioButton>(root, "LanguageEn"));
+            Check(Find<TextBlock>(root, "LightHelp").Text.Contains("Xbox Accessories"), "Elite 2: points to the app of Microsoft");
+
+            pads.Vid = Models.Sony; pads.Product = 0x0CE6;
+            Check(WaitFor(() => view.PlayStation) && w.Map.View.PlayStation && Find<TextBlock>(root, "PadText").Text == "DualSense (PS5)", "a PS5 controller is plugged in: the drawing follows");
+            Check(!Find<FrameworkElement>(root, "RearBox").IsVisible && Find<FrameworkElement>(root, "LightChoice").IsVisible, "no rear buttons, but a light to choose");
+            var tiles = All<RadioButton>(Find<Panel>(root, "LightList")).ToList();
+            Click(tiles.First(t => (string)t.ToolTip == "Colour #FF4000"));
+            Check(pads.Light == Color.FromRgb(255, 0x40, 0), "colour sent at once");
+            Shoot(w, Path.Combine(folder, "1-options.png"));
+            Find<HueStrip>(root, "LightHue").Pick(120);
+            Pump(900);
+            Check(pads.Light == Color.FromRgb(0, 255, 0) && Config.Load(path).Light == "#00FF00" && tiles.All(t => t.IsChecked != true), "own colour, saved");
+            Click(tiles[0]);
+            Check(pads.Light == null, "left alone again");
+            Click(tiles.First(t => (string)t.ToolTip == "Colour #0040FF"));
+
+            Click(Find<RadioButton>(root, "TabRules"));
+            Pump(50);
+            var words = All<TextBlock>(Find<StackPanel>(root, "RuleList")).Select(x => x.Text).ToList();
+            Check(words.Contains("Cross") && words.Contains("Touchpad click") && words.Contains("R2") && words.Contains("Recoil"), "rules named like the buttons in hand");
+            pads.Now = With(Btn.A, Btn.Left, Btn.LB);
+            Shoot(w, Path.Combine(folder, "2-list.png"));
+            Click(Find<RadioButton>(root, "ViewMap"));
+            pads.Now = With(Btn.B, Btn.Touchpad);
+            Pump(50);
+            Check(w.Map.ActionOf("Touchpad") != null && w.Map.ActionOf("RT") == "Recoil" && w.Map.LabelOf("Touchpad").IsVisible, "map with the touchpad");
+            Shoot(w, Path.Combine(folder, "3-map.png"));
+            pads.Now = new Pad();
+            var spots = new Dictionary<Btn, Point> { { Btn.Y, new Point(240, 148) }, { Btn.A, new Point(240, 188) }, { Btn.X, new Point(220, 168) }, { Btn.B, new Point(260, 168) }, { Btn.L3, new Point(122, 210) }, { Btn.R3, new Point(198, 210) }, { Btn.Touchpad, new Point(160, 151) }, { Btn.Guide, new Point(160, 200) }, { Btn.View, new Point(99, 139) }, { Btn.Menu, new Point(220, 139) }, { Btn.Up, new Point(80, 154) }, { Btn.Down, new Point(80, 182) }, { Btn.Left, new Point(66, 168) }, { Btn.Right, new Point(94, 168) }, { Btn.LT, new Point(98, 23) }, { Btn.RB, new Point(223, 58) } };
+            double size = w.Map.View.ActualHeight / 290;
+            Check(spots.All(s => w.Map.View.At(new Point(s.Value.X * size, s.Value.Y * size)) == s.Key) && w.Map.View.RearAt(new Point(141 * size, 272 * size)) == null, "each button of the drawing can be clicked");
+            Click(w.Map.LabelOf("Touchpad"));
+            Pump(50);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "Touchpad click", "a label opens its rule");
+            w.Editor.Escape();
+            Click(Find<RadioButton>(root, "ViewList"));
+
+            w.Edit(w.Rules[2]);
+            Pump(50);
+            Check(Find<RadioButton>(ed, "ModeRecoil").IsChecked == true && Find<StackPanel>(ed, "PushRow").IsVisible && Find<TextBlock>(ed, "RecoilNote").IsVisible && !Find<Button>(ed, "AddPause").IsVisible && !Find<ButtonGrid>(ed, "TargetGrid").IsVisible, "recoil rule opened, with the warning about bans");
+            Check(Find<TextBlock>(ed, "SourceHelp").Text == "The game still receives this button." && w.Editor.SummaryText.Contains("3 steps"), "says that the shot is kept: " + w.Editor.SummaryText);
+            Shoot(w, Path.Combine(folder, "4-recoil.png"));
+            var steps = Find<StackPanel>(ed, "StepList");
+            Find<Slider>(ed, "Down").Value = 60;
+            Find<Slider>(ed, "Side").Value = -12;
+            Pump(30);
+            Check(All<TextBlock>(steps).Any(t => t.Text == "down 60%, left 12%") && Find<TextBlock>(ed, "DownText").Text == "down 60%", "sliders change the chosen step");
+            Click(Find<Button>(ed, "AddPress"));
+            Pump(30);
+            Check(steps.Children.Count == 4 && All<TextBlock>(steps).Count(t => t.Text == "until you let go") == 1, "a step added, only the last one lasts");
+            Click(Find<Button>(ed, "Preview"));
+            Pump(150);
+            Shoot(w, Path.Combine(folder, "5-preview.png"));
+            Click(Find<RadioButton>(ed, "ModeMacro"));
+            Pump(30);
+            Check(steps.Children.Count <= 1 && Find<Button>(ed, "AddPause").IsVisible && !Find<StackPanel>(ed, "PushRow").IsVisible, "macro and recoil keep their own steps");
+            Click(Find<RadioButton>(ed, "ModeRecoil"));
+            Pump(30);
+            Check(steps.Children.Count == 4, "nothing lost when going back");
+
+            Click(Find<Button>(ed, "Record"));
+            Check(!w.Editor.Muting && w.Editor.HelpText.Contains("hold R2"), "recording leaves the game running: " + w.Editor.HelpText.Split('|')[2]);
+            w.Editor.Unfocused();
+            Check(w.Editor.Capturing, "and goes on behind the game");
+            pads.Now = new Pad { RT = 255, RY = -3000 }; Pump(120);
+            pads.Now = new Pad(); Pump(100);
+            Check(w.Editor.Capturing, "a single shot is not enough");
+            pads.Now = new Pad { RT = 255, RY = -9830 }; Pump(500);
+            pads.Now = new Pad { RT = 255, RY = -19660, RX = 3277 }; Pump(500);
+            Shoot(w, Path.Combine(folder, "6-recording.png"));
+            pads.Now = new Pad();
+            Check(WaitFor(() => steps.Children.Count > 0 && w.ToastMessage == "Steps replaced"), "released: the movement becomes steps, " + steps.Children.Count);
+            w.Editor.Save();
+            Pump(50);
+            var saved = RecoilText.Parse(w.Rules[2].Recoil);
+            Check(saved.First().Down == 30 && Math.Abs(saved.Last().Down - 60) <= 2 && Math.Abs(saved.Last().Side - 10) <= 2 && RecoilText.Parse(Config.Load(path).Profile.Rules[2].Recoil).Count == saved.Count, "saved as " + w.Rules[2].Recoil);
+            w.Edit(w.Rules[2]);
+            w.Editor.PasteText("nonsense");
+            Check(w.ToastMessage.Contains("recoil steps"), "wrong text refused");
+            w.Editor.PasteText("0/20:200, 0/40:100");
+            Check(steps.Children.Count == 2, "steps pasted");
+            w.Editor.Save();
+
+            pads.Wireless = true;
+            Click(Find<Button>(root, "StartButton"));
+            Check(WaitFor(() => !w.Busy && w.StatusSummary.StartsWith("Turn the controller off")), "wireless: asks to turn it off, not to unplug it");
+            pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found")); pads.Present = true;
+            Check(WaitFor(() => w.StatusSummary.StartsWith("Active")) && outs.Last().Kind == PadKind.Xbox && hid.Last.Pid == 0x0CE6, "PS5 controller seen as an Xbox one");
+            pads.Now = new Pad { RT = 255 };
+            Check(WaitFor(() => outs.Last().Last.RY < -6000 && outs.Last().Last.RT == 255), "recoil sent to the game");
+            pads.Now = new Pad();
+            Click(Find<RadioButton>(root, "TabOptions"));
+            pads.Gyro = new byte[63]; pads.Gyro[12] = 9;
+            Click(Find<RadioButton>(root, "KindPlayStation"));
+            Check(WaitFor(() => !w.Busy && outs.Last().Kind == PadKind.PlayStation && outs.Last().Motion != null && outs.Last().Motion[12] == 9), "and as a PS4 one, gyroscope included");
+            Check(Find<TextBlock>(root, "KindHelp").Text.Contains("gyroscope"), "said in Options");
+            Click(Find<RadioButton>(root, "ModeSimple"));
+            WaitFor(() => !w.Busy);
+            Click(Find<RadioButton>(root, "TabRules"));
+            Pump(50);
+            Check(All<TextBlock>(Find<StackPanel>(root, "RuleList")).Any(t => t.Text.StartsWith("In simple mode the game sees two right sticks")), "simple mode: limit of the recoil said on the rule");
+
+            Click(Find<RadioButton>(root, "LanguageFr"));
+            Pump(50);
+            Shoot(w, Path.Combine(folder, "7-french.png"));
+            w.Edit(w.Rules[2]);
+            Click(Find<RadioButton>(root, "TabRules"));
+            w.Width = 1020; w.Height = 640;
+            Shoot(w, Path.Combine(folder, "8-french-recoil-small.png"));
+            Click(Find<RadioButton>(ed, "ModeTurbo"));
+            pads.Present = false;
+            WaitFor(() => w.StatusSummary.Contains("non détectée"));
+            Check(view.PlayStation, "unplugged: the last drawing stays");
+            pads.Vid = Models.GameSir; pads.Product = 0x6700; pads.Wireless = false; pads.Present = true;
+            Check(WaitFor(() => !view.PlayStation) && ed.IsVisible && w.Map.LabelOf("L4") != null && Find<ButtonGrid>(ed, "SourceGrid").ToolTips.Contains("A"), "back to the G7 Pro while a rule is open: Xbox drawing and names again");
+            w.Editor.Escape();
+            foreach (var theme in new[] { "light", "plum" })
+            {
+                Palette.Apply(theme, null);
+                pads.Present = false;
+                WaitFor(() => w.StatusSummary.Contains("non détectée"));
+                pads.Vid = Models.Sony; pads.Product = theme == "light" ? 0x05C4 : 0x0CE6; pads.Present = true;
+                WaitFor(() => view.PlayStation && Find<TextBlock>(root, "PadText").Text == Models.Name(Models.Sony, pads.Product));
+                Click(Find<RadioButton>(root, "ViewMap"));
+                Shoot(w, Path.Combine(folder, "9-" + theme + ".png"));
+            }
+            Check(L.Missing.Count == 0, "every text exists in French " + string.Join(" / ", L.Missing));
+            w.Close();
+        }
+
+        static void SonyLoopback()
+        {
+            SonyPads.AllowVirtual = HidHide.AllowVirtual = true;
+            using (var real = new VirtualPad(PadKind.PlayStation))
+            using (var pads = new Pads())
+            {
+                PadInfo found = null;
+                for (int i = 0; i < 100 && found == null; i++) { Thread.Sleep(50); found = pads.List().FirstOrDefault(p => p.IsPlayStation); }
+                if (found == null) throw new InvalidOperationException("The PS4 controller doesn't show up.");
+                Check(found.Slot >= SonyPads.FirstSlot && found.Name == "DualShock 4 (PS4)" && !found.Wireless, "PS4 controller found: " + found.Name + ", slot " + found.Slot);
+                Func<Pads, int, Pad, bool> reads = (from, slot, p) =>
+                {
+                    Pad got = new Pad();
+                    for (int i = 0; i < 40; i++) { Thread.Sleep(10); if (from.TryRead(slot, out got) && DualShock.Report(got).SequenceEqual(DualShock.Report(p))) return true; }
+                    return false;
+                };
+                // Nothing Steam could take for a click or its own button.
+                var shapes = new[] { With(Btn.L3, Btn.Touchpad), With(Btn.View), new Pad { LX = 9000, LY = -300, RX = -1000, LT = 40 }, new Pad() };
+                Check(shapes.All(p => { real.Submit(p); return reads(pads, found.Slot, p); }), "buttons, sticks and triggers read");
+
+                byte large = 0, small = 0;
+                real.Rumble += (l, s) => { large = Math.Max(large, l); small = Math.Max(small, s); };
+                pads.Rumble(found.Slot, 210, 70);
+                Thread.Sleep(150);
+                pads.Rumble(found.Slot, 0, 0);
+                pads.Light = Color.FromRgb(10, 200, 30);
+                Thread.Sleep(150);
+                Check(large == 210 && small == 70, "vibration reaches it: " + large + ", " + small);
+                Check(real.LightAsked != null && real.LightAsked.SequenceEqual(new byte[] { 10, 200, 30 }), "so does the colour of the light: " + (real.LightAsked == null ? "none" : BitConverter.ToString(real.LightAsked)));
+                var nodes = HidHide.Instances(found);
+                Check(nodes.Count > 0 && nodes.All(n => n.Contains("VID_054C")), "HidHide would hide " + string.Join(" and ", nodes));
+
+                using (var other = new Pads())
+                using (var host = new Host(new Profile { Rules = { new Rule { Source = "PAD:L3", Mode = RuleMode.Recoil, Recoil = "0/50:100" } } }, new OnlyPad(pads, found.Slot), () => None, () => new VirtualPad(PadKind.PlayStation)))
+                {
+                    PadInfo seen = null;
+                    // The new one is the one that is pulled down when the button of the first is held.
+                    real.Submit(With(Btn.L3));
+                    for (int i = 0; i < 100 && seen == null; i++) { Thread.Sleep(50); seen = other.List().FirstOrDefault(p => { Pad now; return p.IsPlayStation && other.TryRead(p.Slot, out now) && now.RY < -15000; }); }
+                    Check(seen != null, "a game reads the recoil on the virtual PS4 controller");
+                    if (seen == null) return;
+                    var moving = new byte[63];
+                    moving[13] = 0x21; moving[20] = 0x43; moving[32] = 1; moving[34] = 3; moving[35] = 0x55;
+                    real.Submit(new Pad(), moving);
+                    byte[] got = null;
+                    for (int i = 0; i < 40; i++) { Thread.Sleep(10); got = other.Motion(seen.Slot); if (got != null && got[13] == 0x21) break; }
+                    Check(got != null && got[13] == 0x21 && got[20] == 0x43 && got[34] == 3 && got[35] == 0x55, "gyroscope and touchpad go through too");
+                    Check(host.Failure == null, "no error in the loop");
+                }
+                real.Dispose();
+                Thread.Sleep(600);
+                Check(!pads.List().Any(p => p.IsPlayStation), "gone once unplugged");
+                Pad left;
+                Check(!pads.TryRead(found.Slot, out left), "and no longer read");
+            }
+            SonyPads.AllowVirtual = false;
+            using (var ours = new VirtualPad(PadKind.PlayStation))
+            using (var pads = new Pads())
+            {
+                bool taken = false;
+                for (int i = 0; i < 40; i++) { Thread.Sleep(50); taken |= pads.List().Any(p => p.IsPlayStation); }
+                Check(!taken, "the virtual controller of the tool is never taken for a real one");
+            }
+        }
+
         static void Options(string folder)
         {
             var work = Path.Combine(folder, "app");
@@ -1112,7 +1482,7 @@ namespace G7ProTurbo
             var hid = new FakeHidHide();
             var outs = new List<FakeOut>();
             var installer = new FakeInstaller { Done = d => { if (d == Driver.ViGEmBus) bus = true; else hide = true; } };
-            var w = OpenWindow(new Services(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => hide, HasBus = () => bus, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
+            var w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => hide, HasBus = () => bus, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
             var root = (FrameworkElement)w.Content;
             var ed = w.Editor.Root;
             var note = Find<Border>(root, "DriverNote");
@@ -1158,7 +1528,7 @@ namespace G7ProTurbo
             Pump(50);
 
             installer.Restart = false;
-            w = OpenWindow(new Services(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
+            w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
             root = (FrameworkElement)w.Content;
             ed = w.Editor.Root;
             Click(Find<RadioButton>(root, "TabOptions"));
@@ -1604,7 +1974,7 @@ namespace G7ProTurbo
             return d;
         }
 
-        static byte[] Hid(params byte[] report)
+        static byte[] Report(params byte[] report)
         {
             return BitConverter.GetBytes(report.Length).Concat(BitConverter.GetBytes(1)).Concat(report).ToArray();
         }
@@ -1625,11 +1995,11 @@ namespace G7ProTurbo
             IntPtr media = FindRaw("VID_3537&PID_6700&MI_01&COL02", 2, true), keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true), other = FindRaw("VID_3537", 1, false);
             if (media == IntPtr.Zero || keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
             var raw = new RawInput();
-            raw.Process(Message(2, media, Hid(RearRightPress)));
+            raw.Process(Message(2, media, Report(RearRightPress)));
             Check(raw.Down.SequenceEqual(new[] { "MEDIA:183" }), "real press of the right rear button recognised: " + string.Join(",", raw.Down.Select(Labels.Source)));
             var p = new Engine(new[] { new Rule { Source = "MEDIA:183", Target = "RT" } }).Tick(0, new Pad(), raw.Down);
             Check(p.IsDown(Btn.RT), "a rule on that button is triggered");
-            raw.Process(Message(2, media, Hid(RearRightRelease)));
+            raw.Process(Message(2, media, Report(RearRightRelease)));
             Check(raw.Down.Count == 0, "release recognised");
             raw.Process(Message(1, keys, Key(0x61, false)));
             raw.Process(Message(1, keys, Key(0x62, false)));
@@ -1637,6 +2007,7 @@ namespace G7ProTurbo
             raw.Process(Message(1, keys, Key(0x61, true)));
             raw.Process(Message(1, keys, Key(0x62, true)));
             Check(raw.Down.Count == 0, "keys released");
+            Gyroscope(raw);
             raw.Process(Message(1, keys, Key(0x23, false)));
             Check(raw.Down.SequenceEqual(new[] { "KEY:97" }), "Num Lock off: numpad 1 is still numpad 1");
             raw.Process(Message(1, keys, Key(0x61, true)));
@@ -1645,7 +2016,7 @@ namespace G7ProTurbo
             raw.Process(Message(1, keys, end));
             Check(raw.Down.SequenceEqual(new[] { "KEY:35" }), "the real End key is still the End key");
             raw.Clear();
-            raw.Process(Message(2, media, Hid(RearRightPress)));
+            raw.Process(Message(2, media, Report(RearRightPress)));
             raw.Forget(media);
             Check(raw.Down.Count == 0, "controller unplugged with a button down: nothing stays stuck");
             raw.Clear();
@@ -1655,7 +2026,9 @@ namespace G7ProTurbo
             raw.Follow(new PadInfo { Vid = Models.GameSir, Pid = 0x6700 });
 
             var real = new Pads().Find();
-            Check(real != null && real.Name == "GameSir G7 Pro" && !real.InStandardMode, "the real controller is found and recognised: " + (real == null ? "none" : real.Id + " " + real.Name));
+            // A running copy of the tool hides it from this one.
+            if (real == null && Process.GetProcessesByName("G7 Pro Turbo").Length > 1) report.Add("skip  the real controller: hidden by the tool that is running");
+            else Check(real != null && real.Name == "GameSir G7 Pro" && !real.InStandardMode, "the real controller is found and recognised: " + (real == null ? "none" : real.Id + " " + real.Name));
             if (HidHide.Installed && real != null)
             {
                 var nodes = HidHide.Instances(real);
@@ -1666,6 +2039,18 @@ namespace G7ProTurbo
                 raw.Process(Message(1, other, Key(0x61, false)));
                 Check(raw.Down.Count == 0, "the same key on the real keyboard is ignored");
             }
+        }
+
+        // Another list of controllers, reduced to one of them.
+        class OnlyPad : Pads
+        {
+            readonly Pads from;
+            readonly int slot;
+            public OnlyPad(Pads from, int slot) { this.from = from; this.slot = slot; }
+            public override List<PadInfo> List() { return from.List().Where(p => p.Slot == slot).ToList(); }
+            public override bool TryRead(int s, out Pad pad) { return from.TryRead(s, out pad); }
+            public override byte[] Motion(int s) { return from.Motion(s); }
+            public override void Rumble(int s, byte large, byte small) { from.Rumble(s, large, small); }
         }
 
         class OneSlot : Pads

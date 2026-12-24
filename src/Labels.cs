@@ -29,18 +29,53 @@ namespace G7ProTurbo
         // True when games see a PS4 controller.
         public static bool PlayStation;
 
-        // Name on the controller seen by the game. The one in your hands keeps its own names.
-        public static string Sent(Btn b) { return PlayStation && (int)b < PlayStationNames.Length ? PlayStationNames[(int)b] : Short(b); }
-        public static string Sent(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Sent)); }
-        public static string LongSent(Btn b) { return PlayStation && (int)b < PlayStationLong.Length ? Translated(PlayStationLong[(int)b]) : Long(b); }
+        // The controller in your hands.
+        public static bool HeldPlayStation, HeldDualSense;
 
-        public static string Short(Btn b) { return ShortNames[(int)b]; }
+        // Name on the controller seen by the game. The one in your hands keeps its own names.
+        public static string Sent(Btn b) { return ShortOf(b, PlayStation); }
+        public static string Sent(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Sent)); }
+        public static string LongSent(Btn b) { return LongOf(b, PlayStation); }
+
+        // Buttons that only trigger rules, from LTFull on. {0} is the button they come from.
+        static readonly Btn[] From = { Btn.LT, Btn.RT };
+        static readonly string[] ExtraShort =
+        {
+            "{0} full", "{0} full", "LS edge", "RS edge", "Mute", "Fn left", "Fn right", "Back left", "Back right", "Pad left", "Pad right", "Pad top", "Two fingers",
+            "Swipe \u2191", "Swipe \u2193", "Swipe \u2190", "Swipe \u2192", "Tilt \u2191", "Tilt \u2193", "Tilt \u2190", "Tilt \u2192"
+        };
+        static readonly string[] ExtraLong =
+        {
+            "{0} fully pressed", "{0} fully pressed", "Left stick pushed all the way", "Right stick pushed all the way", "Mute button", "Fn button, left", "Fn button, right", "Back button, left", "Back button, right",
+            "Touchpad click, left side", "Touchpad click, right side", "Touchpad click, top", "Touchpad click with two fingers",
+            "Swipe up on the touchpad", "Swipe down on the touchpad", "Swipe left on the touchpad", "Swipe right on the touchpad",
+            "Controller tilted up", "Controller tilted down", "Controller tilted left", "Controller tilted right"
+        };
+
+        static string Extra(string[] names, Btn b, bool playStation)
+        {
+            int i = b - Btn.LTFull;
+            return i < From.Length ? L.T(names[i], ShortOf(From[i], playStation)) : L.T(names[i]);
+        }
+
+        static string ShortOf(Btn b, bool playStation)
+        {
+            if (Pc.Is(b)) return Pc.Name(b);
+            if (Pad.IsExtra(b)) return Extra(ExtraShort, b, playStation);
+            return playStation && (int)b < PlayStationNames.Length ? PlayStationNames[(int)b] : ShortNames[(int)b];
+        }
+
+        static string LongOf(Btn b, bool playStation)
+        {
+            if (Pc.Is(b)) return Pc.Name(b);
+            if (Pad.IsExtra(b)) return Extra(ExtraLong, b, playStation);
+            return Translated(playStation && (int)b < PlayStationLong.Length ? PlayStationLong[(int)b] : LongNames[(int)b]);
+        }
+
+        public static string Short(Btn b) { return HeldDualSense && b == Btn.View ? "Create" : ShortOf(b, HeldPlayStation); }
         public static string Short(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Short)); }
 
-        public static string Long(Btn b)
-        {
-            return Translated(LongNames[(int)b]);
-        }
+        public static string Long(Btn b) { return HeldDualSense && b == Btn.View ? "Create" : LongOf(b, HeldPlayStation); }
 
         static readonly string[] Words = { "Cross", "Circle", "Square", "Triangle" };
         static string Translated(string name)
@@ -85,6 +120,14 @@ namespace G7ProTurbo
 
         public static string Duration(int ms) { return ms < 1000 ? ms + " ms" : (ms / 1000.0).ToString("0.##", L.Culture) + " s"; }
 
+        public static string Push(Step s)
+        {
+            var words = new List<string>();
+            if (s.Down != 0) words.Add(L.T(s.Down > 0 ? "down {0}%" : "up {0}%", Math.Abs(s.Down)));
+            if (s.Side != 0) words.Add(L.T(s.Side > 0 ? "right {0}%" : "left {0}%", Math.Abs(s.Side)));
+            return words.Count == 0 ? L.T("no push") : string.Join(", ", words);
+        }
+
         public static string Steps(int n) { return n == 1 ? L.T("1 step") : L.T("{0} steps", n); }
 
         public static string Rate(double hz) { return hz.ToString("0.#", L.Culture); }
@@ -94,13 +137,43 @@ namespace G7ProTurbo
             return t == TriggerMode.Hold ? L.T("while held") : t == TriggerMode.Toggle ? L.T("on / off") : L.T("once per press");
         }
 
-        public static string Action(Rule r)
+        public static string Action(Rule r, bool capital = false)
         {
             if (r.Validate() != null) return L.T("rule to fix");
             if (r.Mode == RuleMode.Block) return L.T("disabled");
             if (r.Mode == RuleMode.Macro) return L.T("macro");
+            if (r.Mode == RuleMode.Recoil) return L.T("recoil");
+            if (r.Mode == RuleMode.Action) return capital ? Special(r) : Lower(Special(r));
             var target = Sent(MacroText.ParseButtons(r.Target));
             return r.Mode == RuleMode.Turbo ? L.T("turbo {0}", target) : L.T("sends {0}", target);
+        }
+
+        static string Lower(string s) { return s.Length > 1 && char.IsUpper(s[1]) ? s : char.ToLower(s[0]) + s.Substring(1); }
+
+        // Name of a special action, in a list or complete.
+        public static string Special(string act)
+        {
+            switch (act)
+            {
+                case Act.Hold: return L.T("Another profile while I hold it");
+                case Act.Profile: return L.T("Switch to a profile");
+                case Act.Next: return L.T("Next profile");
+                case Act.Previous: return L.T("Previous profile");
+                case Act.Run: return L.T("Start a program");
+                case Act.Battery: return L.T("Show the battery");
+                case Act.Gyro: return L.T("Gyroscope on / off");
+                case Act.Off: return L.T("Turn the controller off");
+                default: return L.T("Choose an action");
+            }
+        }
+
+        static string FileName(string path) { var n = path.TrimEnd('\\', '/'); n = n.Substring(n.LastIndexOfAny(new[] { '\\', '/' }) + 1); return n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? n.Substring(0, n.Length - 4) : n; }
+        public static string Argument(Rule r) { return r.Action == Act.Run ? FileName(r.Argument) : r.Argument; }
+
+        static string Special(Rule r)
+        {
+            var on = Argument(r);
+            return r.Action == Act.Hold ? L.T("Profile “{0}” while held", on) : r.Action == Act.Profile ? L.T("Profile “{0}”", on) : r.Action == Act.Run ? L.T("Start {0}", on) : Special(r.Action);
         }
 
         public static string Detail(Rule r)
@@ -108,22 +181,35 @@ namespace G7ProTurbo
             if (r.Mode == RuleMode.Block) return L.T("Disabled: the game no longer receives it");
             var words = new List<string>();
             if (r.Gesture != Gesture.Press) words.Add(r.Gesture == Gesture.Long ? L.T("long press") : L.T("double press"));
+            if (r.Mode == RuleMode.Action)
+            {
+                words.Add(L.T("special action"));
+                return Capital(string.Join(", ", words));
+            }
             if (r.Mode == RuleMode.Macro)
             {
                 var steps = MacroText.Parse(r.Macro);
                 words.Add(Steps(steps.Count));
                 words.Add(Duration(steps.Sum(s => s.Ms)));
             }
+            else if (r.Mode == RuleMode.Recoil)
+            {
+                var steps = RecoilText.Parse(r.Recoil);
+                words.Add(steps.Count == 1 ? L.T("right stick: {0}", Push(steps[0])) : L.T("right stick: {0}", Steps(steps.Count)) + (r.Power == 100 ? "" : ", " + L.T("strength {0}%", r.Power)));
+                if (r.Live) words.Add(L.T("adjusted with the D-pad"));
+            }
             else words.Add(r.Mode == RuleMode.Turbo ? L.T("turbo {0} times per second", Rate(r.RateHz)) : L.T("other button"));
             words.Add(Trigger(r.Trigger));
-            var text = string.Join(", ", words);
-            return char.ToUpper(text[0]) + text.Substring(1);
+            return Capital(string.Join(", ", words));
         }
+
+        static string Capital(string s) { return char.ToUpper(s[0]) + s.Substring(1); }
 
         public static string SimpleLimit(Rule r)
         {
             Btn b;
             var front = Rule.Parts(r.Source).Where(p => Rule.TryButton(p, out b) && !Pad.IsDirection(b)).Select(ButtonOf).ToList();
+            if (r.Mode == RuleMode.Recoil) return L.T("In simple mode the game sees two right sticks and may ignore this one. “Completely hidden” works better.");
             if (front.Count == 0) return null;
             bool useless = r.Mode == RuleMode.Block || (r.Mode == RuleMode.Turbo || r.Mode == RuleMode.Remap) && r.Gesture == Gesture.Press && r.Validate() == null && MacroText.ParseButtons(r.Target).All(front.Contains);
             return useless ? L.T("No effect in simple mode: the game still receives {0}.", Short(front)) : L.T("Simple mode: the game also receives {0}.", Short(front));
@@ -140,7 +226,17 @@ namespace G7ProTurbo
                 start = isLong ? L.T("On each long press of {0},", source) : isDouble ? L.T("On each double press of {0},", source) : L.T("On each press of {0},", source);
             else
                 start = isLong ? L.T("When you keep {0} held for a moment,", source) : isDouble ? L.T("When you press {0} twice and keep holding,", source) : L.T("While you hold {0},", source);
-            if (r.Mode == RuleMode.Macro)
+            if (r.Mode == RuleMode.Action)
+            {
+                start = isLong ? L.T("A long press of {0}:", source) : isDouble ? L.T("A double press of {0}:", source) : r.Action == Act.Hold ? L.T("While you hold {0}:", source) : L.T("A press of {0}:", source);
+                return start + " " + (r.Action == Act.Hold ? L.T("profile “{0}”, then back to this one.", Argument(r)) : Lower(Special(r)) + ".");
+            }
+            if (r.Mode == RuleMode.Recoil)
+            {
+                var steps = RecoilText.Parse(r.Recoil);
+                end = steps.Count == 1 ? L.T("the right stick is pushed: {0}.", Push(steps[0])) : L.T("the right stick is pushed in {0} steps, then keeps the last one.", steps.Count);
+            }
+            else if (r.Mode == RuleMode.Macro)
             {
                 var length = Duration(MacroText.Parse(r.Macro).Sum(s => s.Ms));
                 end = r.Trigger == TriggerMode.Once ? L.T("the {0} macro plays once.", length) : L.T("the {0} macro plays in a loop.", length);

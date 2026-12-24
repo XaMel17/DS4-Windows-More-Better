@@ -13,11 +13,12 @@ namespace G7ProTurbo
     public static class XInput
     {
         [StructLayout(LayoutKind.Sequential)]
-        struct State { public uint Packet; public Pad Pad; }
+        struct State { public uint Packet; public Pad Pad; } // the last field of Pad takes the four bytes that XInput leaves empty
 
         // #100 = XInputGetStateEx (also reports the Guide button), #108 = XInputGetCapabilitiesEx (gives VID/PID)
         [DllImport("xinput1_4.dll", EntryPoint = "#100")] static extern uint GetStateEx(uint index, out State state);
         [DllImport("xinput1_4.dll", EntryPoint = "#108")] static extern uint GetCapsEx(uint one, uint index, uint flags, [Out] byte[] caps);
+        [DllImport("xinput1_4.dll")] static extern uint XInputGetBatteryInformation(uint index, byte device, [Out] byte[] info);
         [DllImport("xinput1_4.dll", EntryPoint = "XInputSetState")] static extern uint SetState(uint index, ref uint motors);
 
         public static bool TryRead(int slot, out Pad pad)
@@ -25,6 +26,7 @@ namespace G7ProTurbo
             State s;
             bool ok = GetStateEx((uint)slot, out s) == 0;
             pad = ok ? s.Pad : new Pad();
+            pad.More = 0;
             pad.Set(Btn.Touchpad, false); // not an XInput button
             return ok;
         }
@@ -38,9 +40,19 @@ namespace G7ProTurbo
                 if (GetCapsEx(1, (uint)i, 0, buf) != 0) continue;
                 var p = new PadInfo { Slot = i, Vid = BitConverter.ToUInt16(buf, 20), Pid = BitConverter.ToUInt16(buf, 22) };
                 if (p.Vid == 0) { p.Vid = Models.Microsoft; p.Pid = 0x02A1; } // wireless Xbox 360 controllers don't say who they are
+                p.Battery = Battery(i);
                 list.Add(p);
             }
             return list;
+        }
+
+        static readonly int[] Levels = { 5, 30, 65, 100 };
+
+        // Only the controllers on batteries answer with a level: empty, low, medium or full.
+        static int Battery(int slot)
+        {
+            var info = new byte[2];
+            return XInputGetBatteryInformation((uint)slot, 0, info) == 0 && (info[0] == 2 || info[0] == 3) && info[1] < Levels.Length ? Levels[info[1]] : -1;
         }
 
         public static void Rumble(int slot, byte large, byte small)
@@ -52,10 +64,13 @@ namespace G7ProTurbo
 
     public interface IVirtualPad : IDisposable
     {
-        void Submit(Pad pad);
+        // "motion": gyroscope and touchpad of a real PS4 or PS5 controller, or null.
+        void Submit(Pad pad, byte[] motion = null);
         event Action<byte, byte> Rumble;
         // An Xbox controller takes one of the four XInput slots, a PS4 one doesn't.
         bool UsesSlot { get; }
+        // Light bar colour chosen by the game, PS4 only.
+        System.Windows.Media.Color? Light { get; }
     }
 
     public enum PadKind { Xbox, PlayStation }
@@ -65,7 +80,7 @@ namespace G7ProTurbo
         const byte Released = 8;
         // One value per mix of up (1), down (2), left (4) and right (8). Opposite directions cancel out.
         static readonly byte[] Hats = { Released, 0, 4, Released, 6, 7, 5, 6, 2, 1, 3, 2, Released, 0, 4, Released };
-        static readonly KeyValuePair<Btn, int>[] Bits = new[]
+        internal static readonly KeyValuePair<Btn, int>[] Bits = new[]
         {
             Bit(Btn.X, 4), Bit(Btn.A, 5), Bit(Btn.B, 6), Bit(Btn.Y, 7), Bit(Btn.LB, 8), Bit(Btn.RB, 9),
             Bit(Btn.View, 12), Bit(Btn.Menu, 13), Bit(Btn.L3, 14), Bit(Btn.R3, 15), Bit(Btn.Guide, 16), Bit(Btn.Touchpad, 17)
@@ -121,7 +136,9 @@ namespace G7ProTurbo
         readonly SafeFileHandle bus;
         readonly int serial;
         readonly bool playStation;
-        volatile bool disposed;
+        volatile bool disposed, noMotion;
+        internal volatile byte[] LightAsked;
+        public System.Windows.Media.Color? Light { get { var c = LightAsked; return c == null || c[0] + c[1] + c[2] == 0 ? (System.Windows.Media.Color?)null : System.Windows.Media.Color.FromRgb(c[0], c[1], c[2]); } }
         Thread rumbleThread;
 
         public event Action<byte, byte> Rumble;
@@ -150,8 +167,13 @@ namespace G7ProTurbo
             rumbleThread.Start();
         }
 
-        public void Submit(Pad p)
+        public void Submit(Pad p, byte[] motion = null)
         {
+            if (playStation && motion != null && !noMotion)
+            {
+                if (Call(IoSubmitPlayStation, Whole(p, motion)) == 0) return;
+                noMotion = true; // ViGEmBus before 1.17
+            }
             var b = new byte[20];
             BitConverter.GetBytes(20).CopyTo(b, 0);
             BitConverter.GetBytes(serial).CopyTo(b, 4);
@@ -171,12 +193,20 @@ namespace G7ProTurbo
             Check(Call(IoSubmit, b), "Sending to the virtual controller failed");
         }
 
+        byte[] Whole(Pad p, byte[] motion)
+        {
+            var buttons = DualShock.Report(p);
+            buttons[6] |= (byte)(motion[6] & 0xFC); // counter of the controller
+            return Ints(8 + SonyReport.MotionLength, serial).Concat(buttons).Concat(motion.Skip(buttons.Length)).ToArray();
+        }
+
         void RumbleLoop()
         {
             while (!disposed)
             {
                 var b = playStation ? Ints(16, serial, 0, 0) : Ints(12, serial, 0);
                 if (Call(playStation ? IoNotificationPlayStation : IoNotification, b) != 0) { if (disposed) return; Thread.Sleep(50); continue; }
+                if (playStation) LightAsked = new[] { b[10], b[11], b[12] };
                 var h = Rumble;
                 if (h != null && !disposed) h(b[playStation ? 9 : 8], b[playStation ? 8 : 9]);
             }
@@ -262,6 +292,7 @@ namespace G7ProTurbo
 
         public const int WmInput = 0x00FF, WmDeviceChange = 0x00FE;
         const int HeaderSize = 24;
+        static readonly IntPtr KeptMouse = new IntPtr(-1);
         const ushort ButtonPage = 0x09, MediaPage = 0x0C;
 
         class Source { public bool Wanted, IsGameSir; public byte[] Preparsed; public HashSet<string> Down = new HashSet<string>(); }
@@ -272,6 +303,8 @@ namespace G7ProTurbo
         int vid = Models.GameSir, pid;
 
         public event Action<string> Pressed;
+        // Mouse movements of a GameSir controller.
+        public event Action<int, int> Moved;
 
         public ICollection<string> Down { get { lock (gate) return down; } }
 
@@ -324,15 +357,22 @@ namespace G7ProTurbo
         internal void Process(byte[] d)
         {
             var device = (IntPtr)BitConverter.ToInt64(d, 8);
-            HashSet<string> before = down, after;
+            HashSet<string> before, after;
+            int x = 0, y = 0;
             lock (gate)
             {
+                before = down;
                 Source s;
                 if (!sources.TryGetValue(device, out s)) sources[device] = s = Describe(device);
                 if (!s.Wanted) return;
                 switch (BitConverter.ToInt32(d, 0))
                 {
-                    case 0: ReadMouse(s, BitConverter.ToUInt16(d, HeaderSize + 4), BitConverter.ToUInt16(d, HeaderSize + 6)); break;
+                    case 0:
+                        ReadMouse(s, BitConverter.ToUInt16(d, HeaderSize + 4), BitConverter.ToUInt16(d, HeaderSize + 6));
+                        if (!s.IsGameSir || (d[HeaderSize] & 1) != 0) break; // 1: a place on the screen
+                        x = BitConverter.ToInt32(d, HeaderSize + 12);
+                        y = BitConverter.ToInt32(d, HeaderSize + 16);
+                        break;
                     case 1:
                         ushort flags = BitConverter.ToUInt16(d, HeaderSize + 2);
                         ReadKey(s, flags, Keypad(flags, BitConverter.ToUInt16(d, HeaderSize + 6)));
@@ -340,9 +380,25 @@ namespace G7ProTurbo
                         break;
                     case 2: ReadHid(s, d); break;
                 }
-                down = after = new HashSet<string>(sources.Values.SelectMany(x => x.Down));
+                down = after = new HashSet<string>(sources.Values.SelectMany(i => i.Down));
             }
-            if (Pressed != null) foreach (var signal in after.Except(before)) Pressed(signal);
+            if ((x != 0 || y != 0) && Moved != null) Moved(x, y);
+            Tell(before, after);
+        }
+
+        void Tell(HashSet<string> before, HashSet<string> after) { if (Pressed != null) foreach (var signal in after.Except(before)) Pressed(signal); }
+
+        // Buttons of the mouse of the controller, while the tool reads it instead of Windows.
+        public void Hold(ICollection<string> buttons)
+        {
+            HashSet<string> before, after;
+            lock (gate)
+            {
+                before = down;
+                sources[KeptMouse] = new Source { Down = new HashSet<string>(buttons) };
+                down = after = new HashSet<string>(sources.Values.SelectMany(i => i.Down));
+            }
+            Tell(before, after);
         }
 
         volatile int lastKey = Environment.TickCount - 60000;
@@ -407,7 +463,7 @@ namespace G7ProTurbo
             int v, p;
             if (!DeviceTree.TryId(new string(name), out v, out p)) return s;
             s.IsGameSir = v == Models.GameSir;
-            s.Wanted = v == vid && (s.IsGameSir || p == pid);
+            s.Wanted = v == vid && !Models.IsPlayStation(v, p) && (s.IsGameSir || p == pid);
             size = 0;
             GetRawInputDeviceBytes(device, 0x20000005, null, ref size);
             if (s.Wanted && size > 0)
@@ -533,7 +589,7 @@ namespace G7ProTurbo
 
         static IEnumerable<string> OtherPorts(List<string> ids, PadInfo pad)
         {
-            if (pad.MayBeVirtual) return new string[0]; // the virtual controller has the same name
+            if (pad.SharesId) return new string[0]; // it would hide the virtual controller too
             var kinds = ids.Select(id => id.Substring(0, id.LastIndexOf('\\'))).SelectMany(k =>
             {
                 int ig = k.IndexOf("&IG_", StringComparison.OrdinalIgnoreCase);

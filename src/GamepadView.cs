@@ -9,7 +9,7 @@ namespace G7ProTurbo
 {
     public class GamepadView : FrameworkElement
     {
-        const double W = 320, H = 290, FrontY = 88, FadeMs = 140, StickTravel = 9;
+        const double W = 320, H = 290, FrontY = 88, FadeMs = 140, StickTravel = 9, KnobPart = .62;
 
         class Part { public Btn Button; public Geometry Shape; public Point Middle, Dot; public double TextSize; }
 
@@ -37,6 +37,33 @@ namespace G7ProTurbo
             Round(Btn.Y, 226, 66, 10.5), Round(Btn.X, 207, 85, 10.5), Round(Btn.B, 245, 85, 10.5), Round(Btn.A, 226, 104, 10.5),
             Round(Btn.View, 141, 82, 6), Round(Btn.Menu, 179, 82, 6), Round(Btn.Guide, 160, 60, 8.5)
         };
+
+        // PS4 and PS5 controllers, drawn like a PS5 one.
+        const string SonyBumper = "M 63,46 C 68,35 82,28 101,25.5 C 106,24.8 109,27 109,31 C 109,33.5 107.5,35 105,35.2 C 92,36.2 79,40 69,48 C 65,51 61.5,49.5 63,46 Z";
+        static readonly Geometry SonyBody = Shape("M 86,36 C 100,31.5 112,31 124,31 L 196,31 C 208,31 220,31.5 234,36 C 262,45 274,72 285,114 C 294,148 298,174 288,187 C 277,201 259,198 249,184 C 241,172 236,159 224,152.5 C 216,148.5 208,148 198,148 L 122,148 C 112,148 104,148.5 96,152.5 C 84,159 79,172 71,184 C 61,198 43,201 32,187 C 22,174 26,148 35,114 C 46,72 58,45 86,36 Z", FrontY);
+        static readonly Geometry SonyPanel = Shape("M 114,88 C 113,95 108,99 103,102 C 95,107 93,115 95,125 C 97,137 104,144 114,148 L 206,148 C 216,144 223,137 225,125 C 227,115 225,107 217,102 C 212,99 207,95 206,88 Z", FrontY);
+        static readonly Geometry[] SonyLights =
+        {
+            Shape("M 106.5,40 C 106,52 108.5,72 111.5,88 L 113.5,88 C 111,72 108.7,52 109,40 Z", FrontY),
+            Shape("M 106.5,40 C 106,52 108.5,72 111.5,88 L 113.5,88 C 111,72 108.7,52 109,40 Z", FrontY, true)
+        };
+
+        static readonly Part[] SonyParts =
+        {
+            Parts[0], Parts[1], Parts[2], Parts[3],
+            new Part { Button = Btn.LB, Shape = Shape(SonyBumper, FrontY), Middle = new Point(79.5, 36.8 + FrontY), Dot = new Point(107, 27 + FrontY), TextSize = 8.5 },
+            new Part { Button = Btn.RB, Shape = Shape(SonyBumper, FrontY, true), Middle = new Point(240.5, 36.8 + FrontY), Dot = new Point(256, 45 + FrontY), TextSize = 8.5 },
+            new Part { Button = Btn.Touchpad, Shape = Shape("M 118,37 L 202,37 C 207,37 209.3,40 209,44.5 L 205.2,81 C 204.6,86 202,88.5 197,88.5 L 123,88.5 C 118,88.5 115.4,86 114.8,81 L 111,44.5 C 110.7,40 113,37 118,37 Z", FrontY), Middle = new Point(160, 63 + FrontY), Dot = new Point(203, 43 + FrontY) },
+            Round(Btn.L3, 122, 122, 19), Round(Btn.R3, 198, 122, 19),
+            Key(Btn.Up, 73, 58, 14, 16), Key(Btn.Down, 73, 86, 14, 16), Key(Btn.Left, 58, 73, 16, 14), Key(Btn.Right, 86, 73, 16, 14),
+            Round(Btn.Y, 240, 60, 10), Round(Btn.X, 220, 80, 10), Round(Btn.B, 260, 80, 10), Round(Btn.A, 240, 100, 10),
+            Key(Btn.View, 96, 45, 7, 12), Key(Btn.Menu, 217, 45, 7, 12), Round(Btn.Guide, 160, 112, 7.5)
+        };
+
+        static Part Key(Btn b, double x, double y, double width, double height)
+        {
+            return new Part { Button = b, Shape = Rounded(new Rect(x, y + FrontY, width, height), 3.5), Middle = new Point(x + width / 2, y + height / 2 + FrontY), Dot = new Point(x + width - 1, y + 1 + FrontY) };
+        }
 
         class RearPart { public string Name; public Geometry Shape; public Point Middle; public double TextSize; }
 
@@ -88,6 +115,24 @@ namespace G7ProTurbo
         ICollection<string> rearKnown = new string[0], rearMarked = new string[0], rearDown = new string[0];
         HashSet<Btn> marked = new HashSet<Btn>();
         Pen line, strong, thick, sentRing;
+        bool playStation;
+        Brush lightBar;
+        Part[] parts = Parts;
+        RearPart[] rearParts = RearParts;
+
+        internal bool PlayStation
+        {
+            get { return playStation; }
+            set
+            {
+                playStation = value;
+                parts = value ? SonyParts : Parts;
+                rearParts = value ? new RearPart[0] : RearParts;
+                InvalidateVisual();
+            }
+        }
+
+        internal Color? LightBar { set { lightBar = value.HasValue && value.Value != Colors.Black ? new SolidColorBrush(value.Value) : null; InvalidateVisual(); } }
 
         public event Action<Btn> Picked;
         public event Action<string> RearPicked, Hovered;
@@ -162,14 +207,14 @@ namespace G7ProTurbo
         internal string RearAt(Point p)
         {
             var q = OnDrawing(p);
-            var part = RearParts.FirstOrDefault(x => x.Shape.FillContains(q));
+            var part = rearParts.FirstOrDefault(x => x.Shape.FillContains(q));
             return part == null ? null : part.Name;
         }
 
         internal Btn? At(Point p)
         {
             var q = OnDrawing(p);
-            var part = Parts.FirstOrDefault(x => x.Shape.FillContains(q)) ?? Parts.FirstOrDefault(x => x.Shape.StrokeContains(Reach, q));
+            var part = parts.FirstOrDefault(x => x.Shape.FillContains(q)) ?? parts.FirstOrDefault(x => x.Shape.StrokeContains(Reach, q));
             return part == null ? (Btn?)null : part.Button;
         }
 
@@ -207,9 +252,14 @@ namespace G7ProTurbo
 
             dc.DrawGeometry(Ui.Brush("Raised"), line, TopBody);
             dc.DrawGeometry(Ui.Brush("Bg"), line, Port);
-            dc.DrawGeometry(Ui.Brush("Raised"), line, Body);
-            dc.DrawGeometry(Ui.Brush("Bg"), line, Cross);
-            foreach (var p in Parts)
+            dc.DrawGeometry(Ui.Brush("Raised"), line, playStation ? SonyBody : Body);
+            if (playStation)
+            {
+                dc.DrawGeometry(Ui.Brush("Surface"), Ui.Pen("LineStrong", 1), SonyPanel);
+                foreach (var l in SonyLights) dc.DrawGeometry(lightBar ?? Ui.Brush("LineStrong"), null, l);
+            }
+            else dc.DrawGeometry(Ui.Brush("Bg"), line, Cross);
+            foreach (var p in parts)
             {
                 if (p.Button == Btn.LT) DrawTrigger(dc, p, input.LT, leftSent);
                 else if (p.Button == Btn.RT) DrawTrigger(dc, p, input.RT, rightSent);
@@ -217,8 +267,8 @@ namespace G7ProTurbo
                 else if (p.Button == Btn.R3) DrawStick(dc, p, input.RX, input.RY, output.RX, output.RY);
                 else DrawButton(dc, p);
             }
-            foreach (var p in RearParts) DrawRear(dc, p);
-            foreach (var p in Parts) if (marked.Contains(p.Button)) dc.DrawEllipse(Ui.Brush("Rule"), Ui.Pen("Bg", 1.5), p.Dot, 3.4, 3.4);
+            foreach (var p in rearParts) DrawRear(dc, p);
+            foreach (var p in parts) if (marked.Contains(p.Button)) dc.DrawEllipse(Ui.Brush("Rule"), Ui.Pen("Bg", 1.5), p.Dot, 3.4, 3.4);
 
             if (!connected) dc.Pop();
             dc.Pop();
@@ -239,12 +289,34 @@ namespace G7ProTurbo
 
         void DrawButton(DrawingContext dc, Part p)
         {
-            bool arm = p.Button >= Btn.Up && p.Button <= Btn.Right;
+            bool arm = !playStation && p.Button >= Btn.Up && p.Button <= Btn.Right;
             if (!arm) dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
             else if (hover == p.Button) dc.DrawGeometry(Ui.Brush("LineStrong"), null, p.Shape);
             Light(dc, p.Button, p.Shape);
             if (p.Button > Btn.RB) return;
-            Ui.Centered(dc, Ui.Text(p.Button.ToString(), p.TextSize, Lit(p.Button) ? Ui.Brush("OnLight") : p.Button <= Btn.Y ? Ui.Tint(p.Button) : Ui.Neutral), p.Middle.X, p.Middle.Y);
+            var color = Lit(p.Button) ? "OnLight" : p.Button <= Btn.Y ? Ui.TintName(p.Button, playStation) : "Neutral";
+            if (playStation && p.Button <= Btn.Y) DrawSymbol(dc, p.Button, p.Middle, Ui.Pen(color, 1.7));
+            else Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Brush(color)), p.Middle.X, p.Middle.Y);
+        }
+
+        static readonly string[] SonyShoulders = { "L1", "R1", "L2", "R2" };
+        string TextOf(Btn b) { return playStation && b >= Btn.LB && b <= Btn.RT ? SonyShoulders[b - Btn.LB] : b.ToString(); }
+
+        static void DrawSymbol(DrawingContext dc, Btn b, Point c, Pen pen)
+        {
+            const double r = 4.3;
+            if (b == Btn.B) { dc.DrawEllipse(null, pen, c, r, r); return; }
+            if (b == Btn.X) { dc.DrawRectangle(null, pen, new Rect(c.X - r + .4, c.Y - r + .4, 2 * r - .8, 2 * r - .8)); return; }
+            if (b == Btn.A)
+            {
+                dc.DrawLine(pen, new Point(c.X - r + .6, c.Y - r + .6), new Point(c.X + r - .6, c.Y + r - .6));
+                dc.DrawLine(pen, new Point(c.X + r - .6, c.Y - r + .6), new Point(c.X - r + .6, c.Y + r - .6));
+                return;
+            }
+            Point top = new Point(c.X, c.Y - r - .4), left = new Point(c.X - r - .2, c.Y + r - 1.4), right = new Point(c.X + r + .2, c.Y + r - 1.4);
+            dc.DrawLine(pen, top, left);
+            dc.DrawLine(pen, left, right);
+            dc.DrawLine(pen, right, top);
         }
 
         void DrawRear(DrawingContext dc, RearPart p)
@@ -262,13 +334,13 @@ namespace G7ProTurbo
             var r = p.Shape.Bounds;
             double mine = level / 255.0, shown = sentLevel > 0 ? sentLevel : sending ? 0 : mine;
             dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
-            Ui.Centered(dc, Ui.Text(p.Button.ToString(), p.TextSize, Ui.Neutral), p.Middle.X, p.Middle.Y);
+            Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Neutral), p.Middle.X, p.Middle.Y);
             if (shown > 0)
             {
                 dc.PushClip(p.Shape);
                 dc.PushClip(new RectangleGeometry(new Rect(r.X, r.Bottom - r.Height * shown, r.Width, r.Height * shown)));
                 dc.DrawRectangle(Ui.Brush(sentLevel > 0 ? "Accent" : "Text"), null, r);
-                Ui.Centered(dc, Ui.Text(p.Button.ToString(), p.TextSize, Ui.Brush("OnLight")), p.Middle.X, p.Middle.Y);
+                Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Brush("OnLight")), p.Middle.X, p.Middle.Y);
                 dc.Pop();
                 dc.Pop();
             }
@@ -285,10 +357,11 @@ namespace G7ProTurbo
         {
             var c = p.Middle;
             dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
-            var knob = new EllipseGeometry(new Point(c.X + x / 32768.0 * StickTravel, c.Y - y / 32768.0 * StickTravel), 13, 13);
+            double r = p.Shape.Bounds.Width / 2 * KnobPart;
+            var knob = new EllipseGeometry(new Point(c.X + x / 32768.0 * StickTravel, c.Y - y / 32768.0 * StickTravel), r, r);
             dc.DrawGeometry(Ui.Brush("LineStrong"), null, knob);
             Light(dc, p.Button, knob);
-            if (sending && (sentX != 0 || sentY != 0)) dc.DrawEllipse(null, sentRing, new Point(c.X + sentX / 32768.0 * StickTravel, c.Y - sentY / 32768.0 * StickTravel), 13, 13);
+            if (sending && (sentX != 0 || sentY != 0)) dc.DrawEllipse(null, sentRing, new Point(c.X + sentX / 32768.0 * StickTravel, c.Y - sentY / 32768.0 * StickTravel), r, r);
         }
     }
 }

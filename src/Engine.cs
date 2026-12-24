@@ -10,9 +10,12 @@ namespace G7ProTurbo
     public enum Btn
     {
         A, B, X, Y, LB, RB, LT, RT, L3, R3, Up, Down, Left, Right, View, Menu, Guide, Touchpad,
-        LUp, LDown, LLeft, LRight, RUp, RDown, RLeft, RRight
+        LUp, LDown, LLeft, LRight, RUp, RDown, RLeft, RRight,
+        // These only trigger rules: a game knows nothing about them.
+        LTFull, RTFull, LRing, RRing, Mute, FnLeft, FnRight, BackLeft, BackRight,
+        TouchLeft, TouchRight, TouchTop, TouchTwo, SwipeUp, SwipeDown, SwipeLeft, SwipeRight, TiltUp, TiltDown, TiltLeft, TiltRight
     }
-    public enum RuleMode { Turbo, Macro, Remap, Block }
+    public enum RuleMode { Turbo, Macro, Remap, Block, Recoil, Action }
     public enum TriggerMode { Hold, Toggle, Once }
     public enum Gesture { Press, Long, Double }
 
@@ -23,6 +26,8 @@ namespace G7ProTurbo
         public ushort Buttons;
         public byte LT, RT;
         public short LX, LY, RX, RY;
+        // One bit for each button from LTFull on.
+        public uint More;
 
         const byte TriggerThreshold = 64;
         const short StickThreshold = 19660;
@@ -34,7 +39,9 @@ namespace G7ProTurbo
             0x0001, 0x0002, 0x0004, 0x0008, 0x0020, 0x0010, 0x0400, 0x0800
         };
 
+        // The game keeps receiving these when they trigger a rule.
         public static bool IsDirection(Btn b) { return b > Btn.Touchpad; }
+        public static bool IsExtra(Btn b) { return b >= Btn.LTFull && !Pc.Is(b); }
 
         public bool IsDown(Btn b)
         {
@@ -50,7 +57,7 @@ namespace G7ProTurbo
                 case Btn.RDown: return RY <= -StickThreshold;
                 case Btn.RLeft: return RX <= -StickThreshold;
                 case Btn.RRight: return RX >= StickThreshold;
-                default: return (Buttons & Masks[(int)b]) != 0;
+                default: return b >= Btn.LTFull ? !Pc.Is(b) && (More & 1u << (b - Btn.LTFull)) != 0 : (Buttons & Masks[(int)b]) != 0;
             }
         }
 
@@ -68,7 +75,10 @@ namespace G7ProTurbo
                 case Btn.RDown: Push(ref RY, -1, down); break;
                 case Btn.RLeft: Push(ref RX, -1, down); break;
                 case Btn.RRight: Push(ref RX, 1, down); break;
-                default: Buttons = down ? (ushort)(Buttons | Masks[(int)b]) : (ushort)(Buttons & ~Masks[(int)b]); break;
+                default:
+                    if (Pc.Is(b)) return;
+                    if (b >= Btn.LTFull) { uint bit = 1u << (b - Btn.LTFull); More = down ? More | bit : More & ~bit; return; }
+                    Buttons = down ? (ushort)(Buttons | Masks[(int)b]) : (ushort)(Buttons & ~Masks[(int)b]); break;
             }
         }
 
@@ -91,6 +101,7 @@ namespace G7ProTurbo
             var list = Held();
             if (Math.Max(Math.Abs((int)LX), Math.Abs((int)LY)) >= StickThreshold) list.Add(Math.Abs((int)LX) > Math.Abs((int)LY) ? (LX > 0 ? Btn.LRight : Btn.LLeft) : LY > 0 ? Btn.LUp : Btn.LDown);
             if (Math.Max(Math.Abs((int)RX), Math.Abs((int)RY)) >= StickThreshold) list.Add(Math.Abs((int)RX) > Math.Abs((int)RY) ? (RX > 0 ? Btn.RRight : Btn.RLeft) : RY > 0 ? Btn.RUp : Btn.RDown);
+            if (More != 0) for (var b = Btn.Mute; b <= Btn.BackRight; b++) if (IsDown(b)) list.Add(b);
             return list;
         }
 
@@ -114,6 +125,10 @@ namespace G7ProTurbo
     {
         public List<Btn> Buttons = new List<Btn>();
         public int Ms;
+        // Recoil only: push of the right stick, in percent.
+        public int Side, Down;
+
+        public Step Copy() { return new Step { Buttons = Buttons.ToList(), Ms = Ms, Side = Side, Down = Down }; }
     }
 
     public static class MacroText
@@ -147,6 +162,7 @@ namespace G7ProTurbo
             {
                 Btn b;
                 var name = n.Trim();
+                if (Pc.TryParse(name, out b)) { if (!list.Contains(b)) list.Add(b); continue; }
                 if (name.Length == 0 || char.IsDigit(name[0]) || !Enum.TryParse(name, true, out b) || !Enum.IsDefined(typeof(Btn), b))
                     throw new FormatException(L.T("Unknown button: “{0}”. Possible buttons: {1}", name, string.Join(", ", Enum.GetNames(typeof(Btn)))));
                 if (!list.Contains(b)) list.Add(b);
@@ -173,10 +189,20 @@ namespace G7ProTurbo
             return result;
         }
 
+        public static string Join(IEnumerable<Btn> buttons) { return string.Join("+", buttons.Select(Pc.Text)); }
+
         public static string Format(IEnumerable<Step> steps)
         {
-            return string.Join(", ", steps.Select(s => (s.Buttons.Count == 0 ? "-" : string.Join("+", s.Buttons)) + ":" + s.Ms));
+            return string.Join(", ", steps.Select(s => (s.Buttons.Count == 0 ? "-" : Join(s.Buttons)) + ":" + s.Ms));
         }
+    }
+
+    // What a rule can do besides pressing buttons.
+    public static class Act
+    {
+        public const string Hold = "hold", Profile = "profile", Next = "next", Previous = "previous", Run = "run", Battery = "battery", Gyro = "gyro", Off = "off";
+        public static readonly string[] All = { Hold, Profile, Next, Previous, Run, Battery, Gyro, Off };
+        public static bool NeedsProfile(string act) { return act == Hold || act == Profile; }
     }
 
     public class Rule
@@ -190,12 +216,36 @@ namespace G7ProTurbo
         public string Target = "A";
         public double RateHz = 12;
         public int Duty = 50;
-        public string Macro = "";
+        public string Macro = "", Recoil = "";
+        // Strength of the recoil steps in percent, dead zone of the game made up for, and D-pad to change the strength while playing.
+        public int Power = 100, GameDead;
+        public bool Live;
+        // One of Act, with the name of a profile or the path of a program.
+        public string Action = "", Argument = "";
 
         public const double MinRate = 1, MaxRate = 30;
-        public const int MinDuty = 20, MaxDuty = 80, MaxParts = 3;
+        public const int MinDuty = 20, MaxDuty = 80, MaxParts = 3, MinPower = 10, MaxPower = 200, MaxGameDead = 30;
 
         public Rule Clone() { return (Rule)MemberwiseClone(); }
+
+        // One push of the D-pad while playing. A single step changes itself, several keep their proportions.
+        public void Adjust(int notches)
+        {
+            var steps = RecoilText.Parse(Recoil);
+            if (steps.Count != 1) { Power = Math.Max(MinPower, Math.Min(MaxPower, Power + 5 * notches)); return; }
+            steps[0].Down = Stronger(steps[0].Down, notches);
+            Recoil = RecoilText.Format(steps);
+        }
+
+        internal static int Stronger(int down, int notches) { return Math.Max(1, Math.Min(100, down + 2 * notches)); }
+
+        public void Repair()
+        {
+            Source = Source ?? ""; Target = Target ?? ""; Macro = Macro ?? ""; Recoil = Recoil ?? ""; Action = Action ?? ""; Argument = Argument ?? "";
+            Power = Math.Max(MinPower, Math.Min(MaxPower, Power));
+            GameDead = Math.Max(0, Math.Min(MaxGameDead, GameDead));
+            if (Validate() != null) Enabled = false;
+        }
 
         public static string[] Parts(string source) { return (source ?? "").Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries); }
 
@@ -219,13 +269,28 @@ namespace G7ProTurbo
                 foreach (var p in parts) if (p.StartsWith("PAD:") && !TryButton(p, out b)) return L.T("Unknown trigger button: {0}", p);
                 if (Mode == RuleMode.Block)
                     return parts.Any(p => TryButton(p, out b) && !Pad.IsDirection(b)) ? null : L.T("Only a front button can be disabled.");
+                if (Mode == RuleMode.Action)
+                {
+                    if (!Act.All.Contains(Action)) return L.T("Choose what this button does.");
+                    if (Act.NeedsProfile(Action) && Argument.Length == 0) return L.T("Choose a profile.");
+                    return Action == Act.Run && Argument.Length == 0 ? L.T("Choose a program.") : null;
+                }
+                if (Mode == RuleMode.Recoil)
+                {
+                    var steps = RecoilText.Parse(Recoil);
+                    if (steps.Count == 0) return L.T("Add a step first.");
+                    if (steps.All(s => s.Side == 0 && s.Down == 0)) return L.T("The stick does not move: change its strength.");
+                    return Trigger == TriggerMode.Once ? L.T("“Once per press” only works with macros.") : null;
+                }
                 if (Mode == RuleMode.Macro)
                 {
-                    if (MacroText.Parse(Macro).Count == 0) return L.T("The macro is empty.");
+                    var steps = MacroText.Parse(Macro);
+                    if (steps.Count == 0) return L.T("The macro is empty.");
+                    if (steps.Any(s => s.Buttons.Any(Pad.IsExtra))) return L.T("This button can only trigger a rule.");
                 }
                 else
                 {
-                    MacroText.ParseButtons(Target);
+                    if (MacroText.ParseButtons(Target).Any(Pad.IsExtra)) return L.T("This button can only trigger a rule.");
                     if (Trigger == TriggerMode.Once) return L.T("“Once per press” only works with macros.");
                 }
                 if (Mode == RuleMode.Turbo && !(RateHz >= MinRate && RateHz <= MaxRate)) return L.T("Turbo speed must be between {0} and {1} per second.", MinRate, MaxRate);
@@ -245,6 +310,7 @@ namespace G7ProTurbo
             public string[] Parts, Signals;
             public Btn[] Buttons;
             public bool HasPress, HasLong, HasDouble;
+            public bool Passive; // recoil: the game still receives the buttons
             public bool All, Blocked, Raw; // Blocked: a longer combination took over until this one is released
             public bool Press, Long, Double;
             double pressedAt, tapAt = -1, pulseEnd = -1;
@@ -286,14 +352,21 @@ namespace G7ProTurbo
             public Input Input;
             public List<Btn> Targets;
             public List<Step> Steps;
-            public int TotalMs;
-            public bool WasDown, Active;
+            public int TotalMs, Power;
+            public bool WasDown, Active, Fresh; // Fresh: a button already held when the profile changed must not act again
             public double Start;
         }
 
         readonly List<Running> rules = new List<Running>();
         readonly Dictionary<string, Input> inputs = new Dictionary<string, Input>();
         readonly bool[] swallowed = new bool[Pad.ButtonCount];
+        readonly bool zones; // parts of the touchpad used as buttons
+        bool upWas, downWas;
+
+        // Results of the last Tick, besides the controller.
+        public readonly HashSet<Btn> Keys = new HashSet<Btn>();
+        public readonly List<Rule> Started = new List<Rule>(), Ended = new List<Rule>();
+        public readonly List<KeyValuePair<Rule, int>> Notches = new List<KeyValuePair<Rule, int>>();
 
         // Rules that were already in the previous engine keep playing.
         public Engine(IEnumerable<Rule> source, Engine previous = null)
@@ -302,29 +375,36 @@ namespace G7ProTurbo
             {
                 var error = r.Validate();
                 if (error != null) throw new FormatException(error);
-                var run = new Running { Rule = r };
-                var key = Rule.Key(r.Source);
+                var run = new Running { Rule = r, Power = r.Power };
+                bool passive = r.Mode == RuleMode.Recoil;
+                var key = (passive ? "recoil " : "") + Rule.Key(r.Source);
                 if (!inputs.TryGetValue(key, out run.Input)) inputs[key] = run.Input = Read(r.Source);
+                run.Input.Passive = passive;
                 if (r.Gesture == Gesture.Long) run.Input.HasLong = true;
                 else if (r.Gesture == Gesture.Double) run.Input.HasDouble = true;
                 else run.Input.HasPress = true;
-                if (r.Mode == RuleMode.Macro)
+                if (r.Mode == RuleMode.Macro || passive)
                 {
-                    run.Steps = MacroText.Parse(r.Macro);
+                    run.Steps = passive ? RecoilText.Parse(r.Recoil) : MacroText.Parse(r.Macro);
                     run.TotalMs = run.Steps.Sum(s => s.Ms);
                 }
-                else if (r.Mode != RuleMode.Block) run.Targets = MacroText.ParseButtons(r.Target);
+                else if (r.Mode != RuleMode.Block && r.Mode != RuleMode.Action) run.Targets = MacroText.ParseButtons(r.Target);
                 rules.Add(run);
             }
+            zones = inputs.Values.Any(i => i.Buttons.Any(IsZone));
             if (previous == null) return;
+            upWas = previous.upWas; downWas = previous.downWas;
             previous.swallowed.CopyTo(swallowed, 0);
             foreach (var i in inputs) { Input old; if (previous.inputs.TryGetValue(i.Key, out old)) i.Value.Continue(old); }
             foreach (var r in rules)
             {
                 var old = previous.rules.Find(x => ReferenceEquals(x.Rule, r.Rule));
                 if (old != null) { r.Active = old.Active; r.Start = old.Start; r.WasDown = old.WasDown; }
+                else r.Fresh = r.Rule.Mode == RuleMode.Action;
             }
         }
+
+        static bool IsZone(Btn b) { return b >= Btn.TouchLeft && b <= Btn.TouchTwo; }
 
         static Input Read(string source)
         {
@@ -348,19 +428,21 @@ namespace G7ProTurbo
         public Pad Tick(double nowMs, Pad input, ICollection<string> extras, bool addOnly = false)
         {
             var output = addOnly ? new Pad() : input;
+            Keys.Clear(); Started.Clear(); Ended.Clear(); Notches.Clear();
+            if (zones) output.Set(Btn.Touchpad, false);
             foreach (var i in inputs.Values)
             {
                 i.All = true;
                 foreach (var b in i.Buttons) if (!input.IsDown(b)) i.All = false;
                 foreach (var s in i.Signals) if (!extras.Contains(s)) i.All = false;
-                if (!i.All) i.Blocked = false;
+                if (!i.All || i.Passive) i.Blocked = false;
             }
             foreach (var big in inputs.Values)
             {
                 if (big.Parts.Length < 2 || !big.All) continue;
-                foreach (var b in big.Buttons) if (!Pad.IsDirection(b)) swallowed[(int)b] = true;
+                if (!big.Passive) foreach (var b in big.Buttons) if (!Pad.IsDirection(b)) swallowed[(int)b] = true;
                 foreach (var small in inputs.Values)
-                    if (small.Parts.Length < big.Parts.Length && small.All && small.Parts.All(big.Parts.Contains)) small.Blocked = true;
+                    if (small.Parts.Length < big.Parts.Length && small.All && (small.Passive || !big.Passive) && small.Parts.All(big.Parts.Contains)) small.Blocked = true;
             }
             for (int b = 0; b < swallowed.Length; b++)
             {
@@ -370,15 +452,26 @@ namespace G7ProTurbo
             foreach (var i in inputs.Values)
             {
                 i.Update(nowMs);
-                if (addOnly || i.Parts.Length > 1 || i.Buttons.Length == 0 || Pad.IsDirection(i.Buttons[0])) continue; // a stick used as a trigger still moves
+                if (addOnly || i.Passive || i.Parts.Length > 1 || i.Buttons.Length == 0 || Pad.IsDirection(i.Buttons[0])) continue; // a stick used as a trigger still moves
                 output.Set(i.Buttons[0], !i.HasPress && i.Press); // a short press stays itself
             }
 
+            double side = 0, lower = 0;
+            int dead = 0;
+            bool pushed = false, live = false;
             foreach (var r in rules)
             {
                 bool down = r.Rule.Gesture == Gesture.Long ? r.Input.Long : r.Rule.Gesture == Gesture.Double ? r.Input.Double : r.Input.Press;
+                if (r.Fresh) { r.WasDown = down; r.Fresh = false; }
                 bool pressed = down && !r.WasDown;
+                bool released = !down && r.WasDown;
                 r.WasDown = down;
+                if (r.Rule.Mode == RuleMode.Action)
+                {
+                    r.Active = down;
+                    if (pressed) Started.Add(r.Rule); else if (released) Ended.Add(r.Rule);
+                    continue;
+                }
 
                 switch (r.Rule.Trigger)
                 {
@@ -396,7 +489,18 @@ namespace G7ProTurbo
                 if (!r.Active || r.Rule.Mode == RuleMode.Block) continue;
 
                 double t = nowMs - r.Start;
-                if (r.Rule.Mode == RuleMode.Macro)
+                if (r.Rule.Mode == RuleMode.Recoil)
+                {
+                    // The last step stays until the button is released.
+                    int n = 0;
+                    while (n < r.Steps.Count - 1 && t >= r.Steps[n].Ms) t -= r.Steps[n++].Ms;
+                    if (r.Rule.Live) { live = true; Listen(input, r); }
+                    side += r.Steps[n].Side * r.Power / 100.0;
+                    lower += r.Steps[n].Down * r.Power / 100.0;
+                    dead = Math.Max(dead, r.Rule.GameDead);
+                    pushed = true;
+                }
+                else if (r.Rule.Mode == RuleMode.Macro)
                 {
                     if (r.Rule.Trigger == TriggerMode.Once && t >= r.TotalMs) { r.Active = false; continue; }
                     t %= r.TotalMs;
@@ -413,12 +517,58 @@ namespace G7ProTurbo
                     if (t % period < period * r.Rule.Duty / 100) Press(ref output, r.Targets);
                 }
             }
+            bool up = input.IsDown(Btn.Up), low = input.IsDown(Btn.Down);
+            if (live)
+            {
+                if (up) swallowed[(int)Btn.Up] = true;
+                if (low) swallowed[(int)Btn.Down] = true;
+                output.Set(Btn.Up, false);
+                output.Set(Btn.Down, false);
+            }
+            upWas = up;
+            downWas = low;
+            if (!pushed) return output;
+            // Added to the stick of the player, who keeps aiming.
+            if (addOnly && output.RX == 0 && output.RY == 0) { output.RX = input.RX; output.RY = input.RY; }
+            if (dead > 0) PushPast(ref output, side / 100, -lower / 100, dead / 100.0);
+            else
+            {
+                output.RX = Push(output.RX, side);
+                output.RY = Push(output.RY, -lower);
+            }
             return output;
         }
 
-        static void Press(ref Pad p, List<Btn> buttons)
+        // The strength of a running recoil follows the D-pad at once, the rule itself is changed by the window.
+        void Listen(Pad input, Running r)
         {
-            foreach (var b in buttons) p.Set(b, true);
+            int notch = (input.IsDown(Btn.Up) && !upWas ? 1 : 0) - (input.IsDown(Btn.Down) && !downWas ? 1 : 0);
+            if (notch == 0) return;
+            if (r.Steps.Count == 1) r.Steps[0].Down = Rule.Stronger(r.Steps[0].Down, notch);
+            else r.Power = Math.Max(Rule.MinPower, Math.Min(Rule.MaxPower, r.Power + 5 * notch));
+            Notches.Add(new KeyValuePair<Rule, int>(r.Rule, notch));
+        }
+
+        static short Push(short axis, double percent) { return Short((axis + percent * 327.67) / 32767); }
+        static short Short(double v) { return (short)Math.Round(Math.Max(-1, Math.Min(1, v)) * 32767); }
+
+        // A game ignores the first part of the stick. The push is added to what it would understand, then turned back into a stick position.
+        static void PushPast(ref Pad p, double x, double y, double dead)
+        {
+            if (x == 0 && y == 0) return;
+            double px = p.RX / 32767.0, py = p.RY / 32767.0, tilt = Math.Sqrt(px * px + py * py);
+            double k = tilt <= dead ? 0 : (tilt - dead) / (1 - dead) / tilt;
+            x += px * k;
+            y += py * k;
+            tilt = Math.Sqrt(x * x + y * y);
+            k = tilt == 0 ? 0 : (dead + (1 - dead) * Math.Min(1, tilt)) / tilt;
+            p.RX = Short(x * k);
+            p.RY = Short(y * k);
+        }
+
+        void Press(ref Pad p, List<Btn> buttons)
+        {
+            foreach (var b in buttons) if (Pc.Is(b)) Keys.Add(b); else p.Set(b, true);
         }
     }
 }

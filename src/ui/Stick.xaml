@@ -14,6 +14,26 @@
     <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
 
     <DockPanel Margin="0,14,0,0">
+      <Button x:Name="UseChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6"/>
+      <TextBlock Text="Used as" VerticalAlignment="Center"/>
+    </DockPanel>
+    <StackPanel x:Name="SpeedRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="SpeedText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Speed"/>
+    </DockPanel>
+    <Slider x:Name="Speed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed"/>
+    </StackPanel>
+    <StackPanel x:Name="FlickRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="FlickTurnText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Mouse distance of a full turn" ToolTip="Push the stick forward then make a full circle: the view must come back to the same place. Adjust until it does."/>
+    </DockPanel>
+    <Slider x:Name="FlickTurn" Minimum="500" Maximum="20000" SmallChange="100" LargeChange="500" TickFrequency="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Mouse distance of a full turn"/>
+      <TextBlock Style="{StaticResource Help}" Text="Push the stick in a direction and the view turns there at once. Aim with the gyroscope."/>
+    </StackPanel>
+
+    <DockPanel Margin="0,14,0,0">
       <Button x:Name="Measure" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Measure" Padding="8,3" Margin="0,-3,-8,-3" ToolTip="Let go of the stick: the tool measures how much it trembles and picks the dead zone."/>
       <TextBlock Text="Active range" VerticalAlignment="Center"/>
     </DockPanel>
@@ -33,9 +53,9 @@
     </DockPanel>
     <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Margin="0,8,0,4">
       <UniformGrid Columns="3">
-        <RadioButton x:Name="CurveLinear" Style="{StaticResource Segment}" Padding="6,6" g:Look.Icon="M 2,14 L 14,2" Content="Original"/>
-        <RadioButton x:Name="CurvePrecise" Style="{StaticResource Segment}" Padding="6,6" g:Look.Icon="M 2,14 C 9,13.5 13,10 14,2" Content="Precise"/>
-        <RadioButton x:Name="CurveFast" Style="{StaticResource Segment}" Padding="6,6" g:Look.Icon="M 2,14 C 3,6 7,2.5 14,2" Content="Fast"/>
+        <RadioButton x:Name="CurveLinear" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 L 14,2" Content="Original"/>
+        <RadioButton x:Name="CurvePrecise" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 C 9,13.5 13,10 14,2" Content="Precise"/>
+        <RadioButton x:Name="CurveFast" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 C 3,6 7,2.5 14,2" Content="Fast"/>
       </UniformGrid>
     </Border>
     <Slider x:Name="Response" Style="{StaticResource Centered}" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Response"/>
@@ -48,5 +68,36 @@
 
     <CheckBox x:Name="InvertX" Style="{StaticResource Switch}" Content="Invert left and right" Padding="0,8,12,8" Margin="0,8,0,0"/>
     <CheckBox x:Name="InvertY" Style="{StaticResource Switch}" Content="Invert up and down" Padding="0,8,12,8"/>
+
+    <Button x:Name="More" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,4,0,-6"/>
+    <StackPanel x:Name="MoreRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="MaxText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Highest value sent" ToolTip="Lower it to walk slowly or aim calmly even with the stick pushed all the way."/>
+    </DockPanel>
+    <Slider x:Name="Max" Minimum="40" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Highest value sent"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="TurnText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Rotation" ToolTip="For a stick that does not go straight up when you push it forward."/>
+    </DockPanel>
+    <Slider x:Name="Turn" Style="{StaticResource Centered}" Minimum="-45" Maximum="45" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Rotation"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="SteadyText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Ignore trembling" ToolTip="The stick has to move by this much before anything changes."/>
+    </DockPanel>
+    <Slider x:Name="Steady" Minimum="0" Maximum="10" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Ignore trembling"/>
+    <CheckBox x:Name="Square" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
+      <StackPanel><TextBlock Text="Reach the corners"/><TextBlock Style="{StaticResource Help}" Text="Diagonals go to the maximum both ways. For older games."/></StackPanel>
+    </CheckBox>
+    <CheckBox x:Name="Cross" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Dead zone for each direction"/><TextBlock Style="{StaticResource Help}" Text="Easier to go perfectly straight."/></StackPanel>
+    </CheckBox>
+    <CheckBox x:Name="Snap" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="No rebound"/><TextBlock Style="{StaticResource Help}" Text="Ignores the small kick the other way when you let go of the stick."/></StackPanel>
+    </CheckBox>
+    <CheckBox x:Name="Centre" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Corrected centre"/><TextBlock Style="{StaticResource Help}" Text="For a worn stick that no longer rests in the middle. Measure sets it."/></StackPanel>
+    </CheckBox>
+    </StackPanel>
   </StackPanel>
 </Border>

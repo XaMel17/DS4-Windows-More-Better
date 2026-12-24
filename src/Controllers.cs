@@ -3,18 +3,28 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Windows.Media;
 
 namespace G7ProTurbo
 {
     public class PadInfo
     {
         public int Slot, Vid, Pid;
+        public bool Wireless;
+        // In percent, below 0 when the controller does not say.
+        public int Battery = -1;
+        public bool Charging;
 
         public string Id { get { return Vid.ToString("X4") + ":" + Pid.ToString("X4"); } }
         public string Name { get { return Models.Name(Vid, Pid); } }
         public bool IsGameSir { get { return Vid == Models.GameSir; } }
         // A wired Xbox 360 controller, or one made by this tool or another one.
         public bool MayBeVirtual { get { return Vid == Models.Microsoft && Pid == Models.Xbox360; } }
+        public bool IsPlayStation { get { return Models.IsPlayStation(Vid, Pid); } }
+        public bool IsDualSense { get { return Vid == Models.Sony && Models.IsDualSense(Pid); } }
+        public bool IsElite2 { get { return Vid == Models.Microsoft && (Pid == 0x0B00 || Pid == 0x0B05 || Pid == 0x0B22); } }
+        // The virtual controllers of this tool copy the ID of these two.
+        public bool SharesId { get { return MayBeVirtual || Vid == Models.Sony && Pid == Models.DualShock4; } }
         // GameSir controllers change product ID with their mode.
         public bool SameModel(PadInfo o) { return o != null && Vid == o.Vid && (Pid == o.Pid || IsGameSir); }
         // The G7 Pro only shows its rear buttons to the PC in advanced mode.
@@ -23,7 +33,7 @@ namespace G7ProTurbo
 
     static class Models
     {
-        public const int GameSir = 0x3537, Microsoft = 0x045E, Xbox360 = 0x028E;
+        public const int GameSir = 0x3537, Microsoft = 0x045E, Sony = 0x054C, Xbox360 = 0x028E, DualShock4 = 0x05C4;
         public static readonly int[] Advanced = { 0x6700, 0x6701 };
         static readonly int[] G7Pro = { 0x6700, 0x6701, 0x090B, 0x1003, 0x100A, 0x1022, 0x105D, 0x105E, 0x106A, 0x106B, 0x109B, 0x109C, 0x10A7, 0x10A8, 0x10BA, 0x10BB };
 
@@ -43,7 +53,27 @@ namespace G7ProTurbo
             Tuple.Create(Microsoft, "Xbox Elite", new[] { 0x02E3 }),
             Tuple.Create(Microsoft, "Xbox Elite 2", new[] { 0x0B00, 0x0B05, 0x0B22 }),
             Tuple.Create(Microsoft, "Xbox Series X|S", new[] { 0x0B12, 0x0B13 }),
-            Tuple.Create(Microsoft, "Xbox Adaptive Controller", new[] { 0x0B0A, 0x0B0C, 0x0B21 }));
+            Tuple.Create(Microsoft, "Xbox Adaptive Controller", new[] { 0x0B0A, 0x0B0C, 0x0B21 }),
+            Tuple.Create(Sony, "DualShock 4 (PS4)", new[] { DualShock4, 0x09CC, 0x0BA0 }),
+            Tuple.Create(Sony, "DualSense (PS5)", new[] { 0x0CE6 }),
+            Tuple.Create(Sony, "DualSense Edge (PS5)", new[] { 0x0DF2 }));
+
+        // Controllers of other makers that talk like a DualShock 4.
+        static readonly Dictionary<int, string> PlayStationLike = Fill(
+            Tuple.Create(Sony, "Cronus (PS4)", new[] { 0x05C5 }),
+            Tuple.Create(0x1532, "Razer Raiju (PS4)", new[] { 0x1000, 0x1004, 0x1007, 0x1009, 0x100A }),
+            Tuple.Create(0x1532, "Razer Raion (PS4)", new[] { 0x1100 }),
+            Tuple.Create(0x146B, "Nacon Revolution (PS4)", new[] { 0x0D01, 0x0D02, 0x0D08, 0x0D10, 0x0D13 }),
+            Tuple.Create(0x0F0D, "Hori (PS4)", new[] { 0x0055, 0x0066, 0x0084, 0x00C9, 0x00EE, 0x0101 }),
+            Tuple.Create(0x2E95, "Scuf Vantage (PS4)", new[] { 0x7725 }),
+            Tuple.Create(0x9886, "Astro C40 (PS4)", new[] { 0x0025 }),
+            Tuple.Create(0x044F, "Thrustmaster eSwap Pro (PS4)", new[] { 0xD00E }),
+            Tuple.Create(0x20D6, "PowerA Fusion (PS4)", new[] { 0x792A }),
+            Tuple.Create(0x7545, "Gioteck VX4 (PS4)", new[] { 0x1122 }),
+            Tuple.Create(0x7545, "Armor 3 (PS4)", new[] { 0x0104 }),
+            Tuple.Create(0x0C12, "PS4 controller", new[] { 0x0E15, 0x0E16, 0x0E20, 0x1E1C, 0x57AB }),
+            Tuple.Create(0x0E8F, "PS4 controller", new[] { 0x1114 }),
+            Tuple.Create(0x11C0, "PS4 controller", new[] { 0x4001 }));
 
         static readonly Dictionary<int, string> Makers = new Dictionary<int, string>
         {
@@ -66,18 +96,22 @@ namespace G7ProTurbo
         }
 
         public static bool Knows(int vid, int pid) { return Names.ContainsKey(vid << 16 | pid); }
+        public static bool IsPlayStation(int vid, int pid) { return vid == Sony && Knows(vid, pid) || PlayStationLike.ContainsKey(vid << 16 | pid); }
+        public static bool IsDualSense(int pid) { return pid == 0x0CE6 || pid == 0x0DF2; }
         public static bool IsG7Pro(int pid) { return G7Pro.Contains(pid); }
 
         public static string Name(int vid, int pid)
         {
             string name;
             if (Names.TryGetValue(vid << 16 | pid, out name)) return name;
+            if (PlayStationLike.TryGetValue(vid << 16 | pid, out name)) return name.StartsWith("PS4") ? L.T(name) : name;
             return Makers.TryGetValue(vid, out name) ? L.T("{0} controller", name) : L.T("Xbox compatible controller");
         }
     }
 
-    public class Pads
+    public class Pads : IDisposable
     {
+        readonly SonyPads sony = new SonyPads();
         volatile string wanted = "";
         volatile int own = -1;
 
@@ -86,9 +120,26 @@ namespace G7ProTurbo
         // Slot taken by the virtual controller.
         public int Own { get { return own; } set { own = value; } }
 
-        public virtual List<PadInfo> List() { return XInput.List(); }
-        public virtual bool TryRead(int slot, out Pad pad) { return XInput.TryRead(slot, out pad); }
-        public virtual void Rumble(int slot, byte large, byte small) { XInput.Rumble(slot, large, small); }
+        // Light bar of PS4 and PS5 controllers. Null leaves it as it is.
+        public Color? Light { get { return sony.Light; } set { sony.Light = value; } }
+
+        public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).ToList(); }
+        public virtual bool TryRead(int slot, out Pad pad) { return slot < SonyPads.FirstSlot ? XInput.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
+        // Gyroscope and touchpad, as a PS4 controller sends them.
+        public virtual byte[] Motion(int slot) { return slot < SonyPads.FirstSlot ? FromMouse.Block() : sony.Motion(slot); }
+        // The gyroscope of the GameSir controllers.
+        public readonly MouseGyro FromMouse = new MouseGyro();
+        // Its mistakes at rest are already corrected inside the controller.
+        public static bool Corrected(int slot) { return slot < SonyPads.FirstSlot; }
+        public bool MovesPointer(int slot) { return slot < SonyPads.FirstSlot && FromMouse.MovesPointer; }
+        public virtual void Rumble(int slot, byte large, byte small) { if (slot < SonyPads.FirstSlot) XInput.Rumble(slot, large, small); else sony.Shake(slot, large, small); }
+        // Resistance of the triggers of a PS5 controller.
+        public virtual void Feel(TriggerSettings left, TriggerSettings right) { sony.Feel(left, right); }
+        // Only over Bluetooth, for PS4 and PS5 controllers.
+        public virtual bool TurnOff(int slot) { return slot >= SonyPads.FirstSlot && sony.TurnOff(slot); }
+        // Time since the last press or movement, for the controllers that can be turned off.
+        public virtual int RestingMs(int slot) { return slot < SonyPads.FirstSlot ? 0 : sony.RestingMs(slot); }
+        public void Dispose() { sony.Dispose(); }
         protected virtual bool HasRealXbox360() { return DeviceTree.Known(@"USB\VID_045E&PID_028E", true).Any(id => !DeviceTree.IsVirtual(id)); }
 
         public PadInfo Find() { return Choose(List()); }
@@ -134,14 +185,18 @@ namespace G7ProTurbo
         }
 
         // A device made by a program hangs straight from the root. A real one goes through the USB controller of the PC first.
-        public static bool IsVirtual(string id)
+        public static bool IsVirtual(string id) { return Origin(id) == true; }
+        // Not the opposite: a device that has just appeared may not be placed yet.
+        public static bool IsReal(string id) { return Origin(id) == false; }
+
+        static bool? Origin(string id)
         {
             for (int depth = 0; id != null && depth < 20; depth++, id = Parent(id))
             {
                 if (id.StartsWith(@"ROOT\", StringComparison.OrdinalIgnoreCase)) return true;
                 if (id.StartsWith(@"PCI\", StringComparison.OrdinalIgnoreCase) || id.StartsWith("ACPI", StringComparison.OrdinalIgnoreCase)) return false;
             }
-            return false;
+            return null;
         }
 
         // "present" false also returns the ports where the device was plugged in before.

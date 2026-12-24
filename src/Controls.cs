@@ -41,9 +41,11 @@ namespace G7ProTurbo
         static readonly string[] Face = { "FaceA", "FaceB", "FaceX", "FaceY" }, PlayStationFace = { "FaceX", "FaceB", "Pink", "FaceA" };
         public static Brush Neutral { get { return Brush("Neutral"); } }
 
-        public static Brush Tint(Btn b) { return b <= Btn.Y ? Brush(Face[(int)b]) : Neutral; }
+        public static string TintName(Btn b, bool playStation) { return b <= Btn.Y ? (playStation ? PlayStationFace : Face)[(int)b] : "Neutral"; }
+        static Brush Tint(Btn b, bool playStation) { return Brush(TintName(b, playStation)); }
+        public static Brush Tint(Btn b) { return Tint(b, Labels.HeldPlayStation); }
         // Colour on the controller seen by the game.
-        public static Brush SentTint(Btn b) { return b <= Btn.Y && Labels.PlayStation ? Brush(PlayStationFace[(int)b]) : Tint(b); }
+        public static Brush SentTint(Btn b) { return Tint(b, Labels.PlayStation); }
 
         public static TextBlock Icon(string glyph, string brush = "Muted", double size = 14)
         {
@@ -56,6 +58,17 @@ namespace G7ProTurbo
             AutomationProperties.SetName(b, help);
             b.Click += (s, e) => click();
             return b;
+        }
+
+        // For a button that opens a menu.
+        public static FrameworkElement WithArrow(string text)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(new TextBlock { Text = text, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis });
+            var arrow = Icon("\uE70D", "Muted", 10);
+            arrow.Margin = new Thickness(9, 2, 0, 0);
+            row.Children.Add(arrow);
+            return row;
         }
 
         public static Border Chip(string text, Brush color)
@@ -122,15 +135,25 @@ namespace G7ProTurbo
             new[] { Btn.LUp, Btn.LDown, Btn.LLeft, Btn.LRight },
             new[] { Btn.RUp, Btn.RDown, Btn.RLeft, Btn.RRight }
         };
+        // Can only trigger a rule.
+        static readonly Btn[][] Extras =
+        {
+            new[] { Btn.LTFull, Btn.RTFull, Btn.LRing, Btn.RRing },
+            new[] { Btn.TouchLeft, Btn.TouchRight, Btn.TouchTop, Btn.TouchTwo },
+            new[] { Btn.SwipeUp, Btn.SwipeDown, Btn.SwipeLeft, Btn.SwipeRight },
+            new[] { Btn.TiltUp, Btn.TiltDown, Btn.TiltLeft, Btn.TiltRight },
+            new[] { Btn.Mute, Btn.FnLeft, Btn.FnRight, Btn.BackLeft, Btn.BackRight }
+        };
         readonly Dictionary<Btn, ToggleButton> keys = new Dictionary<Btn, ToggleButton>();
 
         public event Action Changed;
         // Shows the names of the controller seen by the game.
-        public bool ForGame { get; set; }
+        public bool ForGame { get { return forGame; } set { forGame = value; Relabel(); } }
+        bool forGame;
 
         public ButtonGrid()
         {
-            foreach (var group in Groups)
+            foreach (var group in Groups.Concat(Extras))
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0) };
                 foreach (var b in group)
@@ -161,7 +184,18 @@ namespace G7ProTurbo
             ShowTouchpad();
         }
 
-        void ShowTouchpad() { var k = keys[Btn.Touchpad]; k.Visibility = ForGame && Labels.PlayStation || k.IsChecked == true ? Visibility.Visible : Visibility.Collapsed; }
+        bool Exists(Btn b)
+        {
+            if (b == Btn.Touchpad) return ForGame ? Labels.PlayStation : Labels.HeldPlayStation;
+            if (!Pad.IsExtra(b)) return true;
+            return !ForGame && (b <= Btn.RRing || (b <= Btn.BackRight ? Labels.HeldDualSense : Labels.HeldPlayStation));
+        }
+
+        void ShowTouchpad()
+        {
+            foreach (var k in keys) k.Value.Visibility = Exists(k.Key) || k.Value.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            foreach (FrameworkElement row in Children) row.Margin = new Thickness(0, 0, ((Panel)row).Children.Cast<UIElement>().Any(c => c.Visibility == Visibility.Visible) ? 12 : 0, 0);
+        }
 
         internal List<string> ToolTips { get { return keys.Values.Select(k => (string)k.ToolTip).ToList(); } }
 
@@ -231,7 +265,7 @@ namespace G7ProTurbo
         Point[] Grips()
         {
             double low = settings.DeadZone / 100.0, high = settings.Outer / 100.0, middle = (low + high) / 2;
-            return new[] { At(low, settings.AntiDead / 100.0), At(middle, settings.Respond(middle)), At(high, 1) };
+            return new[] { At(low, settings.AntiDead / 100.0), At(middle, settings.Respond(middle)), At(high, settings.Max / 100.0) };
         }
 
         int GripAt(Point p)
@@ -252,7 +286,7 @@ namespace G7ProTurbo
             else if (grip == 2) settings.Outer = percent(x);
             else
             {
-                double first = settings.AntiDead / 100.0, part = Math.Max(.01, Math.Min(.99, (y - first) / (1 - first)));
+                double first = settings.AntiDead / 100.0, part = Math.Max(.01, Math.Min(.99, (y - first) / (settings.Max / 100.0 - first)));
                 settings.Curve = 5 * (int)Math.Round(Math.Log(Math.Log(part) / Math.Log(.5), 2) / 1.5 * 20);
             }
             settings.Repair();
@@ -362,16 +396,21 @@ namespace G7ProTurbo
 
     public class HueStrip : FrameworkElement
     {
-        static readonly Brush rainbow = Rainbow();
+        static readonly Brush soft = Rainbow(false), vivid = Rainbow(true);
         double hue = -1;
+        // Pure colours, for a light.
+        public bool Vivid { get; set; }
         public event Action<double> Picked;
 
         // Below 0: no mark, the colour comes from somewhere else.
         public double Hue { get { return hue; } set { if (hue == value) return; hue = value; InvalidateVisual(); } }
 
-        static Brush Rainbow()
+        internal Color ColorOf(double h) { return ColorOf(h, Vivid); }
+        static Color ColorOf(double h, bool pure) { return pure ? Palette.FromHue(h, 1, .5) : Palette.FromHue(h); }
+
+        static Brush Rainbow(bool pure)
         {
-            var stops = new GradientStopCollection(Enumerable.Range(0, 13).Select(i => new GradientStop(Palette.FromHue(i * 30 % 360), i / 12.0)));
+            var stops = new GradientStopCollection(Enumerable.Range(0, 13).Select(i => new GradientStop(ColorOf(i * 30 % 360, pure), i / 12.0)));
             var b = new LinearGradientBrush(stops, 0);
             b.Freeze();
             return b;
@@ -394,10 +433,10 @@ namespace G7ProTurbo
         {
             double middle = ActualHeight / 2;
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-            dc.DrawRoundedRectangle(rainbow, null, new Rect(0, middle - 5, ActualWidth, 10), 5, 5);
+            dc.DrawRoundedRectangle(Vivid ? vivid : soft, null, new Rect(0, middle - 5, ActualWidth, 10), 5, 5);
             if (hue < 0) return;
             var c = new Point(Math.Max(9, Math.Min(ActualWidth - 9, hue / 360 * ActualWidth)), middle);
-            dc.DrawEllipse(Ui.Brush("Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
+            dc.DrawEllipse(Vivid ? new SolidColorBrush(ColorOf(hue)) : Ui.Brush("Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
         }
     }
 
@@ -422,6 +461,8 @@ namespace G7ProTurbo
         int selected = -1, hover = -1;
         double playhead = -1;
 
+        // Pushes of the stick instead of buttons.
+        public bool Recoil;
         public event Action<int> Picked;
         public double Playhead { set { if (playhead != value) { playhead = value; InvalidateVisual(); } } }
 
@@ -453,7 +494,7 @@ namespace G7ProTurbo
             if (i == hover) return;
             hover = i;
             Cursor = i >= 0 ? Cursors.Hand : null;
-            ToolTip = i >= 0 ? (steps[i].Buttons.Count == 0 ? L.T("Pause") : Labels.Sent(steps[i].Buttons)) + ", " + Labels.Duration(steps[i].Ms) : null;
+            ToolTip = i >= 0 ? (Recoil ? Labels.Push(steps[i]) : steps[i].Buttons.Count == 0 ? L.T("Pause") : Labels.Sent(steps[i].Buttons)) + ", " + Labels.Duration(steps[i].Ms) : null;
             InvalidateVisual();
         }
         protected override void OnMouseLeave(MouseEventArgs e) { hover = -1; InvalidateVisual(); }
@@ -473,6 +514,7 @@ namespace G7ProTurbo
                 bool pause = step.Buttons.Count == 0;
                 var r = blocks[i];
                 r = new Rect(r.X + 1, r.Y, Math.Max(1, r.Width - 2), r.Height);
+                if (Recoil) { DrawPush(dc, step, r, i == selected, i == hover); continue; }
                 var color = pause ? Ui.Brush("Raised") : Ui.SentTint(step.Buttons[0]);
                 dc.PushOpacity(pause || i == selected || i == hover ? 1 : .8);
                 dc.DrawRoundedRectangle(color, i == selected ? new Pen(Ui.Brush("Text"), 2) : null, r, 4, 4);
@@ -489,6 +531,26 @@ namespace G7ProTurbo
                 dc.DrawRectangle(Ui.Brush("Text"), null, new Rect(x - 1, 0, 2, ActualHeight));
                 break;
             }
+        }
+
+        // Filled from the top when the stick goes down, from the bottom when it goes up.
+        static void DrawPush(DrawingContext dc, Step step, Rect r, bool isSelected, bool isHover)
+        {
+            double h = r.Height * Math.Abs(step.Down) / 100;
+            dc.DrawRoundedRectangle(Ui.Brush(isHover ? "LineStrong" : "Raised"), isSelected ? new Pen(Ui.Brush("Text"), 2) : null, r, 4, 4);
+            if (h > 0)
+            {
+                dc.PushClip(new RectangleGeometry(r, 4, 4));
+                dc.PushOpacity(.4);
+                dc.DrawRectangle(Ui.Brush("Accent"), null, new Rect(r.X, step.Down > 0 ? r.Y : r.Bottom - h, r.Width, h));
+                dc.Pop();
+                dc.Pop();
+            }
+            var words = new List<string>();
+            if (step.Down != 0) words.Add((step.Down > 0 ? "\u2193 " : "\u2191 ") + Math.Abs(step.Down));
+            if (step.Side != 0) words.Add((step.Side > 0 ? "\u2192 " : "\u2190 ") + Math.Abs(step.Side));
+            var t = Ui.Text(words.Count == 0 ? "-" : string.Join("  ", words), 12, Ui.Brush("Text"));
+            if (t.Width + 8 < r.Width) Ui.Centered(dc, t, r.X + r.Width / 2, r.Y + r.Height / 2);
         }
     }
 }

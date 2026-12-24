@@ -121,9 +121,8 @@ namespace G7ProTurbo
 
         static double Apart(double a, double b) { double d = Math.Abs(a - b) % 360; return Math.Min(d, 360 - d); }
 
-        public static Color FromHue(double hue)
+        public static Color FromHue(double hue, double strength = .75, double light = .66)
         {
-            const double strength = .75, light = .66;
             double c = (1 - Math.Abs(2 * light - 1)) * strength, x = c * (1 - Math.Abs(hue / 60 % 2 - 1)), m = light - c / 2;
             var rgb = hue < 60 ? new[] { c, x, 0 } : hue < 120 ? new[] { x, c, 0 } : hue < 180 ? new[] { 0, c, x } : hue < 240 ? new[] { 0, x, c } : hue < 300 ? new[] { x, 0, c } : new[] { c, 0, x };
             return Color.FromRgb((byte)Math.Round((rgb[0] + m) * 255), (byte)Math.Round((rgb[1] + m) * 255), (byte)Math.Round((rgb[2] + m) * 255));

@@ -46,6 +46,7 @@
               <Ellipse Width="7" Height="7" Fill="{StaticResource Rule}" Margin="18,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="Has a rule"/>
             </StackPanel>
+            <StackPanel x:Name="RearBox">
             <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,14"/>
             <DockPanel Margin="0,-4,-6,-4">
               <Button x:Name="DetectRear" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Detect" Padding="8,4" ToolTip="Press each rear button when asked: the drawing then shows them."/>
@@ -53,6 +54,7 @@
             </DockPanel>
             <WrapPanel x:Name="RearList" Margin="0,10,0,0"/>
             <TextBlock x:Name="RearHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            </StackPanel>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,14,10,10">
@@ -75,8 +77,9 @@
       <StackPanel x:Name="TabBar" Orientation="Horizontal">
         <RadioButton x:Name="TabRules" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 8,1.5 a 2,2 0 1 0 .01,0 Z M 8,10.5 a 2,2 0 1 0 .01,0 Z M 3.5,6 a 2,2 0 1 0 .01,0 Z M 12.5,6 a 2,2 0 1 0 .01,0 Z" Content="Buttons" IsChecked="True" ToolTip="Ctrl + 1"/>
         <RadioButton x:Name="TabSticks" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 8,1 a 7,7 0 1 0 .01,0 Z M 8,4.5 a 3.5,3.5 0 1 0 .01,0 Z" Content="Sticks" ToolTip="Ctrl + 2"/>
-        <RadioButton x:Name="TabTriggers" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 3,14 C 2,7 5,2 11,1.5 C 13,1.5 13.5,3 13.5,5 L 13.5,14 C 10,12.8 6,12.8 3,14 Z" Content="Triggers and vibration" ToolTip="Ctrl + 3"/>
-        <RadioButton x:Name="TabOptions" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 1.5,4 H 9 M 13,4 H 14.5 M 11,2 a 2,2 0 1 0 .01,0 Z M 1.5,12 H 3 M 7,12 H 14.5 M 5,10 a 2,2 0 1 0 .01,0 Z" Content="Options" ToolTip="Ctrl + 4"/>
+        <RadioButton x:Name="TabTriggers" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 3,14 C 2,7 5,2 11,1.5 C 13,1.5 13.5,3 13.5,5 L 13.5,14 C 10,12.8 6,12.8 3,14 Z" Content="Triggers" ToolTip="Ctrl + 3"/>
+        <RadioButton x:Name="TabMotion" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 2,8 A 6,6 0 0 1 13.2,5 M 14,2 L 13.4,5.4 L 10,4.8 M 14,8 A 6,6 0 0 1 2.8,11 M 2,14 L 2.6,10.6 L 6,11.2" Content="Motion" ToolTip="Ctrl + 4"/>
+        <RadioButton x:Name="TabOptions" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 1.5,4 H 9 M 13,4 H 14.5 M 11,2 a 2,2 0 1 0 .01,0 Z M 1.5,12 H 3 M 7,12 H 14.5 M 5,10 a 2,2 0 1 0 .01,0 Z" Content="Options" ToolTip="Ctrl + 5"/>
       </StackPanel>
       <Border x:Name="TabLine" Height="2" Width="0" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{StaticResource Text}"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
       </Grid>
@@ -155,7 +158,7 @@
         </UniformGrid>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,6">
           <CheckBox x:Name="SwapTriggers" Style="{StaticResource Switch}" Padding="0,10,12,10">
-            <StackPanel><TextBlock Text="Swap the two triggers"/><TextBlock Style="{StaticResource Help}" Text="LT becomes RT and the other way round (their settings follow)."/></StackPanel>
+            <StackPanel><TextBlock Text="Swap the two triggers"/><TextBlock Style="{StaticResource Help}" Text="The left one becomes the right one, and the other way round (their settings follow)."/></StackPanel>
           </CheckBox>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
@@ -169,11 +172,21 @@
             </DockPanel>
             <DockPanel Margin="0,12,0,0">
               <TextBlock x:Name="VibrationText" DockPanel.Dock="Right" FontWeight="SemiBold" Width="56" TextAlignment="Right" VerticalAlignment="Center"/>
-              <Slider x:Name="Vibration" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Vibration strength"/>
+              <Slider x:Name="Vibration" Maximum="200" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Vibration strength"/>
             </DockPanel>
+            <CheckBox x:Name="SwapMotors" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,8,0,0">
+              <StackPanel><TextBlock Text="Swap the two motors"/><TextBlock Style="{StaticResource Help}" Text="The strong one becomes the light one and the other way round."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="EndVibration" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Stop a vibration that never ends"/><TextBlock Style="{StaticResource Help}" Text="Cut after three seconds without any change from the game."/></StackPanel>
+            </CheckBox>
           </StackPanel>
         </Border>
       </StackPanel>
+    </ScrollViewer>
+
+    <ScrollViewer x:Name="MotionBox" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+      <ContentControl x:Name="MotionHost" Focusable="False" Margin="0,0,24,80"/>
     </ScrollViewer>
 
     <ScrollViewer x:Name="OptionsPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
@@ -211,6 +224,25 @@
             <TextBlock x:Name="ModeHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
           </StackPanel>
         </Border>
+        <Border x:Name="BluetoothBox" Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Bluetooth"/>
+            <DockPanel Margin="0,12,0,4">
+              <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
+                <StackPanel x:Name="IdleChoice" Orientation="Horizontal">
+                  <RadioButton GroupName="Idle" Style="{StaticResource Segment}" Content="Never"/>
+                  <RadioButton GroupName="Idle" Style="{StaticResource Segment}" Content="5 min"/>
+                  <RadioButton GroupName="Idle" Style="{StaticResource Segment}" Content="15 min"/>
+                  <RadioButton GroupName="Idle" Style="{StaticResource Segment}" Content="30 min"/>
+                </StackPanel>
+              </Border>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Turn off when not used"/><TextBlock Style="{StaticResource Help}" Text="Saves the battery of the controller."/></StackPanel>
+            </DockPanel>
+            <CheckBox x:Name="OffOnStop" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Turn off when I click Stop"/><TextBlock Style="{StaticResource Help}" Text="Also when the tool is closed."/></StackPanel>
+            </CheckBox>
+          </StackPanel>
+        </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Colours"/>
@@ -219,6 +251,24 @@
               <WrapPanel x:Name="AccentList"/>
               <g:HueStrip x:Name="Hue" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
             </DockPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Light of the controller"/>
+            <TextBlock x:Name="LightHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <StackPanel x:Name="LightChoice">
+            <DockPanel Margin="-4,10,0,0">
+              <WrapPanel x:Name="LightList"/>
+              <g:HueStrip x:Name="LightHue" Vivid="True" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
+            </DockPanel>
+            <CheckBox x:Name="LightPerProfile" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,8,0,0">
+              <StackPanel><TextBlock Text="One colour per profile"/><TextBlock Style="{StaticResource Help}" Text="To see at a glance which one is on."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="BatteryAlert" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Red flashes when the battery is low"/><TextBlock Style="{StaticResource Help}" Text="Under 15%, except while charging."/></StackPanel>
+            </CheckBox>
+            </StackPanel>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,10,18,8">
@@ -234,6 +284,12 @@
             </DockPanel>
             <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Padding="0,10,12,10">
               <StackPanel><TextBlock Text="Start when opened"/><TextBlock Style="{StaticResource Help}" Text="As soon as the controller is plugged in, without clicking Start."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="WithWindows" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Open with Windows"/><TextBlock Style="{StaticResource Help}" Text="Directly next to the clock, without showing the window."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="Notices" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Notifications"/><TextBlock Style="{StaticResource Help}" Text="Tells you when the profile changes behind a game, or when the battery is low."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="ToTray" Style="{StaticResource Switch}" Padding="0,10,12,10">
               <StackPanel><TextBlock Text="Minimize next to the clock"/><TextBlock Style="{StaticResource Help}" Text="The minimized window becomes a small icon and the tool keeps running."/></StackPanel>

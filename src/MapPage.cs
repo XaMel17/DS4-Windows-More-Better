@@ -45,7 +45,29 @@ namespace G7ProTurbo
             Get<Button>("MapProfile").Click += (s, e) => ChooseProfile((Button)s);
             Get<Button>("DetectRear").Click += (s, e) => Learn(GamepadView.RearNames, true);
             foreach (var t in tabs) t.SizeChanged += (s, e) => MoveTabLine();
+            ShowLook();
             ShowPage();
+        }
+
+        // The drawing and the names follow the controller plugged in.
+        void Hold(PadInfo pad)
+        {
+            if (pad == null || pad.IsPlayStation == Labels.HeldPlayStation && pad.IsDualSense == Labels.HeldDualSense) return;
+            Labels.HeldPlayStation = pad.IsPlayStation;
+            Labels.HeldDualSense = pad.IsDualSense;
+            if (pad.IsPlayStation) StopLearning();
+            ShowLook();
+            Localize();
+            if (EditorOpen) editor.Rename();
+        }
+
+        void ShowLook()
+        {
+            padView.PlayStation = Labels.HeldPlayStation;
+            map.SetLook(Labels.HeldPlayStation);
+            shownLight = null;
+            padView.LightBar = map.View.LightBar = null;
+            Get<FrameworkElement>("RearBox").Visibility = Labels.HeldPlayStation ? Visibility.Collapsed : Visibility.Visible;
         }
 
         void SetMap(bool shown)

@@ -19,10 +19,11 @@ namespace G7ProTurbo
         readonly HashSet<string> waitingRestart = new HashSet<string>();
         readonly Dictionary<string, TextBlock> driverTexts = new Dictionary<string, TextBlock>();
         readonly Dictionary<string, RadioButton> themeTiles = new Dictionary<string, RadioButton>(), accentTiles = new Dictionary<string, RadioButton>();
-        HueStrip hue;
+        readonly Dictionary<string, RadioButton> lightTiles = new Dictionary<string, RadioButton>();
+        HueStrip hue, lightHue;
         Driver installing;
         string installText = "";
-        bool hadBus, couldHide;
+        bool hadBus, couldHide, restarting;
 
         bool HasBus { get { return services.HasBus() && !waitingRestart.Contains(Driver.ViGEmBus.Name); } }
         bool CanHide { get { return services.CanHide() && !waitingRestart.Contains(Driver.HidHide.Name); } }
@@ -44,6 +45,7 @@ namespace G7ProTurbo
             };
             Get<Button>("CopyReport").Click += async (s, e) => await CopyReport();
             BuildAppearance();
+            BuildLight();
         }
 
         // The settings that live outside this window.
@@ -82,7 +84,9 @@ namespace G7ProTurbo
 
         async Task Restart()
         {
+            restarting = true;
             await StopAsync();
+            restarting = false;
             if (state == RunState.Stopped && !closeWhenReady) await StartAsync();
         }
 
@@ -109,10 +113,11 @@ namespace G7ProTurbo
 
         void ShowKind()
         {
+            ShowLight();
             Get<RadioButton>("KindXbox").IsChecked = !config.PlayStation;
             Get<RadioButton>("KindPlayStation").IsChecked = config.PlayStation;
             Get<TextBlock>("KindHelp").Text = !config.PlayStation ? L.T("Works with almost every PC game.")
-                : L.T("Games see a DualShock 4 and show its symbols: A becomes ✕, B ○, X ☐, Y △.") + (Simple ? " " + L.T("In simple mode, they still see your real controller as well: “Completely hidden” works better.") : "");
+                : (Labels.HeldPlayStation ? L.T("Games see a DualShock 4, with its gyroscope and touchpad.") : L.T("Games see a DualShock 4 and show its symbols: A becomes ✕, B ○, X ☐, Y △.")) + (Simple ? " " + L.T("In simple mode, they still see your real controller as well: “Completely hidden” works better.") : "");
             var name = new StackPanel { Orientation = Orientation.Horizontal };
             name.Children.Add(new TextBlock { Text = config.Controller == "" ? L.T("Automatic") : Models.NameOf(config.Controller), MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis });
             var arrow = Ui.Icon("\uE70D", "Muted", 10);
@@ -289,6 +294,57 @@ namespace G7ProTurbo
             else if (hue.Hue < 0 || Palette.Text(Palette.FromHue(hue.Hue)) != config.Accent) hue.Hue = Palette.Hue(Palette.Parse(config.Accent));
         }
 
+        // Pure colours: a light has no use for soft ones. Empty leaves the controller alone, black turns the light off.
+        static readonly string[] Lights = { "", "#0040FF", "#00C0FF", "#00FF50", "#FFB000", "#FF4000", "#FF0000", "#FF0090", "#8000FF", "#FFFFFF", "#000000", LightShow.Battery, LightShow.Rainbow, LightShow.Game };
+
+        void BuildLight()
+        {
+            var list = Get<Panel>("LightList");
+            foreach (var color in Lights)
+            {
+                var c = color;
+                var spot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5), BorderBrush = Ui.Brush("LineStrong") };
+                if (c == LightShow.Rainbow) spot.Background = new LinearGradientBrush(new GradientStopCollection(Enumerable.Range(0, 7).Select(i => new GradientStop(Palette.FromHue(i * 60 % 360, 1, .5), i / 6.0))), 0);
+                else if (c.Length > 0 && !LightShow.Moves(c)) spot.Background = new SolidColorBrush(Palette.Parse(c));
+                else { var none = Ui.Icon(c == LightShow.Battery ? "\uE83F" : c == LightShow.Game ? "\uE7FC" : "\uE711", "Muted", c.Length == 0 ? 10 : 12); none.HorizontalAlignment = HorizontalAlignment.Center; spot.Child = none; }
+                var tile = lightTiles[c] = new RadioButton { Style = Ui.Res<Style>("Tile"), GroupName = "Light", Content = spot };
+                tile.Click += (s, e) => SetLight(c);
+                list.Children.Add(tile);
+            }
+            lightHue = Get<HueStrip>("LightHue");
+            lightHue.Picked += h => SetLight(Palette.Text(lightHue.ColorOf(h)));
+        }
+
+        internal void SetLight(string color)
+        {
+            LightChosen = color;
+            ShowLight();
+            ShowLightNow(clock.Elapsed.TotalMilliseconds);
+            saveTimer.Stop();
+            saveTimer.Start();
+        }
+
+        void ShowLight()
+        {
+            var pad = Seen;
+            bool can = Labels.HeldPlayStation;
+            Get<FrameworkElement>("LightChoice").Visibility = can ? Visibility.Visible : Visibility.Collapsed;
+            Get<TextBlock>("LightHelp").Text = can ? L.T("Colour of the light bar. It changes at once and comes back each time the controller is plugged in.")
+                : pad != null && pad.IsElite2 ? L.T("Microsoft's Xbox Accessories app changes the colour of the Xbox button on this controller.")
+                : L.T("No known command changes the colour of the Xbox button on this controller. With a PS4 or PS5 controller, the colour of its light bar is chosen here.");
+            var light = LightChosen;
+            foreach (var t in lightTiles)
+            {
+                t.Value.IsChecked = light == t.Key;
+                var about = t.Key == LightShow.Battery ? L.T("Battery level, from red to green") : t.Key == LightShow.Rainbow ? L.T("All colours in turn") : t.Key == LightShow.Game ? L.T("Colour chosen by the game, when it sees a PS4 controller")
+                    : t.Key.Length == 0 ? L.T("Leave the light as it is") : t.Key == "#000000" ? L.T("Light off") : L.T("Colour {0}", t.Key);
+                t.Value.ToolTip = about;
+                AutomationProperties.SetName(t.Value, about);
+            }
+            if (lightTiles.ContainsKey(light)) lightHue.Hue = -1;
+            else if (lightHue.Hue < 0 || Palette.Text(lightHue.ColorOf(lightHue.Hue)) != light) lightHue.Hue = Palette.Hue(Palette.Parse(light));
+        }
+
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
         void ColourCaption()
@@ -324,6 +380,7 @@ namespace G7ProTurbo
             config.Take(from);
             SaveConfig();
             UseSettings();
+            UseServer();
             ColourCaption();
             autoStart.IsChecked = config.StartOnOpen;
             toTray.IsChecked = config.MinimizeToTray;
@@ -350,7 +407,7 @@ namespace G7ProTurbo
             var list = pads.List();
             if (list.Count == 0) lines.Add("No controller");
             foreach (var p in list) lines.Add("Slot " + p.Slot + ": " + p.Id + " " + p.Name + (p.Slot == pads.Own ? " (virtual, made by the tool)" : used != null && p.Slot == used.Slot ? " (used)" : ""));
-            lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", games see: " + (config.PlayStation ? "PS4" : "Xbox 360") + ", state: " + state);
+            lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", games see: " + (config.PlayStation ? "PS4" : "Xbox 360") + ", state: " + state + (used != null && used.Wireless ? ", Bluetooth" : ""));
             if (h != null) lines.Add("Unplugged since start: " + h.Reconnections + ", replug done: " + (!wantHidden || replugged));
             if (h != null && wantHidden && used != null)
             {
@@ -360,6 +417,8 @@ namespace G7ProTurbo
                 lines.Add("Real controller hidden: " + covered);
             }
             lines.Add("Rules: " + string.Join(", ", config.Profile.Rules.GroupBy(r => r.Mode).Select(g => g.Count() + " " + g.Key)) + ". Rear keys: " + string.Join(", ", rear.Select(r => r.Key + "=" + r.Value)));
+            lines.Add("Battery: " + battery + (charging ? ", charging" : "") + ", gyroscope: " + config.Profile.Gyro.Use + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
+            lines.Add("Mouse of the controller: " + (services.MouseSide.Kept ? "kept for the tool" : services.MouseSide.Found ? "used by Windows" : "none") + ", movements: " + (pads.FromMouse.Received ? "received" : "none") + ", scale: " + Math.Round(pads.FromMouse.Scale, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (lastProblem != null) lines.Add("Last problem: " + lastProblem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
             return string.Join("\r\n", lines);
         }

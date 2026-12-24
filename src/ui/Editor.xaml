@@ -37,14 +37,14 @@
             <TextBlock Style="{StaticResource Help}" Text="Choose two or three for a combination to hold together."/>
           </StackPanel>
           <WrapPanel x:Name="TriggerRow" Margin="0,16,0,-8">
-          <Border Style="{StaticResource SegmentBox}" Margin="0,0,10,8">
+          <Border x:Name="GestureBox" Style="{StaticResource SegmentBox}" Margin="0,0,10,8">
             <StackPanel Orientation="Horizontal">
               <RadioButton x:Name="GesturePress" GroupName="Gesture" Style="{StaticResource Segment}" Content="Press"/>
               <RadioButton x:Name="GestureLong" GroupName="Gesture" Style="{StaticResource Segment}" Content="Long press" ToolTip="Hold the button for a third of a second. A short press can do something else, with another rule."/>
               <RadioButton x:Name="GestureDouble" GroupName="Gesture" Style="{StaticResource Segment}" Content="Double press" ToolTip="Two quick presses. A single press can do something else, with another rule."/>
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource SegmentBox}" Margin="0,0,0,8">
+          <Border x:Name="TriggerBox" Style="{StaticResource SegmentBox}" Margin="0,0,0,8">
             <StackPanel Orientation="Horizontal">
               <RadioButton x:Name="TriggerHold" GroupName="Trigger" Style="{StaticResource Segment}" Content="While I hold it" ToolTip="Stops as soon as you release the button."/>
               <RadioButton x:Name="TriggerToggle" GroupName="Trigger" Style="{StaticResource Segment}" Content="On / off" ToolTip="One press starts, another stops."/>
@@ -59,16 +59,58 @@
         <StackPanel>
           <DockPanel>
             <Button x:Name="Preview" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Margin="0,-6,-6,-6" ToolTip="Shows the result on the controller drawing without sending anything to the game."/>
-            <TextBlock Style="{StaticResource H2}" Text="Send to the game"/>
+            <TextBlock Style="{StaticResource H2}" Text="Do this"/>
           </DockPanel>
           <Border Style="{StaticResource SegmentBox}" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel>
               <RadioButton x:Name="ModeTurbo" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE945;" Content="Turbo" ToolTip="Repeats a button very quickly."/>
               <RadioButton x:Name="ModeMacro" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8EE;" Content="Macro" ToolTip="Plays a recorded series of presses."/>
-              <RadioButton x:Name="ModeRemap" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8AB;" Content="Other button" ToolTip="The button becomes another one, or a stick direction."/>
+              <RadioButton x:Name="ModeRecoil" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE74B;" Content="Recoil" ToolTip="Pushes the right stick while you hold the button, to make up for the recoil of a weapon."/>
+              <RadioButton x:Name="ModeRemap" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8AB;" Content="Other button" ToolTip="The button becomes another one, a stick direction, a keyboard key or a mouse button."/>
               <RadioButton x:Name="ModeBlock" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE711;" Content="Nothing" ToolTip="Disables the button: the game no longer receives it."/>
-            </StackPanel>
+              <RadioButton x:Name="ModeAction" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE713;" Content="Special" ToolTip="Changes the profile, starts a program, shows the battery and more."/>
+            </WrapPanel>
           </Border>
+
+          <StackPanel x:Name="ActionRow" Margin="0,18,0,0">
+            <WrapPanel>
+              <Button x:Name="ActionChoice" Style="{StaticResource Button}" MinWidth="220" Margin="0,0,8,8"/>
+              <Button x:Name="ArgumentChoice" Style="{StaticResource Button}" MinWidth="160" Margin="0,0,0,8"/>
+            </WrapPanel>
+            <TextBlock x:Name="ActionHelp" Style="{StaticResource Help}"/>
+          </StackPanel>
+
+          <StackPanel x:Name="RecoilRow" Margin="0,18,0,0">
+            <DockPanel>
+              <TextBlock x:Name="StrengthText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+              <TextBlock Text="Strength" ToolTip="How hard the right stick is pushed to bring the weapon back."/>
+            </DockPanel>
+            <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Margin="0,8,0,4">
+              <UniformGrid Columns="3">
+                <RadioButton x:Name="PushLight" GroupName="PushLevel" Style="{StaticResource Segment}" Padding="6,6" Content="Weak"/>
+                <RadioButton x:Name="PushMedium" GroupName="PushLevel" Style="{StaticResource Segment}" Padding="6,6" Content="Medium"/>
+                <RadioButton x:Name="PushStrong" GroupName="PushLevel" Style="{StaticResource Segment}" Padding="6,6" Content="Strong"/>
+              </UniformGrid>
+            </Border>
+            <Slider x:Name="Strength" Margin="0,4,0,0" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Strength"/>
+            <TextBlock x:Name="StrengthHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <CheckBox x:Name="AimOnly" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
+              <StackPanel><TextBlock Text="Only while I aim"/><TextBlock x:Name="AimHelp" Style="{StaticResource Help}"/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="LiveAdjust" Style="{StaticResource Switch}" Padding="0,8,12,8">
+              <StackPanel><TextBlock Text="Adjust while playing"/><TextBlock Style="{StaticResource Help}" Text="While you shoot, D-pad up makes it stronger and D-pad down weaker. It is saved."/></StackPanel>
+            </CheckBox>
+            <TextBlock x:Name="RecoilNote" Style="{StaticResource Help}" Margin="0,8,0,0" Foreground="{StaticResource Amber}" Text="Many online games ban this kind of help: check their rules first."/>
+            <Button x:Name="FineTuning" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,10,0,0"/>
+          </StackPanel>
+
+          <StackPanel x:Name="FineRow" Margin="0,8,0,0">
+            <DockPanel>
+              <TextBlock x:Name="GameDeadText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+              <TextBlock Text="Dead zone of the game" ToolTip="Games ignore small movements of the stick. The tool skips that part. Increase it if a light push does nothing."/>
+            </DockPanel>
+            <Slider x:Name="GameDead" Margin="0,6,0,0" Maximum="30" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Dead zone of the game"/>
+          </StackPanel>
 
           <StackPanel x:Name="MacroRow" Margin="0,18,0,0">
             <DockPanel>
@@ -87,6 +129,21 @@
             <TextBlock x:Name="MacroHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
           </StackPanel>
 
+          <StackPanel x:Name="PushRow" Margin="0,14,0,0">
+            <StackPanel x:Name="DownRow" Margin="0,0,0,14">
+            <DockPanel>
+              <TextBlock x:Name="DownText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+              <TextBlock x:Name="DownTitle"/>
+            </DockPanel>
+            <Slider x:Name="Down" Margin="0,6,0,0" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Push up or down"/>
+            </StackPanel>
+            <DockPanel>
+              <TextBlock x:Name="SideText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+              <TextBlock Text="Left or right"/>
+            </DockPanel>
+            <Slider x:Name="Side" Margin="0,6,0,0" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Push left or right"/>
+          </StackPanel>
+
           <StackPanel x:Name="ButtonsRow" Margin="0,18,0,0">
             <DockPanel Margin="0,0,0,10">
               <Button x:Name="DetectButtons" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="112"/>
@@ -96,6 +153,12 @@
               </StackPanel>
             </DockPanel>
             <g:ButtonGrid x:Name="TargetGrid" ForGame="True"/>
+            <TextBlock Style="{StaticResource Help}" Text="Keyboard and mouse" Margin="0,8,0,4"/>
+            <WrapPanel x:Name="PcRow">
+              <Button x:Name="TypeKey" Style="{StaticResource Button}" Padding="12,6" Margin="0,2,6,2" Tag="&#xE765;"/>
+              <Button x:Name="MouseKeys" Style="{StaticResource Button}" Padding="12,6" Margin="0,2,6,2" Tag="&#xE962;" Content="Mouse"/>
+              <Button x:Name="OtherKeys" Style="{StaticResource Button}" Padding="12,6" Margin="0,2,6,2" Tag="&#xE8D6;" Content="Music and Windows"/>
+            </WrapPanel>
           </StackPanel>
 
           <StackPanel x:Name="RateRow" Margin="0,18,0,0">

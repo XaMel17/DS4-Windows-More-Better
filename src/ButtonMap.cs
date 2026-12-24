@@ -11,7 +11,7 @@ namespace G7ProTurbo
     // The controller with a label for each button, telling what it does.
     public class ButtonMap : Canvas
     {
-        const double W = 320, H = 290, Rows = 322, Gap = 22, LabelWidth = 250, MaxScale = 2;
+        const double W = 320, H = 290, Gap = 22, LabelWidth = 250, MaxScale = 2;
 
         class Note
         {
@@ -28,13 +28,23 @@ namespace G7ProTurbo
         }
 
         // Row and spot use the coordinates of the drawing. The rows are ordered so that no two lines cross.
-        readonly List<Note> notes = new List<Note>
+        static List<Note> XboxNotes() { return new List<Note>
         {
             Place(Btn.LT, true, 14, 69, 28), Place(Btn.LB, true, 46, 62, 58), Place("L5", true, 76, 141, 64), Place(Btn.View, true, 101, 137, 165, .3), Place(Btn.L3, true, 150, 76, 164),
             Place(Btn.Up, true, 198, 123, 198), Place(Btn.Left, true, 226, 108, 212), Place(Btn.Down, true, 252, 122, 228), Place(Btn.Right, true, 280, 140, 219, .36), Place("L4", true, 308, 129, 282, .3),
             Place(Btn.RT, false, 14, 251, 28), Place(Btn.RB, false, 46, 258, 58), Place("R5", false, 76, 179, 64), Place(Btn.Guide, false, 101, 166, 141), Place(Btn.Menu, false, 130, 183, 166), Place(Btn.Y, false, 156, 236, 154),
             Place(Btn.B, false, 182, 255, 174), Place(Btn.A, false, 208, 235, 197), Place(Btn.X, false, 242, 211, 183, .3), Place(Btn.R3, false, 276, 207, 227), Place("R4", false, 308, 191, 282, .3)
-        };
+        }; }
+
+        static List<Note> SonyNotes() { return new List<Note>
+        {
+            Place(Btn.LT, true, 14, 69, 28), Place(Btn.LB, true, 46, 62, 58), Place(Btn.Touchpad, true, 88, 126, 133), Place(Btn.View, true, 113, 98, 137), Place(Btn.Up, true, 156, 78, 151),
+            Place(Btn.Left, true, 184, 62, 170), Place(Btn.Down, true, 212, 78, 186), Place(Btn.Right, true, 240, 97, 172, .36), Place(Btn.L3, true, 270, 110, 221),
+            Place(Btn.RT, false, 14, 251, 28), Place(Btn.RB, false, 46, 258, 58), Place(Btn.Menu, false, 98, 222, 137), Place(Btn.Y, false, 128, 246, 142), Place(Btn.B, false, 156, 268, 163),
+            Place(Btn.A, false, 184, 249, 192), Place(Btn.X, false, 214, 221, 177), Place(Btn.R3, false, 244, 210, 221), Place(Btn.Guide, false, 274, 163, 206, .3)
+        }; }
+
+        List<Note> notes = XboxNotes();
 
         static Note Place(Btn b, bool onLeft, double row, double x, double y, double slope = .6) { return new Note { Button = b, OnLeft = onLeft, Row = row, Spot = new Point(x, y), Slope = slope }; }
         static Note Place(string rear, bool onLeft, double row, double x, double y, double slope = .6) { return new Note { Rear = rear, OnLeft = onLeft, Row = row, Spot = new Point(x, y), Slope = slope }; }
@@ -48,7 +58,7 @@ namespace G7ProTurbo
         readonly GamepadView view = new GamepadView();
         readonly Wires wires = new Wires { IsHitTestVisible = false };
         Note hover;
-        double scale, left, top;
+        double scale, left, top, rows = 322;
 
         public event Action<Btn> Picked;
         public event Action<string> RearPicked;
@@ -66,6 +76,19 @@ namespace G7ProTurbo
         }
 
         internal GamepadView View { get { return view; } }
+
+        // Also needed when only the names of the buttons change.
+        internal void SetLook(bool playStation)
+        {
+            foreach (var n in notes) Children.Remove(n.Control);
+            hover = null;
+            view.PlayStation = playStation;
+            notes = playStation ? SonyNotes() : XboxNotes();
+            rows = playStation ? 294 : 322;
+            foreach (var n in notes) Build(n);
+            Arrange();
+        }
+
         static string NameOf(Note n) { return n.Rear ?? n.Button.ToString(); }
         internal string ActionOf(string name) { return notes.First(n => NameOf(n) == name).Action; }
         internal Button LabelOf(string name) { return notes.First(n => NameOf(n) == name).Control; }
@@ -139,9 +162,9 @@ namespace G7ProTurbo
         void Arrange()
         {
             double room = Math.Min(LabelWidth, Math.Max(120, ActualWidth * .22));
-            scale = Math.Max(.1, Math.Min(MaxScale, Math.Min((ActualWidth - 2 * (room + Gap)) / W, ActualHeight / Rows)));
+            scale = Math.Max(.1, Math.Min(MaxScale, Math.Min((ActualWidth - 2 * (room + Gap)) / W, ActualHeight / rows)));
             left = (ActualWidth - W * scale) / 2;
-            top = Math.Max(0, Math.Min(20, (ActualHeight - Rows * scale) / 2));
+            top = Math.Max(0, Math.Min(20, (ActualHeight - rows * scale) / 2));
             view.Width = W * scale;
             view.Height = H * scale;
             SetLeft(view, left);

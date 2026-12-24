@@ -24,5 +24,43 @@
       <TextBlock x:Name="EndText" DockPanel.Dock="Right" Style="{StaticResource Help}"/>
       <TextBlock x:Name="StartText" Style="{StaticResource Help}"/>
     </DockPanel>
+
+    <StackPanel x:Name="FeelRow" Margin="0,14,0,0">
+      <TextBlock Text="Resistance" ToolTip="The triggers of a PS5 controller can push back."/>
+      <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Margin="0,8,0,0">
+        <UniformGrid Columns="4">
+          <RadioButton x:Name="FeelNone" Style="{StaticResource Segment}" Padding="4,6" Content="None"/>
+          <RadioButton x:Name="FeelStiff" Style="{StaticResource Segment}" Padding="4,6" Content="Stiff"/>
+          <RadioButton x:Name="FeelClick" Style="{StaticResource Segment}" Padding="4,6" Content="Click"/>
+          <RadioButton x:Name="FeelShake" Style="{StaticResource Segment}" Padding="4,6" Content="Shaking"/>
+        </UniformGrid>
+      </Border>
+      <StackPanel x:Name="ForceRow">
+      <DockPanel Margin="0,10,0,0">
+        <TextBlock x:Name="ForceText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+        <TextBlock Text="Force"/>
+      </DockPanel>
+      <Slider x:Name="Force" Minimum="10" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Force"/>
+      </StackPanel>
+    </StackPanel>
+
+    <Button x:Name="More" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,8,0,-6"/>
+    <StackPanel x:Name="MoreRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="FirstText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="First step" ToolTip="First value sent. Increase it if the game only reacts late."/>
+    </DockPanel>
+    <Slider x:Name="First" Minimum="0" Maximum="60" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="First step"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="MaxText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Highest value sent" ToolTip="Lower it to accelerate gently even with the trigger fully pressed."/>
+    </DockPanel>
+    <Slider x:Name="Max" Minimum="40" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Highest value sent"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="ResponseText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Response" ToolTip="To the right: more precise at the start. To the left: reacts strongly right away."/>
+    </DockPanel>
+    <Slider x:Name="Response" Style="{StaticResource Centered}" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Response"/>
+    </StackPanel>
   </StackPanel>
 </Border>

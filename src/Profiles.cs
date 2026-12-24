@@ -52,6 +52,8 @@ namespace G7ProTurbo
             Add(menu, "\uE8C8", L.T("Duplicate"), () => { var c = p.Clone(); c.Name = FreeName(p.Name); c.Game = c.GameTitle = ""; Append(c); });
             if (p.Game.Length > 0) Add(menu, "\uE711", L.T("Unlink from {0}", GameName(p)), () => { p.Game = p.GameTitle = ""; ProfilesChanged(); });
             else Add(menu, "\uE7FC", L.T("Switch on with a game…"), () => GameMenu(p, near));
+            if (p.Program.Length > 0) Add(menu, "\uE711", L.T("No longer start {0}", System.IO.Path.GetFileNameWithoutExtension(p.Program)), () => { p.Program = ""; ProfilesChanged(); });
+            else Add(menu, "\uE768", L.T("Start a program with it…"), () => { var file = services.AskProgram(this); if (string.IsNullOrEmpty(file)) return; p.Program = file; ProfilesChanged(); });
             Add(menu, "\uE898", L.T("Export…"), () => Export(p));
             Add(menu, "\uE74D", L.T("Delete"), () => DeleteProfile(p)).IsEnabled = config.Profiles.Count > 1;
             menu.IsOpen = true;
@@ -69,9 +71,9 @@ namespace G7ProTurbo
             menu.IsOpen = true;
         }
 
-        static ContextMenu Menu(UIElement near) { return new ContextMenu { PlacementTarget = near, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }; }
+        internal static ContextMenu Menu(UIElement near) { return new ContextMenu { PlacementTarget = near, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }; }
 
-        static MenuItem Add(ContextMenu menu, string icon, string text, Action click)
+        internal static MenuItem Add(ContextMenu menu, string icon, string text, Action click)
         {
             var item = new MenuItem { Header = new TextBlock { Text = text, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis }, Tag = icon };
             item.Click += (s, e) => click();
@@ -90,7 +92,7 @@ namespace G7ProTurbo
             {
                 if (done) return;
                 done = true;
-                if (keep && box.Text.Trim().Length > 0) p.Name = box.Text.Trim();
+                if (keep && box.Text.Trim().Length > 0) RenameTo(p, box.Text.Trim());
                 ProfilesChanged();
             };
             box.PreviewKeyDown += (s, e) =>
@@ -104,6 +106,16 @@ namespace G7ProTurbo
             row.Children.Add(box);
             box.SelectAll();
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => box.Focus()));
+        }
+
+        // The rules that call this profile follow its new name.
+        internal void RenameTo(Profile p, string name)
+        {
+            if (config.Profiles.Any(x => x != p && x.Name == name)) name = FreeName(name);
+            foreach (var r in config.Profiles.SelectMany(x => x.Rules)) if (Act.NeedsProfile(r.Action) && r.Argument == p.Name) r.Argument = name;
+            p.Name = name;
+            var h = host;
+            if (h != null) h.SetProfile(config.Profile, config.Profiles);
         }
 
         string FreeName(string wanted)
@@ -137,7 +149,8 @@ namespace G7ProTurbo
             OpenProfile();
             Apply();
             if (MapShown) Motion.Enter(map, 0, 10); else Motion.Cascade(ruleList);
-            if (message != null) Toast(message);
+            if (p.Program.Length > 0) Launch(p.Program, true);
+            if (message != null) Notify(message);
         }
 
         void OpenProfile()
@@ -150,6 +163,8 @@ namespace G7ProTurbo
             swapSticks.IsChecked = p.SwapSticks;
             swapTriggers.IsChecked = p.SwapTriggers;
             vibration.Value = p.Vibration;
+            OpenExtras(p);
+            ShowLight();
             ShowTuning();
         }
 

@@ -20,14 +20,23 @@ namespace G7ProTurbo
         bool padChanged;
         readonly Thread thread;
         readonly bool addOnly;
+        readonly Hands hands;
+        readonly Senses senses = new Senses();
+        readonly Aim aim = new Aim();
+        readonly object profileGate = new object();
         volatile Engine engine;
-        volatile Profile profile;
+        volatile Profile profile, layer; // layer: another profile while a button is held
+        Rule layerRule;
+        Dictionary<string, Profile> others = new Dictionary<string, Profile>();
+        byte lastLarge, lastSmall;
+        volatile int shakenAt;
+        double pulseEnd = -1;
         volatile bool stop;
         volatile int slot = -1;
         volatile PadInfo current;
         // Slots used just before the virtual controller was made, and by other controllers when ours was unplugged.
         List<int> before;
-        readonly HashSet<int> others = new HashSet<int>();
+        readonly HashSet<int> strangers = new HashSet<int>();
         double ownUntil = 10000, nextOwn;
 
         public int Slot { get { return slot; } }
@@ -39,8 +48,16 @@ namespace G7ProTurbo
         // While true the game receives nothing, until every button is released.
         public bool Muted { get { return muted; } set { muted = value; } }
         volatile bool muted;
-        const int ScanMs = 200;
+        const int ScanMs = 200, StuckMs = 3000, PulseMs = 45;
         static readonly string[] NoExtras = new string[0];
+
+        // Raised by the loop: a special action was asked, or the strength of a recoil was changed by so many steps.
+        public event Action<Rule> Asked;
+        public event Action<Rule, int> Adjusted;
+        public volatile MotionServer Server;
+        public Profile Layer { get { return layer; } }
+        public bool GyroOff { get { return aim.GyroOff; } }
+        public System.Windows.Media.Color? GameLight { get { lock (padGate) return pad.Light; } }
 
         public bool IsActive(Rule rule) { return engine.IsActive(rule); }
 
@@ -54,8 +71,10 @@ namespace G7ProTurbo
             lock (sent) { var list = new List<Btn>(sent); list.Sort(); sent.Clear(); return list; }
         }
 
-        public Host(Profile profile, Pads pads, Func<ICollection<string>> extras, Func<IVirtualPad> createPad, bool addOnly = false)
+        public Host(Profile profile, Pads pads, Func<ICollection<string>> extras, Func<IVirtualPad> createPad, bool addOnly = false, IHands hands = null, IEnumerable<Profile> all = null)
         {
+            this.hands = new Hands(hands);
+            Remember(all);
             this.profile = profile;
             this.addOnly = addOnly;
             engine = new Engine(profile.Rules);
@@ -72,16 +91,83 @@ namespace G7ProTurbo
             thread.Start();
         }
 
-        public void SetProfile(Profile p)
+        void Remember(IEnumerable<Profile> all) { if (all != null) others = all.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First()); }
+
+        public void SetProfile(Profile p, IEnumerable<Profile> all = null)
         {
-            engine = new Engine(p.Rules, engine);
-            profile = p;
+            lock (profileGate)
+            {
+                Remember(all);
+                engine = new Engine(p.Rules, engine);
+                profile = p;
+                layer = null;
+                layerRule = null;
+            }
         }
+
+        // The button that brought the other profile stays a rule there, so that letting it go is noticed.
+        void Enter(Rule rule)
+        {
+            lock (profileGate)
+            {
+                Profile next;
+                if (layer != null || !profile.Rules.Contains(rule) || !others.TryGetValue(rule.Argument, out next) || next == profile) return;
+                var key = Rule.Key(rule.Source);
+                engine = new Engine(next.Rules.Where(r => Rule.Key(r.Source) != key).Concat(new[] { rule }), engine);
+                layer = next;
+                layerRule = rule;
+            }
+        }
+
+        void Leave(Rule rule)
+        {
+            lock (profileGate)
+            {
+                if (layerRule != rule) return;
+                engine = new Engine(profile.Rules, engine);
+                layer = null;
+                layerRule = null;
+            }
+        }
+
+        void Obey(Engine e)
+        {
+            foreach (var r in e.Ended) if (r.Action == Act.Hold) Leave(r);
+            foreach (var r in e.Started)
+            {
+                if (r.Action == Act.Hold) Enter(r);
+                else if (r.Action == Act.Gyro) aim.GyroOff = !aim.GyroOff;
+                if (Asked != null) Asked(r);
+            }
+        }
+
+        static byte Stronger(byte v, int percent) { return (byte)Math.Min(255, v * percent / 100); }
 
         void Shake(byte large, byte small)
         {
-            int s = slot, power = profile.Vibration;
-            if (s >= 0 && !addOnly) pads.Rumble(s, (byte)(large * power / 100), (byte)(small * power / 100));
+            var p = layer ?? profile;
+            if (p.SwapMotors) { byte b = large; large = small; small = b; }
+            lastLarge = Stronger(large, p.Vibration);
+            lastSmall = Stronger(small, p.Vibration);
+            shakenAt = Environment.TickCount;
+            int s = slot;
+            if (s >= 0 && !addOnly) pads.Rumble(s, lastLarge, lastSmall);
+        }
+
+        // Felt in the hands when the strength of a recoil changes.
+        void Pulse(double now)
+        {
+            if (addOnly || slot < 0) return;
+            pads.Rumble(slot, 0, 150);
+            pulseEnd = now + PulseMs;
+        }
+
+        void WatchVibration(double now, Profile p)
+        {
+            if (pulseEnd >= 0 && now >= pulseEnd) { pulseEnd = -1; if (slot >= 0) pads.Rumble(slot, lastLarge, lastSmall); }
+            if (!p.EndVibration || lastLarge + lastSmall == 0 || unchecked(Environment.TickCount - shakenAt) < StuckMs) return;
+            lastLarge = lastSmall = 0;
+            if (slot >= 0) pads.Rumble(slot, 0, 0);
         }
 
         // The game changes controller, the real one is not touched.
@@ -117,8 +203,8 @@ namespace G7ProTurbo
         bool Reconnect()
         {
             var seen = pads.List();
-            others.RemoveWhere(s => seen.All(p => p.Slot != s));
-            var next = pads.Choose(seen.Where(p => p.SameModel(current) || !others.Contains(p.Slot)));
+            strangers.RemoveWhere(s => seen.All(p => p.Slot != s));
+            var next = pads.Choose(seen.Where(p => p.SameModel(current) || !strangers.Contains(p.Slot)));
             if (next == null) return false;
             current = next;
             slot = next.Slot;
@@ -132,7 +218,9 @@ namespace G7ProTurbo
             {
                 var clock = Stopwatch.StartNew();
                 Pad last = new Pad(), lastSeen = new Pad();
+                byte[] lastMotion = null;
                 var shaper = new Shaper();
+                var keys = new HashSet<Btn>();
                 double nextScan = 0;
                 bool wasConnected = slot >= 0, waitRelease = false;
                 while (!stop)
@@ -148,19 +236,43 @@ namespace G7ProTurbo
                     {
                         slot = -1;
                         nextScan = now + ScanMs;
-                        others.Clear();
-                        others.UnionWith(pads.List().Select(p => p.Slot));
+                        strangers.Clear();
+                        strangers.UnionWith(pads.List().Select(p => p.Slot));
                     }
                     if (now < ownUntil && now >= nextOwn && pad.UsesSlot) FindOwn(now);
                     var signals = extras();
                     if (muted) waitRelease = true;
                     else if (waitRelease && signals.Count == 0 && input.Held().Count == 0) waitRelease = false;
-                    var next = engine.Tick(now, waitRelease ? new Pad() : addOnly ? input : shaper.Shape(input, profile), waitRelease ? NoExtras : signals, addOnly);
-                    if (waitRelease) next = new Pad();
+                    var used = layer ?? profile;
+                    var rules = engine;
+                    var motion = slot >= 0 ? pads.Motion(slot) : null;
+                    senses.Read(now, ref input, motion, Pads.Corrected(slot));
+                    aim.MouseMoves = pads.MovesPointer(slot);
+                    var shaped = addOnly ? input : shaper.Shape(input, used, now);
+                    aim.Tick(now, senses, input, used, ref shaped);
+                    var next = rules.Tick(now, waitRelease ? new Pad() : addOnly ? input : shaped, waitRelease ? NoExtras : signals, addOnly);
+                    if (waitRelease) { next = new Pad(); hands.Release(); }
+                    else
+                    {
+                        keys.Clear();
+                        keys.UnionWith(rules.Keys);
+                        keys.UnionWith(aim.Clicks);
+                        double x = aim.X, y = aim.Y, wheel = aim.Wheel;
+                        if (!addOnly)
+                            foreach (var m in new[] { shaper.LeftMotion, shaper.RightMotion }) { keys.UnionWith(m.Keys); x += m.X; y += m.Y; wheel += m.Wheel; }
+                        hands.Show(now, keys, x, y, wheel);
+                    }
+                    foreach (var n in rules.Notches) { Pulse(now); if (Adjusted != null) Adjusted(n.Key, n.Value); }
+                    if (rules.Started.Count + rules.Ended.Count > 0) Obey(rules);
+                    WatchVibration(now, used);
+                    var server = Server;
+                    if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion);
                     lock (padGate)
                     {
+                        motion = !addOnly && !waitRelease && !pad.UsesSlot ? aim.ForGame(motion, used) : null;
                         if (padChanged) { pads.Own = -1; ownUntil = now + 10000; }
-                        if (padChanged || !next.SameAs(last)) pad.Submit(next);
+                        if (padChanged || !next.SameAs(last) || motion != null && motion != lastMotion) pad.Submit(next, motion);
+                        lastMotion = motion;
                         padChanged = false;
                     }
                     last = next;
@@ -175,7 +287,7 @@ namespace G7ProTurbo
                 }
             }
             catch (Exception e) { Failure = e; }
-            finally { timeEndPeriod(1); }
+            finally { hands.Release(); timeEndPeriod(1); }
         }
 
         public void Dispose()
