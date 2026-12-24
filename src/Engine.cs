@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public enum Btn
     {

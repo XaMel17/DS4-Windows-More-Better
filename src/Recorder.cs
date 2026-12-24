@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public sealed class Recorder : IDisposable
     {

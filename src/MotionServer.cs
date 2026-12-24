@@ -6,7 +6,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Gives the gyroscope to emulators (Cemuhook protocol). Only answers programs of this PC.
     public sealed class MotionServer : IDisposable

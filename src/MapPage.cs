@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public partial class MainWindow
     {
@@ -24,10 +24,13 @@ namespace G7ProTurbo
         static readonly string[] UsualKeys = { "KEY:97", "KEY:98", "KEY:99", "KEY:100" };
         Dictionary<string, string> rear = new Dictionary<string, string>();
 
+        // Read straight from the controller, a rear button counts as the key it would type, so that the rules stay the same.
+        volatile Dictionary<string, string> directNames = new Dictionary<string, string>();
+
         internal string Learning { get { return toLearn.FirstOrDefault(); } }
         internal ButtonMap Map { get { return map; } }
         bool PadFound { get { return Slot >= 0; } }
-        bool StandardMode { get { var pad = Seen; return pad != null && pad.InStandardMode; } }
+        bool StandardMode { get { var pad = Seen; return pad != null && pad.InStandardMode && !pads.Direct.Live; } }
         bool MapShown { get { return config.ShowMap && !EditorOpen && tabs[0].IsChecked == true; } }
 
         void BuildMap()
@@ -136,6 +139,11 @@ namespace G7ProTurbo
             var seen = KnownRear().ToList();
             for (int i = 0; i < UsualKeys.Length; i++)
                 if (!rear.ContainsKey(GamepadView.RearNames[i]) && !rear.ContainsValue(UsualKeys[i]) && seen.Contains(UsualKeys[i])) rear[GamepadView.RearNames[i]] = UsualKeys[i];
+            var all = new Dictionary<string, string>(rear);
+            foreach (var name in GamepadView.RearNames.Where(n => !all.ContainsKey(n))) all[name] = UsualKeys.First(k => !all.ContainsValue(k));
+            if (pads.Direct.Live) rear = new Dictionary<string, string>(all);
+            all[Telemetry.Share] = Telemetry.ShareSignal;
+            directNames = all;
             Labels.Rear = rear.ToDictionary(r => r.Value, r => r.Key);
         }
 

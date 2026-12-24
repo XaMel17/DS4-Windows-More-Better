@@ -13,7 +13,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.IO.Path;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // --logic report.txt      rules only, no device
     // --ui report.txt         whole window with simulated devices, off screen, with pictures
@@ -23,6 +23,9 @@ namespace G7ProTurbo
     // --ps4 report.txt        real ViGEmBus: a virtual PS4 controller for a few seconds
     // --playstation report.txt  PS4 and PS5 look, light, recoil rules, with simulated devices
     // --more report.txt       simple recoil, special actions, keyboard, motion page, options, with simulated devices
+    // --motion report.txt     gyroscope of the G7 Pro, with a simulated one
+    // --service report.txt    what the gyroscope service does, without installing it
+    // --model report.txt      the controller in three dimensions, as pictures
     // --hands report.txt      types F24 and moves the mouse by a few pixels, for real
     // --sony report.txt       real ViGEmBus: a virtual PS4 controller read as a real one
     // --start report.txt      real start-up, second launch, tray, idle cost
@@ -51,10 +54,13 @@ namespace G7ProTurbo
                     case "--full": Full(Path.GetDirectoryName(args[1])); break;
                     case "--hide": Hide(); break;
                     case "--start": StartUp(); break;
-                    case "--start-again": return Program.Run("G7ProTurbo-test", () => { throw new InvalidOperationException("only one window expected"); });
+                    case "--start-again": return Program.Run("MoreBetter-test", () => { throw new InvalidOperationException("only one window expected"); });
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
-                    case "--open": return Program.Open("G7ProTurbo-open", args[1]);
+                    case "--open": return Program.Open("MoreBetter-open", args[1]);
                     case "--look": Look(Path.GetDirectoryName(args[1])); break;
+                    case "--motion": MotionTests(Path.GetDirectoryName(args[1])); break;
+                    case "--service": ServiceAlone(); break;
+                    case "--model": Models3D(Path.GetDirectoryName(args[1])); break;
                     case "--hands": RealHands(); break;
                     case "--more": More(Path.GetDirectoryName(args[1])); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
@@ -229,6 +235,8 @@ namespace G7ProTurbo
             KeyPlaces();
             MotionLogic();
             MouseGyroLogic();
+            AttitudeLogic();
+            DirectLogic();
             MoreSettings();
             LightAndBattery();
             Server();
@@ -490,6 +498,9 @@ namespace G7ProTurbo
                 Directory.CreateDirectory(Path.Combine(dir, "other"));
                 File.WriteAllText(Path.Combine(dir, "other", "config.json"), "{\"theme\":\"dark\"}");
                 Check(!Services.Adopt(Path.Combine(dir, "third"), Path.Combine(dir, "other")), "the config.json of another program is left alone");
+                Services.Adopt(Path.Combine(dir, "renamed"), null, fresh, old);
+                Check(Config.Load(Path.Combine(dir, "renamed", "config.json")).Profiles.Count == 2 && File.Exists(Path.Combine(dir, "renamed", "hidhide-undo.txt")) && File.Exists(Path.Combine(fresh, "config.json")), "new name of the tool: the latest settings are taken over, the first ones stay");
+                Check(Services.OldFolder.EndsWith(@"\G7 Pro Turbo\" + Environment.UserName) && Services.DefaultFolder.EndsWith(@"\DS4 Windows More Better\" + Environment.UserName), "folders of both names");
                 Check(Config.Import(v2).Single().Rules.Count == 2 && Config.Import("{\"Name\":\"X\",\"Rules\":[]}").Single().Name == "X", "import of a profile or of old settings");
                 foreach (var text in new[] { "", "[1]", "{\"theme\":1}", "not json" })
                 {
@@ -514,7 +525,8 @@ namespace G7ProTurbo
             public override bool TryRead(int slot, out Pad pad) { pad = Present ? Now : new Pad(); return Present; }
             public bool Wireless;
             public byte[] Gyro;
-            public override byte[] Motion(int slot) { return Gyro ?? FromMouse.Block(); }
+            public FakePads() { Direct = new FakeDirect(); }
+            public override byte[] Motion(int slot) { return Gyro ?? base.Motion(slot); }
             public int Shake;
             public override void Rumble(int slot, byte large, byte small) { Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
             public volatile int ShakeNow, Pulses, Power = -1, Resting, Offs;
@@ -1678,6 +1690,7 @@ namespace G7ProTurbo
 
             int v, p;
             Check(DeviceTree.TryId(@"HID\VID_045E&PID_02FF&IG_00\8&1&0&0000", out v, out p) && v == 0x45E && p == 0x2FF && DeviceTree.TryId(@"BTHLEDEVICE\{00001812-0000-1000-8000-00805F9B34FB}_DEV_VID&02045E_PID&0B13_REV&0509_1\9", out v, out p) && v == 0x45E && p == 0xB13 && !DeviceTree.TryId(@"ACPI\PNP0303\4", out v, out p), "USB and Bluetooth identifiers");
+            Check(DeviceTree.Only(new[] { @"USB\VID_3537&PID_090B\7" }) == 0x3537090B && DeviceTree.Only(new[] { @"USB\VID_3537&PID_090B\7", @"USB\VID_045E&PID_0B12\8" }) == 0 && DeviceTree.Only(new string[] { null }) == 0 && DeviceTree.Only(None) == 0, "controller behind the shared Xbox One ID");
             var chains = new List<List<string>>
             {
                 new List<string> { @"HID\VID_3537&PID_6700&MI_00&IG_00\1", @"USB\VID_3537&PID_6700&MI_00\2" },
@@ -1849,7 +1862,7 @@ namespace G7ProTurbo
             double cpu = -1, shownAfter = 0;
             int second = -1;
             bool tucked = false, back = false;
-            Program.Run("G7ProTurbo-test", () =>
+            Program.Run("MoreBetter-test", () =>
             {
                 w = new MainWindow(new Services(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings"))) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
                 w.ContentRendered += (s, e) =>
@@ -2027,7 +2040,7 @@ namespace G7ProTurbo
 
             var real = new Pads().Find();
             // A running copy of the tool hides it from this one.
-            if (real == null && Process.GetProcessesByName("G7 Pro Turbo").Length > 1) report.Add("skip  the real controller: hidden by the tool that is running");
+            if (real == null && Process.GetProcessesByName(MainWindow.AppName).Length > 1) report.Add("skip  the real controller: hidden by the tool that is running");
             else Check(real != null && real.Name == "GameSir G7 Pro" && !real.InStandardMode, "the real controller is found and recognised: " + (real == null ? "none" : real.Id + " " + real.Name));
             if (HidHide.Installed && real != null)
             {

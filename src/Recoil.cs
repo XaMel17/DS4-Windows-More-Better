@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // A list of pushes of the right stick, written "side/down:ms": "0/30:200, -5/20:400".
     public static class RecoilText

@@ -1,16 +1,18 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Gyroscope and touchpad of a PS4 or PS5 controller, gyroscope of a GameSir one.
     class MotionPage
     {
         public readonly FrameworkElement Root = (FrameworkElement)Ui.Load("Motion.xaml");
         public event Action Changed;
-        public event Action<bool> ServerAsked, KeepAsked;
+        public event Action RemoveAsked;
+        public event Action<bool> ServerAsked, KeepAsked, DirectAsked;
         public event Action<double> Measured;
 
         enum From { Nobody, Sony, GameSir, Other }
@@ -21,10 +23,13 @@ namespace G7ProTurbo
         readonly TextBlock live;
         readonly Say say;
         readonly MouseGyro mouse;
+        readonly DirectGyro direct;
+        internal readonly PadModel Model = new PadModel();
         GyroSettings gyro = new GyroSettings();
         TouchSettings touch = new TouchSettings();
-        bool filling, open, received, found, kept, measured, measuring, waiting;
+        bool filling, open, received, found, kept, measured, measuring, waiting, fits, installed, nexus;
         From from;
+        DirectGyro.Step step;
 
         T Get<T>(string name) where T : class
         {
@@ -33,10 +38,11 @@ namespace G7ProTurbo
             return x;
         }
 
-        public MotionPage(Say say, MouseGyro mouse, bool measured)
+        public MotionPage(Say say, MouseGyro mouse, DirectGyro direct, bool measured)
         {
             this.say = say;
             this.mouse = mouse;
+            this.direct = direct;
             this.measured = measured;
             uses = new[] { "GyroGame", "GyroMouse", "GyroStick", "GyroWheel" }.Select(Get<RadioButton>).ToArray();
             whens = new[] { "WhenAlways", "WhenHeld", "WhenNot" }.Select(Get<RadioButton>).ToArray();
@@ -54,6 +60,11 @@ namespace G7ProTurbo
             keep = Get<Button>("Keep"); measure = Get<Button>("Measure");
             keep.Click += (s, e) => { waiting = true; Fill(); if (KeepAsked != null) KeepAsked(!kept); };
             measure.Click += (s, e) => MeasureSpeed();
+            Get<ContentControl>("ModelHost").Content = Model;
+            Get<Button>("Recenter").Click += (s, e) => Model.Recenter();
+            Get<Button>("DirectOn").Click += (s, e) => { bool on = step == DirectGyro.Step.Off; waiting = on && !installed; Fill(); if (DirectAsked != null) DirectAsked(on); };
+            Get<Button>("UseNexus").Click += (s, e) => { nexus = !nexus; Fill(); };
+            Get<Button>("RemoveService").Click += (s, e) => { waiting = true; Fill(); if (RemoveAsked != null) RemoveAsked(); };
             Get<Button>("ResetGyro").Click += (s, e) => Reset();
             var server = Get<CheckBox>("Server");
             server.Click += (s, e) => { if (ServerAsked != null) ServerAsked(server.IsChecked == true); };
@@ -113,7 +124,7 @@ namespace G7ProTurbo
             filling = true;
             bool stick = gyro.Use == GyroUse.Stick, wheel = gyro.Use == GyroUse.Wheel;
             // What the controller does by itself has no settings here.
-            bool alone = from == From.GameSir && (wheel || gyro.Use == GyroUse.Mouse && !kept);
+            bool alone = from == From.GameSir && step == DirectGyro.Step.Off && (wheel || gyro.Use == GyroUse.Mouse && !kept);
             for (int i = 0; i < uses.Length; i++) uses[i].IsChecked = (int)gyro.Use == i;
             for (int i = 0; i < whens.Length; i++) whens[i].IsChecked = (int)gyro.When == i;
             for (int i = 0; i < touches.Length; i++) touches[i].IsChecked = (int)touch.Use == i;
@@ -134,7 +145,7 @@ namespace G7ProTurbo
             Shown(Get<FrameworkElement>("AimRow"), !wheel);
             Shown(Get<FrameworkElement>("FirstRow"), stick);
             Shown(Get<FrameworkElement>("InvertY"), !wheel);
-            Shown(Get<FrameworkElement>("Lean"), from != From.GameSir);
+            Shown(Get<FrameworkElement>("Lean"), from != From.GameSir || step != DirectGyro.Step.Off);
             Shown(Get<FrameworkElement>("MoreRow"), open);
             Shown(Get<FrameworkElement>("TouchRow"), touch.Use != TouchUse.Game);
             Shown(Get<FrameworkElement>("TouchMouseRow"), touch.Use == TouchUse.Mouse);
@@ -157,7 +168,8 @@ namespace G7ProTurbo
         {
             bool other = from == From.Other, gameSir = from == From.GameSir, ready = received && gameSir;
             Shown(Get<FrameworkElement>("NoMotion"), other);
-            Shown(Get<FrameworkElement>("Nexus"), gameSir);
+            FillDirect(gameSir);
+            Shown(Get<FrameworkElement>("Nexus"), gameSir && step == DirectGyro.Step.Off && (!fits || nexus || ready));
             Shown(Get<FrameworkElement>("GyroCard"), !other);
             Shown(Get<FrameworkElement>("TouchCard"), !other && !gameSir);
             Shown(Get<FrameworkElement>("ServerCard"), !other);
@@ -175,25 +187,51 @@ namespace G7ProTurbo
             measure.Content = measuring ? L.T("Done") : measured ? L.T("Measure again") : L.T("Measure");
         }
 
-        public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off)
+        void FillDirect(bool gameSir)
+        {
+            bool off = step == DirectGyro.Step.Off, live = step == DirectGyro.Step.Live;
+            Shown(Get<FrameworkElement>("Direct"), gameSir && fits);
+            Shown(Get<FrameworkElement>("DirectDone"), live);
+            Get<TextBlock>("DirectTitle").Text = off ? L.T("Turn on the gyroscope") : live ? L.T("Gyroscope received")
+                : step == DirectGyro.Step.Silent ? L.T("The controller doesn't answer") : step == DirectGyro.Step.NoService ? L.T("The service doesn't start") : L.T("The controller is changing mode, one moment.");
+            Get<TextBlock>("DirectText").Text = off ? L.T("The tool reads it straight from the controller, without GameSir Nexus. The controller disconnects for a few seconds, then comes back by itself.") + (installed ? "" : " " + L.T("Windows asks for your permission once: it adds a small service that only reads the movements."))
+                : live ? L.T("Read straight from the controller. The rear buttons come the same way, without giving them a key in Nexus.")
+                : step == DirectGyro.Step.Silent ? L.T("Unplug it, then plug it back in. If GameSir Nexus is open, close it.")
+                : step == DirectGyro.Step.NoService ? L.T("Turn the gyroscope off, remove the service, then turn it on again.") : L.T("It disconnects for a few seconds, then comes back by itself.");
+            var on = Get<Button>("DirectOn");
+            on.Content = waiting ? L.T("Waiting for Windows") : off ? L.T("Turn on") : L.T("Turn off");
+            on.Style = Ui.Res<Style>(off ? "Primary" : "Button");
+            on.IsEnabled = !waiting;
+            Shown(Get<FrameworkElement>("DirectLinks"), off);
+            Shown(Get<FrameworkElement>("UseNexus"), !received);
+            Get<Button>("UseNexus").Content = nexus ? L.T("Hide the steps in GameSir Nexus") : L.T("Use GameSir Nexus instead");
+            Shown(Get<FrameworkElement>("RemoveService"), installed && !waiting);
+        }
+
+        public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off, double time, Pad input, ICollection<string> rear, System.Windows.Media.Color? light)
         {
             var now = pad == null ? From.Nobody : pad.IsPlayStation ? From.Sony : pad.IsGameSir ? From.GameSir : From.Other;
-            bool heard = mouse.Received;
-            if (now != from || heard != received || mouseFound != found || mouseKept != kept)
+            bool heard = mouse.Received, there = direct.Installed, fit = DirectGyro.Fits(pad) || pad == null && fits;
+            var at = direct.Now;
+            if (at != step || there != installed || fit != fits || now != from || heard != received || mouseFound != found || mouseKept != kept)
             {
                 if (now != from || !heard) measuring = false;
-                from = now; received = heard; found = mouseFound; kept = mouseKept;
+                step = at; installed = there; fits = fit; from = now; received = heard; found = mouseFound; kept = mouseKept;
                 Fill();
             }
             var about = pad != null && pad.Vid == Models.Microsoft ? L.T("The Xbox controllers made by Microsoft have no gyroscope.") : L.T("This controller doesn't send its movements to the PC.");
             var box = Get<TextBlock>("NoMotionText");
             if (box.Text != about) box.Text = about;
-            var text = from == From.GameSir ? (heard ? L.T("Turning {0}° per second", Math.Round(Math.Sqrt(s.Yaw * s.Yaw + s.Pitch * s.Pitch))) : "")
-                : from != From.Sony ? "" : !s.HasMotion ? L.T("No movement received from this controller.")
+            bool live = step == DirectGyro.Step.Live;
+            bool moving = s.HasMotion && from != From.Other;
+            Shown(Get<FrameworkElement>("ModelCard"), moving);
+            if (moving) Model.Show(time, s, input, rear, from == From.Sony, light);
+            var text = from == From.GameSir && !live ? (heard ? L.T("Turning {0}° per second", Math.Round(Math.Sqrt(s.Yaw * s.Yaw + s.Pitch * s.Pitch))) : "")
+                : from != From.Sony && !live ? "" : !s.HasMotion ? L.T("No movement received from this controller.")
                 : L.T("Turning {0}° per second, leaning {1}°, front {2}°", Math.Round(Math.Abs(s.Yaw)), Math.Round(s.LeanRight), Math.Round(s.LeanUp));
             if (off && text.Length > 0) text = L.T("Turned off by a rule.") + " " + text;
-            if (live.Text != text) live.Text = text;
-            Shown(live, text.Length > 0);
+            if (this.live.Text != text) this.live.Text = text;
+            Shown(this.live, text.Length > 0);
         }
 
         public void ShowServer(bool on) { Get<CheckBox>("Server").IsChecked = on; }

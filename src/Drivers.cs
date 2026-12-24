@@ -5,7 +5,7 @@ using System.IO;
 using System.Net;
 using System.Security.Cryptography;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public class Driver
     {

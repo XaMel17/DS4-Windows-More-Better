@@ -7,7 +7,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public class Theme
     {

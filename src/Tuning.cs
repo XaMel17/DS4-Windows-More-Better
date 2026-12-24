@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     delegate void Say(string text, string label = null, Action action = null, bool isProblem = false);
 

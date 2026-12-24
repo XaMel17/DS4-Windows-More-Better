@@ -6,7 +6,7 @@ using System.Threading;
 using System.Windows.Media;
 using Microsoft.Win32.SafeHandles;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // What PS4 and PS5 controllers send and receive. Offsets come from the Linux driver (hid-playstation).
     static class SonyReport

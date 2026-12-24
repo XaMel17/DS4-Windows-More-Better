@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public static class XInput
     {
@@ -43,7 +43,20 @@ namespace G7ProTurbo
                 p.Battery = Battery(i);
                 list.Add(p);
             }
+            Name(list.Where(p => p.Vid == Models.Microsoft && p.Pid == Models.AnyXboxOne).ToList());
             return list;
+        }
+
+        static int realId, nameAgain;
+
+        // Windows can give this ID to any controller in Xbox One mode. The real one is on the USB device above.
+        static void Name(List<PadInfo> vague)
+        {
+            if (vague.Count != 1) { nameAgain = 0; return; }
+            if (nameAgain-- <= 0) { realId = DeviceTree.BehindXboxOne(); nameAgain = 20; }
+            if (realId == 0) return;
+            vague[0].Vid = realId >> 16;
+            vague[0].Pid = realId & 0xFFFF;
         }
 
         static readonly int[] Levels = { 5, 30, 65, 100 };
@@ -292,7 +305,7 @@ namespace G7ProTurbo
 
         public const int WmInput = 0x00FF, WmDeviceChange = 0x00FE;
         const int HeaderSize = 24;
-        static readonly IntPtr KeptMouse = new IntPtr(-1);
+        public const int KeptMouse = -1, DirectButtons = -2; // in place of a device of Windows
         const ushort ButtonPage = 0x09, MediaPage = 0x0C;
 
         class Source { public bool Wanted, IsGameSir; public byte[] Preparsed; public HashSet<string> Down = new HashSet<string>(); }
@@ -388,14 +401,14 @@ namespace G7ProTurbo
 
         void Tell(HashSet<string> before, HashSet<string> after) { if (Pressed != null) foreach (var signal in after.Except(before)) Pressed(signal); }
 
-        // Buttons of the mouse of the controller, while the tool reads it instead of Windows.
-        public void Hold(ICollection<string> buttons)
+        // Buttons that the tool reads by itself, without Windows.
+        public void Hold(int from, ICollection<string> buttons)
         {
             HashSet<string> before, after;
             lock (gate)
             {
                 before = down;
-                sources[KeptMouse] = new Source { Down = new HashSet<string>(buttons) };
+                sources[(IntPtr)from] = new Source { Down = new HashSet<string>(buttons) };
                 down = after = new HashSet<string>(sources.Values.SelectMany(i => i.Down));
             }
             Tell(before, after);
@@ -479,8 +492,14 @@ namespace G7ProTurbo
     {
         const int MaxPorts = 40;
         readonly string journal; // undo commands, on disk in case of a crash
+        readonly string modes; // devices already hidden for a GameSir controller, which changes device with its mode
         internal static bool AllowVirtual; // for the tests
-        public HidHide(string journalPath) { journal = journalPath; }
+
+        public HidHide(string journalPath)
+        {
+            journal = journalPath;
+            modes = Path.Combine(Path.GetDirectoryName(journalPath) ?? "", "modes.txt");
+        }
 
         static string Cli
         {
@@ -503,13 +522,15 @@ namespace G7ProTurbo
         {
             var ids = Instances(pad);
             if (ids.Count == 0) throw new InvalidOperationException(L.T("HidHide can't find this controller ({0}). Choose simple mode in Options.", pad.Name));
-            ids = ids.Concat(OtherPorts(ids, pad)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            ids = ids.Concat(OtherPorts(ids, pad)).Concat(OtherModes(ids, pad)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var undo = HasPendingUndo ? File.ReadAllLines(journal).ToList() : new List<string>();
             var todo = new List<string>();
-            if (Run("--app-list").IndexOf(exePath, StringComparison.OrdinalIgnoreCase) < 0)
+            var allowed = Run("--app-list");
+            foreach (var program in new[] { exePath, GyroSetup.Exe }.Where(File.Exists))
             {
-                todo.Add("--app-reg \"" + exePath + "\"");
-                undo.Add("--app-unreg \"" + exePath + "\"");
+                if (allowed.IndexOf(program, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                todo.Add("--app-reg \"" + program + "\"");
+                undo.Add("--app-unreg \"" + program + "\"");
             }
             foreach (var id in NotHidden(ids))
             {
@@ -596,6 +617,15 @@ namespace G7ProTurbo
                 return ig < 0 ? new[] { k } : Enumerable.Range(0, 8).Select(n => k.Substring(0, ig) + "&IG_" + n.ToString("00") + k.Substring(ig + 6));
             });
             return kinds.Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(k => DeviceTree.Known(k, false)).Take(MaxPorts);
+        }
+
+        List<string> OtherModes(List<string> ids, PadInfo pad)
+        {
+            if (!pad.IsGameSir) return new List<string>();
+            var before = File.Exists(modes) ? File.ReadAllLines(modes).Where(l => l.Length > 0 && l.IndexOf('"') < 0).ToList() : new List<string>();
+            var all = ids.Concat(before).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxPorts).ToList();
+            if (all.Count > before.Count) File.WriteAllLines(modes, all);
+            return all;
         }
 
         public static string Run(string args)

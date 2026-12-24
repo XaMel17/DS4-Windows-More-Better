@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // How a mouse writes its messages.
     sealed class MouseReport : IDisposable
@@ -159,16 +159,22 @@ namespace G7ProTurbo
                 changing = true;
                 Close(); // an open device can't change driver
             }
+            try { return AsAdministrator((keep ? Keep : GiveBack) + " \"" + id + "\""); }
+            finally { lock (gate) changing = false; }
+        }
+
+        // Returns its answer, or the error of Windows when it was refused.
+        internal static int AsAdministrator(string args)
+        {
             try
             {
-                using (var p = Process.Start(new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, (keep ? Keep : GiveBack) + " \"" + id + "\"") { UseShellExecute = true, Verb = "runas" }))
+                using (var p = Process.Start(new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, args) { UseShellExecute = true, Verb = "runas" }))
                 {
                     p.WaitForExit();
                     return p.ExitCode;
                 }
             }
             catch (Win32Exception e) { return e.NativeErrorCode; }
-            finally { lock (gate) changing = false; }
         }
 
         void Close() { if (reader != null) reader.Dispose(); reader = null; }

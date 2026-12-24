@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public partial class MainWindow
     {
@@ -359,7 +359,7 @@ namespace G7ProTurbo
 
         void BackUp()
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "G7 Pro Turbo " + DateTime.Now.ToString("yyyy-MM-dd") + ".json", Filter = L.T("Settings (*.json)|*.json") };
+            var dialog = new Microsoft.Win32.SaveFileDialog { FileName = AppName + " " + DateTime.Now.ToString("yyyy-MM-dd") + ".json", Filter = L.T("Settings (*.json)|*.json") };
             if (dialog.ShowDialog(this) != true) return;
             try { config.Save(dialog.FileName); Toast(L.T("Settings saved to a file")); }
             catch (Exception e) { Toast(L.T("Settings not saved: {0}", e.Message), isProblem: true); }
@@ -418,7 +418,7 @@ namespace G7ProTurbo
             }
             lines.Add("Rules: " + string.Join(", ", config.Profile.Rules.GroupBy(r => r.Mode).Select(g => g.Count() + " " + g.Key)) + ". Rear keys: " + string.Join(", ", rear.Select(r => r.Key + "=" + r.Value)));
             lines.Add("Battery: " + battery + (charging ? ", charging" : "") + ", gyroscope: " + config.Profile.Gyro.Use + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
-            lines.Add("Mouse of the controller: " + (services.MouseSide.Kept ? "kept for the tool" : services.MouseSide.Found ? "used by Windows" : "none") + ", movements: " + (pads.FromMouse.Received ? "received" : "none") + ", scale: " + Math.Round(pads.FromMouse.Scale, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            lines.Add("Mouse of the controller: " + (services.MouseSide.Kept ? "kept for the tool" : services.MouseSide.Found ? "used by Windows" : "none") + ", movements: " + (pads.FromMouse.Received ? "received" : "none") + ", read from the controller: " + (config.DirectGyro ? pads.Direct.Now.ToString() : "off") + (pads.Direct.Installed ? "" : ", no service") + ", scale: " + Math.Round(pads.FromMouse.Scale, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (lastProblem != null) lines.Add("Last problem: " + lastProblem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
             return string.Join("\r\n", lines);
         }

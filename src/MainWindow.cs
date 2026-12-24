@@ -14,12 +14,13 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.IO.Path;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public class Services
     {
         // Always the same place, so the exe can be moved or replaced.
-        public static readonly string DefaultFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "G7 Pro Turbo", Environment.UserName);
+        public static readonly string DefaultFolder = SettingsOf(MainWindow.AppName), OldFolder = SettingsOf("G7 Pro Turbo");
+        static string SettingsOf(string name) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), name, Environment.UserName); }
 
         public readonly string Folder;
         public Pads Pads = new Pads();
@@ -34,8 +35,8 @@ namespace G7ProTurbo
         public Func<Window, string> AskProgram = MainWindow.ReadProgram;
         // The second value: not when it is already running.
         public Action<string, bool> Launch = MainWindow.RunProgram;
-        public Func<bool> WithWindows = G7ProTurbo.WithWindows.Get;
-        public Action<bool> SetWithWindows = G7ProTurbo.WithWindows.Set;
+        public Func<bool> WithWindows = MoreBetter.WithWindows.Get;
+        public Action<bool> SetWithWindows = MoreBetter.WithWindows.Set;
         public Func<MotionServer> NewServer = () => new MotionServer();
         public MouseSide MouseSide = new MouseSide();
 
@@ -45,7 +46,7 @@ namespace G7ProTurbo
             HidHide = new HidHide(Path.Combine(folder, "hidhide-undo.txt"));
         }
 
-        // Versions before 3 kept their files next to the exe.
+        // Versions before 4 had another name, those before 3 kept their files next to the exe.
         public static bool Adopt(string folder, params string[] oldFolders)
         {
             Directory.CreateDirectory(folder);
@@ -65,7 +66,7 @@ namespace G7ProTurbo
 
     public partial class MainWindow : Window
     {
-        const string AppName = "G7 Pro Turbo";
+        internal const string AppName = "DS4 Windows More Better";
         enum RunState { Stopped, Busy, Running }
 
         readonly Services services;
@@ -569,7 +570,7 @@ namespace G7ProTurbo
                 }
                 WatchGames();
                 WatchExtras(now);
-                if (autoPending && state == RunState.Stopped && current != null && !loading && !Installing && HasBus) ToggleRun();
+                if (autoPending && state == RunState.Stopped && current != null && !pads.Direct.Settling && !loading && !Installing && HasBus) ToggleRun();
                 UpdateStatus();
             }
             bool visible = IsVisible && WindowState != WindowState.Minimized;
@@ -589,7 +590,7 @@ namespace G7ProTurbo
             }
             bool connected = Slot >= 0;
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
-            if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, Pads.Corrected(Slot)); ShowMotion(connected); }
+            if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(raw.Down)); }
             if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
             var down = raw.Down;
             if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
@@ -687,7 +688,7 @@ namespace G7ProTurbo
             padText.Text = seen != null ? seen.Name + (battery >= 0 ? ", " + BatteryText() : "") : L.T("Not plugged in");
             Get<TextBlock>("PadChoiceHelp").Text = seen != null ? L.T("In use: {0}", seen.Name) : L.T("Not plugged in");
             bool standard = StandardMode, other = seen != null && !seen.IsGameSir;
-            rearHelp.Text = standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
+            rearHelp.Text = standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
                 : rearChips.Count == 0 && other ? L.T("Rear buttons show up here if your controller can send keyboard keys with them.")
                 : rearChips.Count == 0 ? L.T("Press a rear button: it will show up here. If not, assign it a key in GameSir Nexus.") : "";
             rearHelp.Foreground = Ui.Brush(standard ? "Amber" : "Muted");
@@ -787,7 +788,7 @@ namespace G7ProTurbo
 
         IEnumerable<string> KnownRear()
         {
-            return config.Names.Keys.Concat(config.Rear.Values).Concat(config.Profiles.SelectMany(p => p.Rules).SelectMany(r => Rule.Parts(r.Source))).Concat(heardSignals).Where(s => !string.IsNullOrEmpty(s) && !Labels.IsPad(s)).Distinct().OrderBy(Labels.Source).Take(12).ToList();
+            return config.Names.Keys.Concat(config.Rear.Values).Concat(rear.Values).Concat(config.Profiles.SelectMany(p => p.Rules).SelectMany(r => Rule.Parts(r.Source))).Concat(heardSignals).Where(s => !string.IsNullOrEmpty(s) && !Labels.IsPad(s)).Distinct().OrderBy(Labels.Source).Take(12).ToList();
         }
 
         void BuildRear()

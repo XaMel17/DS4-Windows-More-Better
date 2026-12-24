@@ -6,7 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // The controller with a label for each button, telling what it does.
     public class ButtonMap : Canvas

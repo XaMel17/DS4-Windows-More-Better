@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Web.Script.Serialization;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     static class Fields
     {
@@ -304,6 +304,8 @@ namespace G7ProTurbo
         public bool OffOnStop;
         // Gives the gyroscope to emulators.
         public bool MotionServer;
+        // Reads the gyroscope of a GameSir controller without Nexus.
+        public bool DirectGyro;
         // Mouse movements for one degree of a GameSir controller, 0 when it was never measured.
         public double GyroScale;
         public List<Profile> Profiles = new List<Profile>();

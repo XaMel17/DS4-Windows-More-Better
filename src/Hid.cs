@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     static class Hid
     {

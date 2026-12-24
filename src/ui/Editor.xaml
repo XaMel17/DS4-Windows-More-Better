@@ -1,6 +1,6 @@
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:g="clr-namespace:G7ProTurbo;assembly=G7ProTurbo" Margin="12,20,0,0">
+      xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter" Margin="12,20,0,0">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
   <DockPanel Margin="0,0,24,14">

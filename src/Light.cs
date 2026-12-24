@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Colour of the light bar at a given moment. A setting is empty (left alone), a colour, or one of these words.
     static class LightShow

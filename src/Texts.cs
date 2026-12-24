@@ -7,7 +7,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     interface ILocalized { void Localize(); }
 

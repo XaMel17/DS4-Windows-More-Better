@@ -1,6 +1,6 @@
 using System;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Gyroscope and touchpad of a PS4 or PS5 controller, in plain units, and the extra buttons made from them.
     public sealed class Senses

@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public class GamepadView : FrameworkElement
     {
@@ -59,6 +59,27 @@ namespace G7ProTurbo
             Round(Btn.Y, 240, 60, 10), Round(Btn.X, 220, 80, 10), Round(Btn.B, 260, 80, 10), Round(Btn.A, 240, 100, 10),
             Key(Btn.View, 96, 45, 7, 12), Key(Btn.Menu, 217, 45, 7, 12), Round(Btn.Guide, 160, 112, 7.5)
         };
+
+        // The front of the controller, for the model in three dimensions. The first two parts are the triggers.
+        internal static Geometry BodyOf(bool playStation) { return playStation ? SonyBody : Body; }
+        internal static Geometry PanelOf { get { return SonyPanel; } }
+        internal static Geometry CrossOf { get { return Cross; } }
+        internal static Geometry[] LightsOf { get { return SonyLights; } }
+        internal static IEnumerable<KeyValuePair<Btn, Geometry>> PartsOf(bool playStation)
+        {
+            var all = playStation ? SonyParts : Parts;
+            return all.Take(2).Concat(all.Skip(4)).Select(p => new KeyValuePair<Btn, Geometry>(p.Button, p.Shape));
+        }
+
+        // The sign of a face button in its colour, in a square of 120.
+        internal static void DrawFace(DrawingContext dc, Btn b, bool playStation)
+        {
+            var color = Ui.Brush(Ui.TintName(b, playStation));
+            if (!playStation) { Ui.Centered(dc, Ui.Text(b.ToString(), 92, color), 60, 60); return; }
+            dc.PushTransform(new MatrixTransform(8.4, 0, 0, 8.4, 60, 60));
+            DrawSymbol(dc, b, new Point(0, 0), new Pen(color, 1.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+            dc.Pop();
+        }
 
         static Part Key(Btn b, double x, double y, double width, double height)
         {

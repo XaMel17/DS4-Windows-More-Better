@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Keyboard keys and mouse buttons are numbered after the buttons of the controller, so that a rule can mix them. Written K65 or M1.
     public static class Pc

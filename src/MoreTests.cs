@@ -12,7 +12,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Path = System.IO.Path;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     static partial class Tests
     {
@@ -137,9 +137,9 @@ namespace G7ProTurbo
 
             var raw = new RawInput(); var pressed = new List<string>();
             raw.Pressed += pressed.Add;
-            raw.Hold(new[] { "MOUSE:4" }); raw.Hold(new[] { "MOUSE:4", "MOUSE:1" });
+            raw.Hold(RawInput.KeptMouse, new[] { "MOUSE:4" }); raw.Hold(RawInput.KeptMouse, new[] { "MOUSE:4", "MOUSE:1" });
             Check(raw.Down.Count == 2 && pressed.SequenceEqual(new[] { "MOUSE:4", "MOUSE:1" }), "buttons of the kept mouse seen like the others");
-            raw.Hold(new string[0]);
+            raw.Hold(RawInput.KeptMouse, new string[0]);
             Check(raw.Down.Count == 0, "and released");
         }
 
@@ -553,7 +553,8 @@ namespace G7ProTurbo
                 pads.Present = false; Pump(500);
                 pads.Vid = Models.GameSir; pads.Product = 0x6700; pads.Present = true;
                 Click(Find<RadioButton>(root, "TabMotion"));
-                Check(WaitFor(() => Find<FrameworkElement>(w.MotionTab.Root, "NexusSteps").IsVisible), "back to the G7 Pro");
+                Check(WaitFor(() => Find<FrameworkElement>(w.MotionTab.Root, "Direct").IsVisible), "back to the G7 Pro");
+                Click(Find<Button>(w.MotionTab.Root, "UseNexus"));
                 Shoot(w, Path.Combine(folder, "fr-Motion-g7.png")); cut += Cut(root);
                 pads.FromMouse.Add(9, 0, true); Pump(50);
                 Click(Find<RadioButton>(w.MotionTab.Root, "GyroStick"));
@@ -702,10 +703,14 @@ namespace G7ProTurbo
         static void GameSirMotion(MainWindow w, FrameworkElement root, FrameworkElement page, string path, string folder, FakePads pads, SafeServices services, List<FakeOut> outs)
         {
             Func<string, bool> seen = name => Find<FrameworkElement>(page, name).IsVisible;
+            GameSirDirect(w, root, page, path, folder, pads, services, outs);
+            Check(!seen("Nexus") && !seen("KeepRow"), "Nexus is only offered as another way");
+            Click(Find<Button>(page, "UseNexus"));
             Check(WaitFor(() => seen("NexusSteps")) && !seen("NoMotion") && !seen("KeepRow") && !seen("MeasureRow") && !seen("TouchCard"), "G7 Pro: the page tells what to set in Nexus");
             Shoot(w, Path.Combine(folder, "7-motion-g7.png"));
             var side = services.Side;
-            Action<int, int, bool> turn = (ms, x, pointer) => { var watch = System.Diagnostics.Stopwatch.StartNew(); while (watch.ElapsedMilliseconds < ms) { if (pointer) pads.FromMouse.Add(x, 0, true); else side.Turn(x, 0); Pump(5); } };
+            int most = 0; // the window can stop for a moment, and the stick then comes back
+            Action<int, int, bool> turn = (ms, x, pointer) => { var watch = System.Diagnostics.Stopwatch.StartNew(); while (watch.ElapsedMilliseconds < ms) { if (pointer) pads.FromMouse.Add(x, 0, true); else side.Turn(x, 0); Pump(5); if (outs.Count > 0) most = Math.Max(most, outs.Last().Last.RX); } };
             turn(300, 8, true);
             Check(seen("KeepRow") && seen("MeasureRow") && !seen("NexusSteps") && Find<TextBlock>(page, "GyroLive").Text.StartsWith("Turning "), "first movement: received, " + Find<TextBlock>(page, "GyroLive").Text);
             Click(Find<RadioButton>(page, "GyroMouse"));
@@ -726,8 +731,9 @@ namespace G7ProTurbo
             Click(Find<RadioButton>(page, "WhenHeld"));
             turn(150, 20, false);
             Check(outs.Last().Last.RX == 0, "right stick: nothing without the button");
+            Check(most == 0, "not even for a moment");
             pads.Now = new Pad { LT = 255 }; turn(200, 20, false);
-            Check(outs.Last().Last.RX > 5000, "button held: it follows the controller, " + outs.Last().Last.RX);
+            Check(most > 5000, "button held: it follows the controller, " + most);
             Pump(200);
             Check(outs.Last().Last.RX == 0, "and comes back when the controller stops");
             Click(Find<Button>(root, "ToastClose"));
@@ -767,7 +773,6 @@ namespace G7ProTurbo
             var page = w.MotionTab.Root;
             Click(Find<RadioButton>(root, "TabMotion"));
             Pump(100);
-            GameSirMotion(w, root, page, path, folder, pads, services, outs);
             pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found"));
             pads.Vid = Models.Microsoft; pads.Product = 0x0B12; pads.Present = true;
             Check(WaitFor(() => Find<FrameworkElement>(page, "NoMotion").IsVisible) && !Find<FrameworkElement>(page, "GyroCard").IsVisible && Find<TextBlock>(page, "NoMotionText").Text.Contains("Microsoft"), "Xbox controller made by Microsoft: says that it has no gyroscope");

@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Short on purpose, and skipped when Windows has animations turned off.
     static class Motion

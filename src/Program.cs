@@ -4,13 +4,13 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
-[assembly: AssemblyTitle("G7 Pro Turbo")]
-[assembly: AssemblyProduct("G7 Pro Turbo")]
-[assembly: AssemblyVersion("3.6.0.0")]
+[assembly: AssemblyTitle("DS4 Windows More Better")]
+[assembly: AssemblyProduct("DS4 Windows More Better")]
+[assembly: AssemblyVersion("4.0.0.0")]
 // Without this, WPF imitates .NET 4.0 and is blurry on a second screen.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     static class Program
     {
@@ -19,23 +19,26 @@ namespace G7ProTurbo
         {
             bool hidden = args.Length == 1 && args[0] == WithWindows.Argument;
             if (args.Length == 2 && (args[0] == MouseSide.Keep || args[0] == MouseSide.GiveBack)) return MouseSide.Set(args[1], args[0] == MouseSide.Keep);
+            if (args.Length == 1 && args[0] == GyroService.Argument) return GyroService.Run();
+            if (args.Length == 1 && (args[0] == GyroSetup.Add || args[0] == GyroSetup.Remove)) return GyroSetup.Run(args[0] == GyroSetup.Add);
             if (args.Length > 0 && !hidden) return Tests.Run(args);
-            try { WithWindows.Follow(); return Open("G7ProTurbo", Services.DefaultFolder, hidden); }
+            // The name of the first versions, so that one of them still open is noticed.
+            try { WithWindows.Follow(); return Open("G7ProTurbo", Services.DefaultFolder, hidden, Services.OldFolder); }
             catch (Exception e)
             {
-                MessageBox.Show(L.T("The tool could not open.") + "\n\n" + e, "G7 Pro Turbo");
+                MessageBox.Show(L.T("The tool could not open.") + "\n\n" + e, MainWindow.AppName);
                 return 1;
             }
         }
 
-        internal static int Open(string name, string folder, bool hidden = false)
+        internal static int Open(string name, string folder, bool hidden = false, string oldFolder = null)
         {
-            L.Use(ReadLanguage(folder));
             return Run(name, () =>
             {
                 var here = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-                try { Services.Adopt(folder, here, System.IO.Path.GetDirectoryName(here)); }
+                try { Services.Adopt(folder, oldFolder, here, System.IO.Path.GetDirectoryName(here)); }
                 catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }
+                L.Use(ReadLanguage(folder));
                 var window = new MainWindow(new Services(folder));
                 if (hidden) window.StartInTray();
                 return window;
@@ -61,7 +64,8 @@ namespace G7ProTurbo
                     EventWaitHandle other;
                     if (!EventWaitHandle.TryOpenExisting(signal, out other))
                     {
-                        MessageBox.Show(L.T("Another version is still open. Close its window, then start this one again."), "G7 Pro Turbo");
+                        L.Use(System.IO.File.Exists(System.IO.Path.Combine(Services.DefaultFolder, "config.json")) ? ReadLanguage(Services.DefaultFolder) : ReadLanguage(Services.OldFolder));
+                        MessageBox.Show(L.T("Another version is still open. Close its window, then start this one again."), MainWindow.AppName);
                         return 1;
                     }
                     AllowSetForegroundWindow(-1);
@@ -75,7 +79,7 @@ namespace G7ProTurbo
                     {
                         // Keep going: closing here would leave the real controller hidden.
                         e.Handled = true;
-                        MessageBox.Show(L.T("Something unexpected happened, but the tool keeps running.") + "\n\n" + e.Exception, "G7 Pro Turbo");
+                        MessageBox.Show(L.T("Something unexpected happened, but the tool keeps running.") + "\n\n" + e.Exception, MainWindow.AppName);
                     };
                     var window = create();
                     var wait = ThreadPool.RegisterWaitForSingleObject(show, (s, timeout) => app.Dispatcher.BeginInvoke(new Action(window.ShowAgain)), null, -1, false);

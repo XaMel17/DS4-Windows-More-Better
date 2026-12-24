@@ -1,6 +1,8 @@
-# G7 Pro Turbo
+# DS4 Windows More Better
 
-Turbo, macros and remaps for the Xbox version of the GameSir G7 Pro on Windows, rear buttons included. Also works with other Xbox controllers and with PS4 and PS5 ones.
+Turbo, macros, remaps and gyroscope for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, and PS4 and PS5 ones.
+
+This is a separate project, written from scratch. It is not made by the authors of DS4Windows and has no link with them. It used to be called G7 Pro Turbo.
 
 GameSir Nexus only offers a basic remap for the rear buttons. This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360 or PS4 controller.
 
@@ -32,7 +34,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Trigger range, response, instant trigger, vibration up to 200%
 - Profiles that can switch on with a game and start a program
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
-- Gyroscope of the G7 Pro as a mouse, as the right stick, or as the gyroscope of a PS4 controller (experimental)
+- Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller (experimental)
+- A controller in 3D that moves like the one in your hands, Xbox or PS5
 - PS4 and PS5 controllers: gyroscope and touchpad as a mouse, a stick or a steering wheel, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
 - Motion server for emulators (Cemuhook protocol)
 - Battery level, with a warning when it is low
@@ -43,9 +46,9 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ## Setup
 
-1. Run `build.cmd`. It uses the C# compiler that comes with Windows and creates `G7 Pro Turbo.exe`.
+1. Run `build.cmd`. It uses the C# compiler that comes with Windows and creates `DS4 Windows More Better.exe`.
 2. Open it. If a driver is missing, click Install and accept the Windows prompt.
-3. For the rear buttons, open GameSir Nexus, assign Numpad 1, 2, 3 and 4 to L4, R4, L5 and R5, then close Nexus. The controller remembers it, so this is done once.
+3. For the rear buttons, open GameSir Nexus, assign Numpad 1, 2, 3 and 4 to L4, R4, L5 and R5, then close Nexus. The controller remembers it, so this is done once. Not needed while the gyroscope of the G7 Pro is turned on, see below.
 4. If the rear buttons are not seen, hold View + X for 3 seconds to leave standard mode.
 5. Add a rule and click Start.
 
@@ -59,7 +62,7 @@ DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetoo
 
 Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats.
 
-The gyroscope of the G7 Pro is experimental: it works with simulated movements, but not yet on a real controller.
+The gyroscope of the G7 Pro is experimental. Its messages have been received from a real controller, but aiming with it has only been tested with simulated movements.
 
 Xbox controllers made by Microsoft have no gyroscope.
 
@@ -87,7 +90,21 @@ Many online games treat this as cheating and ban for it.
 
 ## Gyroscope of the G7 Pro
 
-The controller only sends its movements when GameSir Nexus tells it to, and it sends them as a stick or as a mouse.
+Open Motion and click Turn on. The controller disconnects for a few seconds, comes back in its Xbox mode, and the page shows it in 3D. Then choose what the movements do.
+
+The first time, Windows asks for an administrator, because it only gives these messages to the program in front or to a service of the system. The tool adds one, called "DS4 Windows More Better (gyroscope)", in `C:\Program Files\DS4 Windows More Better`:
+
+- It only listens to the GameSir controller and passes its messages on to the tool. It takes no orders and has no access to the network.
+- It runs while the tool uses it, and stops by itself about 10 seconds later.
+- To remove it, turn the gyroscope off and click Remove the service.
+
+What is sent to the controller is what Nexus sends when it opens: its name, then "I am listening" four times per second. No setting is changed, and the controller goes back to its usual mode when the tool is closed.
+
+The rear buttons and the Share button arrive the same way, so they need no key in Nexus. If nothing comes, unplug the controller, plug it back in, and close Nexus.
+
+### Through GameSir Nexus
+
+Click Use GameSir Nexus instead to see these steps in the tool. Here the controller sends its movements as a stick or as a mouse.
 
 To aim with the right stick, open Motion, then Aim in Nexus, and choose Always On and Output: Right stick. For a steering wheel, open Tilt and choose Output: Left stick. The tool passes both on, there is nothing else to set.
 
@@ -100,21 +117,21 @@ To use it as the gyroscope of a PS4 controller, with an emulator, or with the bu
 
 ## Rear buttons
 
-A rear button without a key sends nothing at all to the PC, which is why step 3 is needed. Other keys work too, as long as each button has its own: click Detect in the tool and press the buttons one after the other.
+A rear button without a key sends nothing at all to the PC, which is why step 3 is needed when the gyroscope is off. Other keys work too, as long as each button has its own: click Detect in the tool and press the buttons one after the other.
 
 ## Good to know
 
 - Made on Windows 11.
 - If something goes wrong, Options has a button that copies a short report with the controller, the drivers and the mode in use.
 - Some online games forbid turbo, macros and recoil rules and can ban you for using them. Check the rules of your game.
-- Settings are stored in `C:\ProgramData\G7 Pro Turbo`.
+- Settings are stored in `C:\ProgramData\DS4 Windows More Better`. Those of G7 Pro Turbo are taken over the first time.
 
 ## Tests
 
 The tests are part of the program:
 
 ```
-"G7 Pro Turbo.exe" --logic report.txt
+"DS4 Windows More Better.exe" --logic report.txt
 ```
 
 The other options are listed at the top of `src/Tests.cs`. Some of them need the controller to be plugged in.
@@ -122,3 +139,5 @@ The other options are listed at the top of `src/Tests.cs`. Some of them need the
 ## Credits
 
 The draggable curve, the backup file and the report were inspired by [deadband](https://github.com/broroeror/deadband). Many functions for PS4 and PS5 controllers follow what [DS4Windows](https://github.com/schmaldeo/DS4Windows) offers; no code was taken from it.
+
+Reading the G7 Pro without Nexus is possible thanks to what [G7Bridge](https://github.com/link007113/G7Bridge) and [G7InputBridge](https://github.com/Rayekkk/G7InputBridge) found out about its messages.

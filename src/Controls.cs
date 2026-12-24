@@ -9,7 +9,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     static class Ui
     {
@@ -30,7 +30,7 @@ namespace G7ProTurbo
             var self = typeof(Ui).Assembly;
             object page;
             using (var s = new System.IO.StreamReader(self.GetManifestResourceStream(name)))
-                page = XamlReader.Parse(s.ReadToEnd().Replace("assembly=G7ProTurbo", "assembly=" + self.GetName().Name));
+                page = XamlReader.Parse(s.ReadToEnd().Replace("assembly=MoreBetter", "assembly=" + self.GetName().Name));
             if (page is FrameworkElement) L.Learn((FrameworkElement)page);
             return page;
         }

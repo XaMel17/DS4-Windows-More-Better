@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Real controller -> settings -> rules -> virtual controller, about once per millisecond.
     public sealed class Host : IDisposable
@@ -246,7 +246,7 @@ namespace G7ProTurbo
                     var used = layer ?? profile;
                     var rules = engine;
                     var motion = slot >= 0 ? pads.Motion(slot) : null;
-                    senses.Read(now, ref input, motion, Pads.Corrected(slot));
+                    senses.Read(now, ref input, motion, pads.Corrected(slot));
                     aim.MouseMoves = pads.MovesPointer(slot);
                     var shaped = addOnly ? input : shaper.Shape(input, used, now);
                     aim.Tick(now, senses, input, used, ref shaped);

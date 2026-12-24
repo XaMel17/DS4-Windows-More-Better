@@ -1,6 +1,6 @@
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:g="clr-namespace:G7ProTurbo;assembly=G7ProTurbo" Style="{StaticResource Card}">
+        xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter" Style="{StaticResource Card}">
   <StackPanel>
     <DockPanel Height="34" Margin="0,-6,-8,0">
       <Button x:Name="Reset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE72C;" ToolTip="Back to original"/>

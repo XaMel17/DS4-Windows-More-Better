@@ -7,6 +7,36 @@
     </DockPanel>
   </Border>
 
+  <Border x:Name="ModelCard" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="0" Height="270">
+    <Grid>
+      <ContentControl x:Name="ModelHost" Focusable="False"/>
+      <StackPanel Margin="18,14,18,0" VerticalAlignment="Top" HorizontalAlignment="Left" IsHitTestVisible="False">
+        <TextBlock Style="{StaticResource H2}" Text="Movements"/>
+        <TextBlock Style="{StaticResource Help}" Text="The model follows the controller in your hands." Margin="0,2,0,0"/>
+      </StackPanel>
+      <Button x:Name="Recenter" Style="{StaticResource Quiet}" Tag="&#xE72C;" Content="Recenter" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" ToolTip="Hold the controller in front of you, then click."/>
+    </Grid>
+  </Border>
+
+  <Border x:Name="Direct" Style="{StaticResource Card}" Margin="0,0,0,12">
+    <StackPanel>
+      <DockPanel>
+        <Button x:Name="DirectOn" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+        <StackPanel VerticalAlignment="Center">
+          <DockPanel>
+            <TextBlock x:Name="DirectDone" Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="{StaticResource Accent}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="DirectTitle" Style="{StaticResource H2}" TextWrapping="Wrap"/>
+          </DockPanel>
+          <TextBlock x:Name="DirectText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+        </StackPanel>
+      </DockPanel>
+      <WrapPanel x:Name="DirectLinks" Margin="-14,8,0,-6">
+        <Button x:Name="UseNexus" Style="{StaticResource Quiet}"/>
+        <Button x:Name="RemoveService" Style="{StaticResource Quiet}" Content="Remove the service"/>
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+
   <Border x:Name="Nexus" Style="{StaticResource Card}" Margin="0,0,0,12">
     <StackPanel>
       <DockPanel>

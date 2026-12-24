@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Shapes;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public partial class MainWindow
     {

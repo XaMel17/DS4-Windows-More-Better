@@ -8,13 +8,13 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     // Opens the tool with Windows, for this user only.
     static class WithWindows
     {
         public const string Argument = "--tray";
-        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "G7 Pro Turbo";
+        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "DS4 Windows More Better", OldName = "G7 Pro Turbo";
 
         static string Command { get { return "\"" + System.Windows.Forms.Application.ExecutablePath + "\" " + Argument; } }
 
@@ -29,11 +29,14 @@ namespace G7ProTurbo
                 if (on) k.SetValue(Name, Command); else k.DeleteValue(Name, false);
         }
 
-        // The exe may have been moved or replaced by a newer one since.
+        // The exe may have been moved or replaced by a newer one since, or by this one when it had another name.
         public static void Follow()
         {
             using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key, true))
+            {
+                if (k != null && k.GetValue(OldName) != null) { k.SetValue(Name, Command); k.DeleteValue(OldName, false); }
                 if (k != null && k.GetValue(Name) != null && (string)k.GetValue(Name) != Command) k.SetValue(Name, Command);
+            }
         }
     }
 
@@ -48,6 +51,7 @@ namespace G7ProTurbo
         CheckBox withWindows, notices, offOnStop, lightPerProfile, batteryAlert, swapMotors, endVibration;
         double nextBattery, nextTurnOff;
         string gyroPad;
+        bool directSeen;
         bool lowTold;
         int battery = -1;
         bool charging;
@@ -58,15 +62,18 @@ namespace G7ProTurbo
         void BuildExtras()
         {
             if (config.GyroScale > 0) pads.FromMouse.Scale = config.GyroScale;
-            motion = new MotionPage(Toast, pads.FromMouse, config.GyroScale > 0);
+            motion = new MotionPage(Toast, pads.FromMouse, pads.Direct, config.GyroScale > 0);
             Get<ContentControl>("MotionHost").Content = motion.Root;
             motion.Changed += Tuned;
             motion.ServerAsked += on => { config.MotionServer = on; UseServer(); SaveConfig(); };
             motion.Measured += scale => { config.GyroScale = scale; SaveConfig(); };
             motion.KeepAsked += KeepGyro;
+            motion.DirectAsked += UseDirect;
+            motion.RemoveAsked += RemoveDirect;
+            pads.Direct.Held += names => raw.Hold(RawInput.DirectButtons, names.Where(directNames.ContainsKey).Select(n => directNames[n]).ToList());
             raw.Moved += (x, y) => pads.FromMouse.Add(x, y, true);
             services.MouseSide.Moved += (x, y) => pads.FromMouse.Add(x, y, false);
-            services.MouseSide.Held += raw.Hold;
+            services.MouseSide.Held += buttons => raw.Hold(RawInput.KeptMouse, buttons);
             swapMotors = Option("SwapMotors", on => { config.Profile.SwapMotors = on; Tuned(); });
             endVibration = Option("EndVibration", on => { config.Profile.EndVibration = on; Tuned(); });
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
@@ -111,10 +118,36 @@ namespace G7ProTurbo
                 : L.T("Windows refused the change (error {0}).", code), isProblem: code != 0);
         }
 
-        void ShowMotion(bool connected)
+        async void UseDirect(bool on)
+        {
+            if (on && !pads.Direct.Installed)
+            {
+                int code = await System.Threading.Tasks.Task.Run(() => pads.Direct.Change(true));
+                motion.Answered();
+                if (code == MouseSide.Cancelled) return;
+                if (code != 0) { Toast(L.T("Windows refused the change (error {0}).", code), isProblem: true); return; }
+                var pad = Seen;
+                try { await System.Threading.Tasks.Task.Run(() => { lock (hidGate) if (wantHidden && pad != null) hidHide.Hide(exe, pad); }); } // the service must see it too
+                catch (Exception e) { Problem(e.Message); }
+            }
+            config.DirectGyro = on;
+            SaveConfig();
+            nextSlow = 0;
+        }
+
+        async void RemoveDirect()
+        {
+            pads.Direct.Watch(null, false);
+            int code = await System.Threading.Tasks.Task.Run(() => pads.Direct.Change(false));
+            motion.Answered();
+            if (code == MouseSide.Cancelled) return;
+            Toast(code == 0 ? L.T("The service was removed") : L.T("Windows refused the change (error {0}).", code), isProblem: code != 0);
+        }
+
+        void ShowMotion(bool connected, double now, Pad input, ICollection<string> rearDown)
         {
             var h = host;
-            motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff);
+            motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff, now, input, rearDown, shownLight);
         }
 
         RadioButton IdleButton(int i) { return (RadioButton)Get<Panel>("IdleChoice").Children[i]; }
@@ -232,6 +265,7 @@ namespace G7ProTurbo
             var pad = slot < 0 ? null : pads.List().FirstOrDefault(p => p.Slot == slot);
             battery = pad == null ? -1 : pad.Battery;
             charging = pad != null && pad.Charging;
+            if (pad != null && battery < 0 && pad.IsGameSir && pads.Direct.Live) { battery = pads.Direct.Battery; charging = pads.Direct.Charging; }
             var seen = Seen;
             if (seen != null && pad != null) { seen.Battery = battery; seen.Charging = charging; }
             bool low = battery >= 0 && battery <= LowBattery && !charging;
@@ -246,6 +280,8 @@ namespace G7ProTurbo
             var seen = Seen;
             if (seen != null && seen.Id != gyroPad) { gyroPad = seen.Id; pads.FromMouse.Forget(); }
             services.MouseSide.Watch(seen);
+            pads.Direct.Watch(seen, config.DirectGyro);
+            if (pads.Direct.Live != directSeen) { directSeen = !directSeen; nextBattery = 0; BuildRear(); }
             int slot = Slot;
             if (config.IdleMinutes > 0 && slot >= 0 && now >= nextTurnOff && pads.RestingMs(slot) > config.IdleMinutes * 60000) { nextTurnOff = now + 10000; pads.TurnOff(slot); }
         }

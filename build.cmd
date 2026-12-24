@@ -2,6 +2,7 @@
 rem Uses the C# compiler that comes with Windows. Optional argument: path of the exe to create.
 cd /d "%~dp0"
 set OUT=%~1
-if "%OUT%"=="" set OUT=G7 Pro Turbo.exe
+if "%OUT%"=="" set OUT=DS4 Windows More Better.exe
 set NET=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319
-"%NET%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:winexe /optimize+ /win32manifest:src\app.manifest /win32icon:src\ui\app.ico /lib:"%NET%\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:UIAutomationTypes.dll /r:System.Web.Extensions.dll /resource:src\ui\Theme.xaml,Theme.xaml /resource:src\ui\Main.xaml,Main.xaml /resource:src\ui\Editor.xaml,Editor.xaml /resource:src\ui\Stick.xaml,Stick.xaml /resource:src\ui\Trigger.xaml,Trigger.xaml /resource:src\ui\Motion.xaml,Motion.xaml /resource:src\fr.txt,fr.txt /resource:src\ui\app.ico,app.ico "/out:%OUT%" src\*.cs
+set WINMD=%WINDIR%\System32\WinMetadata
+"%NET%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:winexe /optimize+ /win32manifest:src\app.manifest /win32icon:src\ui\app.ico /lib:"%NET%\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:UIAutomationTypes.dll /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll /r:"%NET%\System.Runtime.dll" /r:"%NET%\System.Runtime.InteropServices.WindowsRuntime.dll" /r:"%WINMD%\Windows.Gaming.winmd" /r:"%WINMD%\Windows.Foundation.winmd" /r:"%WINMD%\Windows.System.winmd" /resource:src\ui\Theme.xaml,Theme.xaml /resource:src\ui\Main.xaml,Main.xaml /resource:src\ui\Editor.xaml,Editor.xaml /resource:src\ui\Stick.xaml,Stick.xaml /resource:src\ui\Trigger.xaml,Trigger.xaml /resource:src\ui\Motion.xaml,Motion.xaml /resource:src\fr.txt,fr.txt /resource:src\ui\app.ico,app.ico "/out:%OUT%" src\*.cs

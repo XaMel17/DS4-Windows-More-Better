@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     static class Labels
     {
@@ -96,6 +96,7 @@ namespace G7ProTurbo
             if (string.IsNullOrEmpty(s)) return L.T("No button");
             var parts = Rule.Parts(s);
             if (parts.Length > 1) return string.Join(" + ", parts.Select(p => IsPad(p) ? Short(ButtonOf(p)) : Signal(p)));
+            if (s == Telemetry.ShareSignal) return L.T("Share button");
             var v = s.Substring(s.IndexOf(':') + 1);
             Btn b;
             if (IsPad(s)) return Rule.TryButton(s, out b) ? Long(b) : v;

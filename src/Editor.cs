@@ -7,7 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     class Editor
     {

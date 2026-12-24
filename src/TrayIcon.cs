@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     sealed class TrayIcon : IDisposable
     {

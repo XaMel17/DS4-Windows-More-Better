@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
 
-namespace G7ProTurbo
+namespace MoreBetter
 {
     public class PadInfo
     {
@@ -33,7 +33,7 @@ namespace G7ProTurbo
 
     static class Models
     {
-        public const int GameSir = 0x3537, Microsoft = 0x045E, Sony = 0x054C, Xbox360 = 0x028E, DualShock4 = 0x05C4;
+        public const int GameSir = 0x3537, Microsoft = 0x045E, Sony = 0x054C, Xbox360 = 0x028E, AnyXboxOne = 0x02FF, DualShock4 = 0x05C4;
         public static readonly int[] Advanced = { 0x6700, 0x6701 };
         static readonly int[] G7Pro = { 0x6700, 0x6701, 0x090B, 0x1003, 0x100A, 0x1022, 0x105D, 0x105E, 0x106A, 0x106B, 0x109B, 0x109C, 0x10A7, 0x10A8, 0x10BA, 0x10BB };
 
@@ -126,12 +126,13 @@ namespace G7ProTurbo
         public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).ToList(); }
         public virtual bool TryRead(int slot, out Pad pad) { return slot < SonyPads.FirstSlot ? XInput.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
         // Gyroscope and touchpad, as a PS4 controller sends them.
-        public virtual byte[] Motion(int slot) { return slot < SonyPads.FirstSlot ? FromMouse.Block() : sony.Motion(slot); }
-        // The gyroscope of the GameSir controllers.
+        public virtual byte[] Motion(int slot) { return slot < SonyPads.FirstSlot ? Direct.Block() ?? FromMouse.Block() : sony.Motion(slot); }
+        // The gyroscope of the GameSir controllers: read from the controller, or sent as a mouse.
+        public DirectGyro Direct = new DirectGyro();
         public readonly MouseGyro FromMouse = new MouseGyro();
-        // Its mistakes at rest are already corrected inside the controller.
-        public static bool Corrected(int slot) { return slot < SonyPads.FirstSlot; }
-        public bool MovesPointer(int slot) { return slot < SonyPads.FirstSlot && FromMouse.MovesPointer; }
+        // The controller already corrects its mistakes at rest before it moves a mouse.
+        public bool Corrected(int slot) { return slot < SonyPads.FirstSlot && !Direct.Live; }
+        public bool MovesPointer(int slot) { return Corrected(slot) && FromMouse.MovesPointer; }
         public virtual void Rumble(int slot, byte large, byte small) { if (slot < SonyPads.FirstSlot) XInput.Rumble(slot, large, small); else sony.Shake(slot, large, small); }
         // Resistance of the triggers of a PS5 controller.
         public virtual void Feel(TriggerSettings left, TriggerSettings right) { sony.Feel(left, right); }
@@ -139,7 +140,7 @@ namespace G7ProTurbo
         public virtual bool TurnOff(int slot) { return slot >= SonyPads.FirstSlot && sony.TurnOff(slot); }
         // Time since the last press or movement, for the controllers that can be turned off.
         public virtual int RestingMs(int slot) { return slot < SonyPads.FirstSlot ? 0 : sony.RestingMs(slot); }
-        public void Dispose() { sony.Dispose(); }
+        public void Dispose() { Direct.Dispose(); sony.Dispose(); }
         protected virtual bool HasRealXbox360() { return DeviceTree.Known(@"USB\VID_045E&PID_028E", true).Any(id => !DeviceTree.IsVirtual(id)); }
 
         public PadInfo Find() { return Choose(List()); }
@@ -197,6 +198,20 @@ namespace G7ProTurbo
                 if (id.StartsWith(@"PCI\", StringComparison.OrdinalIgnoreCase) || id.StartsWith("ACPI", StringComparison.OrdinalIgnoreCase)) return false;
             }
             return null;
+        }
+
+        // The controller that Windows shows as "any Xbox One controller", when there is only one. Vendor and product, or 0.
+        public static int BehindXboxOne()
+        {
+            var nodes = Enumerable.Range(0, 8).SelectMany(n => Known(@"HID\VID_045E&PID_02FF&IG_" + n.ToString("00"), true));
+            return Only(nodes.Where(n => !IsVirtual(n)).Select(Parent));
+        }
+
+        internal static int Only(IEnumerable<string> devices)
+        {
+            int v, p;
+            var ids = devices.Select(d => TryId(d, out v, out p) ? v << 16 | p : 0).Distinct().ToList();
+            return ids.Count == 1 ? ids[0] : 0;
         }
 
         // "present" false also returns the ports where the device was plugged in before.
