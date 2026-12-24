@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Shapes;
+
+namespace G7ProTurbo
+{
+    public partial class MainWindow
+    {
+        void BuildProfiles()
+        {
+            profileList.Children.Clear();
+            for (int i = 0; i < config.Profiles.Count; i++) profileList.Children.Add(ProfileRow(config.Profiles[i], i == config.Current));
+        }
+
+        FrameworkElement ProfileRow(Profile p, bool current)
+        {
+            var texts = new StackPanel();
+            texts.Children.Add(new TextBlock { Text = p.Name, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal });
+            int n = p.Rules.Count(r => r.Enabled);
+            var about = (n == 0 ? L.T("No rule") : n == 1 ? L.T("1 rule") : L.T("{0} rules", n)) + (p.IsPlain() ? "" : ", " + L.T("custom settings")) + (p.Game.Length > 0 ? ", " + L.T("with {0}", GameName(p)) : "");
+            texts.Children.Add(new TextBlock { Text = about, Style = Ui.Res<Style>("Help"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
+            var choice = new RadioButton { Style = Ui.Res<Style>("ProfileRow"), Content = texts, IsChecked = current };
+            AutomationProperties.SetName(choice, L.T("Profile {0}", p.Name));
+            choice.Click += (s, e) => { if (config.Profile != p) SwitchProfile(p, null); };
+            choice.MouseDoubleClick += (s, e) => { if (config.Profile == p) Rename(p); };
+
+            Button more = null;
+            more = Ui.IconButton("\uE712", L.T("Options of profile {0}", p.Name), () => ProfileMenu(p, more));
+            DockPanel.SetDock(more, Dock.Right);
+            var row = new DockPanel { Tag = p, Margin = new Thickness(0, 0, 0, 2) };
+            row.Children.Add(more);
+            row.Children.Add(choice);
+            return row;
+        }
+
+        static string GameName(Profile p) { return p.GameTitle.Length > 0 ? p.GameTitle : p.Game; }
+
+        void ProfileMenu(Profile p, UIElement near)
+        {
+            var menu = Menu(near);
+            Add(menu, "\uE8AC", L.T("Rename"), () => Rename(p));
+            Add(menu, "\uE8C8", L.T("Duplicate"), () => { var c = p.Clone(); c.Name = FreeName(p.Name); c.Game = c.GameTitle = ""; Append(c); });
+            if (p.Game.Length > 0) Add(menu, "\uE711", L.T("Unlink from {0}", GameName(p)), () => { p.Game = p.GameTitle = ""; ProfilesChanged(); });
+            else Add(menu, "\uE7FC", L.T("Switch on with a game…"), () => GameMenu(p, near));
+            Add(menu, "\uE898", L.T("Export…"), () => Export(p));
+            Add(menu, "\uE74D", L.T("Delete"), () => DeleteProfile(p)).IsEnabled = config.Profiles.Count > 1;
+            menu.IsOpen = true;
+        }
+
+        void GameMenu(Profile p, UIElement near)
+        {
+            var menu = Menu(near);
+            foreach (var program in services.Programs())
+            {
+                var x = program;
+                Add(menu, "\uE7FC", x.Value, () => { p.Game = x.Key; p.GameTitle = x.Value; ProfilesChanged(); Toast(L.T("“{0}” will switch on when {1} comes to the front.", p.Name, x.Value)); });
+            }
+            Add(menu, "", menu.Items.Count == 0 ? L.T("Start your game first, then come back here.") : L.T("Your game is not listed? Start it first."), () => { }).IsEnabled = false;
+            menu.IsOpen = true;
+        }
+
+        static ContextMenu Menu(UIElement near) { return new ContextMenu { PlacementTarget = near, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom }; }
+
+        static MenuItem Add(ContextMenu menu, string icon, string text, Action click)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = text, MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis }, Tag = icon };
+            item.Click += (s, e) => click();
+            menu.Items.Add(item);
+            return item;
+        }
+
+        internal void Rename(Profile p)
+        {
+            var row = profileList.Children.Cast<DockPanel>().FirstOrDefault(r => r.Tag == p);
+            if (row == null) return;
+            var box = new TextBox { Style = Ui.Res<Style>("Input"), Text = p.Name, MaxLength = 40, Margin = new Thickness(8, 5, 0, 5) };
+            AutomationProperties.SetName(box, L.T("Profile name"));
+            bool done = false;
+            Action<bool> end = keep =>
+            {
+                if (done) return;
+                done = true;
+                if (keep && box.Text.Trim().Length > 0) p.Name = box.Text.Trim();
+                ProfilesChanged();
+            };
+            box.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter && e.Key != Key.Escape) return;
+                e.Handled = true;
+                end(e.Key == Key.Enter);
+            };
+            box.LostKeyboardFocus += (s, e) => end(true);
+            row.Children.RemoveAt(1);
+            row.Children.Add(box);
+            box.SelectAll();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => box.Focus()));
+        }
+
+        string FreeName(string wanted)
+        {
+            var name = wanted;
+            for (int n = 2; config.Profiles.Any(p => p.Name == name); n++) name = wanted + " (" + n + ")";
+            return name;
+        }
+
+        void ProfilesChanged() { BuildProfiles(); SaveConfig(); }
+
+        void Append(Profile p)
+        {
+            config.Profiles.Add(p);
+            SwitchProfile(p, null);
+        }
+
+        internal void NewProfile()
+        {
+            var p = new Profile { Name = FreeName(L.T("New profile")) };
+            Append(p);
+            Rename(p);
+        }
+
+        internal void SwitchProfile(Profile p, string message)
+        {
+            int i = config.Profiles.IndexOf(p);
+            if (i < 0) return;
+            if (EditorOpen) editor.Leave();
+            config.Current = i;
+            OpenProfile();
+            Apply();
+            if (message != null) Toast(message);
+        }
+
+        void OpenProfile()
+        {
+            var p = config.Profile;
+            BuildProfiles();
+            BuildRules();
+            cards[0].Open(p.LeftStick); cards[1].Open(p.RightStick);
+            triggerCards[0].Open(p.LeftTrigger); triggerCards[1].Open(p.RightTrigger);
+            swapSticks.IsChecked = p.SwapSticks;
+            swapTriggers.IsChecked = p.SwapTriggers;
+            vibration.Value = p.Vibration;
+            ShowTuning();
+        }
+
+        void DeleteProfile(Profile p)
+        {
+            int i = config.Profiles.IndexOf(p);
+            if (i < 0 || config.Profiles.Count < 2) return;
+            var next = config.Profile == p ? config.Profiles[i > 0 ? i - 1 : 1] : config.Profile;
+            bool wasCurrent = config.Profile == p;
+            config.Profiles.RemoveAt(i);
+            config.Current = config.Profiles.IndexOf(next);
+            if (wasCurrent) SwitchProfile(next, null); else ProfilesChanged();
+            Toast(L.T("Profile “{0}” deleted", p.Name), L.T("Cancel"), () =>
+            {
+                var now = config.Profile;
+                config.Profiles.Insert(Math.Min(i, config.Profiles.Count), p);
+                config.Current = config.Profiles.IndexOf(now);
+                if (wasCurrent) SwitchProfile(p, null); else ProfilesChanged();
+            });
+        }
+
+        void Export(Profile p)
+        {
+            var name = new string(p.Name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c).ToArray());
+            var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "G7 Pro - " + name + ".json", Filter = L.T("Profile (*.json)|*.json") };
+            if (dialog.ShowDialog(this) != true) return;
+            try { File.WriteAllText(dialog.FileName, new JavaScriptSerializer().Serialize(p)); Toast(L.T("Profile exported")); }
+            catch (Exception e) { Toast(L.T("Export failed: {0}", e.Message), isProblem: true); }
+        }
+
+        void Import()
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Profile (*.json)|*.json") };
+            if (dialog.ShowDialog(this) == true) ImportFile(dialog.FileName);
+        }
+
+        internal void ImportFile(string file)
+        {
+            List<Profile> found;
+            try { found = Config.Import(File.ReadAllText(file)); }
+            catch (Exception e) { Toast(L.T("Import failed: {0}", e is FormatException ? e.Message : L.T("This file doesn't contain a profile.")), isProblem: true); return; }
+            foreach (var p in found) { p.Name = FreeName(p.Name); config.Profiles.Add(p); }
+            SwitchProfile(found[0], found.Count == 1 ? L.T("Profile “{0}” imported", found[0].Name) : L.T("{0} profiles imported", found.Count));
+        }
+
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int process);
+        int frontProcess;
+
+        // Only when the game comes to the front, so a manual choice stays.
+        void WatchGames()
+        {
+            if (config.Profiles.All(p => p.Game.Length == 0) || EditorOpen) return;
+            int id = services.FrontProcess();
+            if (id == frontProcess) return;
+            frontProcess = id;
+            var name = services.ProcessName(id);
+            var linked = config.Profiles.FirstOrDefault(p => p.Game.Length > 0 && string.Equals(p.Game, name, StringComparison.OrdinalIgnoreCase));
+            if (linked != null && linked != config.Profile) SwitchProfile(linked, L.T("Profile “{0}” switched on with {1}", linked.Name, GameName(linked)));
+        }
+
+        internal static int ReadFrontProcess()
+        {
+            int id;
+            GetWindowThreadProcessId(GetForegroundWindow(), out id);
+            return id;
+        }
+
+        internal static string ReadProcessName(int id)
+        {
+            try { using (var p = Process.GetProcessById(id)) return p.ProcessName; }
+            catch (Exception e) { if (e is ArgumentException || e is InvalidOperationException) return ""; throw; }
+        }
+
+        internal static Dictionary<string, string> ReadPrograms()
+        {
+            var ignored = new[] { "explorer", "ApplicationFrameHost", "TextInputHost", "SystemSettings", Process.GetCurrentProcess().ProcessName };
+            var list = new Dictionary<string, string>();
+            foreach (var p in Process.GetProcesses())
+                using (p)
+                {
+                    var title = p.MainWindowTitle.Trim();
+                    if (title.Length > 0 && !ignored.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) list[p.ProcessName] = title.Length > 60 ? title.Substring(0, 60) : title;
+                }
+            return list.OrderBy(x => x.Value).ToDictionary(x => x.Key, x => x.Value);
+        }
+    }
+}

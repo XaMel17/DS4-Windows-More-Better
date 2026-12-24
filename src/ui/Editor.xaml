@@ -1,0 +1,131 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:g="clr-namespace:G7ProTurbo;assembly=G7ProTurbo" Margin="12,20,0,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+  <DockPanel Margin="0,0,24,14">
+    <Button x:Name="Back" Style="{StaticResource IconButton}" Tag="&#xE72B;" ToolTip="Back to the rules (Esc)" Margin="-6,0,6,0"/>
+    <TextBlock x:Name="Title" Style="{StaticResource H1}"/>
+  </DockPanel>
+
+  <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="0,0,24,16">
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="When I press"/>
+          <Border x:Name="SourceBox" Margin="0,12,0,0" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,12">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <TextBlock x:Name="SourceName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="SourceHelp" Style="{StaticResource Help}" Margin="0,2,0,0"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="PickSource" Style="{StaticResource Quiet}" Content="Choose from the list"/>
+                <Button x:Name="DetectSource" Style="{StaticResource Button}" MinWidth="112" Margin="6,0,0,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <StackPanel x:Name="NameRow" Orientation="Horizontal" Margin="0,12,0,0">
+            <TextBlock Text="Name of this button" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBox x:Name="NameBox" Style="{StaticResource Input}" Width="240" MaxLength="30" Tag="for example Left paddle"/>
+          </StackPanel>
+          <StackPanel x:Name="SourceList" Margin="0,14,0,0" Visibility="Collapsed">
+            <WrapPanel x:Name="RearChoices"/>
+            <g:ButtonGrid x:Name="SourceGrid"/>
+            <TextBlock Style="{StaticResource Help}" Text="Choose two or three for a combination to hold together."/>
+          </StackPanel>
+          <WrapPanel x:Name="TriggerRow" Margin="0,16,0,-8">
+          <Border Style="{StaticResource SegmentBox}" Margin="0,0,10,8">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="GesturePress" GroupName="Gesture" Style="{StaticResource Segment}" Content="Press"/>
+              <RadioButton x:Name="GestureLong" GroupName="Gesture" Style="{StaticResource Segment}" Content="Long press" ToolTip="Hold the button for a third of a second. A short press can do something else, with another rule."/>
+              <RadioButton x:Name="GestureDouble" GroupName="Gesture" Style="{StaticResource Segment}" Content="Double press" ToolTip="Two quick presses. A single press can do something else, with another rule."/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource SegmentBox}" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="TriggerHold" GroupName="Trigger" Style="{StaticResource Segment}" Content="While I hold it" ToolTip="Stops as soon as you release the button."/>
+              <RadioButton x:Name="TriggerToggle" GroupName="Trigger" Style="{StaticResource Segment}" Content="On / off" ToolTip="One press starts, another stops."/>
+              <RadioButton x:Name="TriggerOnce" GroupName="Trigger" Style="{StaticResource Segment}" Content="Once per press" ToolTip="Plays the macro only once, even if you keep holding the button."/>
+            </StackPanel>
+          </Border>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name="Preview" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Margin="0,-6,-6,-6" ToolTip="Shows the result on the controller drawing without sending anything to the game."/>
+            <TextBlock Style="{StaticResource H2}" Text="Send to the game"/>
+          </DockPanel>
+          <Border Style="{StaticResource SegmentBox}" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="ModeTurbo" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE945;" Content="Turbo" ToolTip="Repeats a button very quickly."/>
+              <RadioButton x:Name="ModeMacro" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8EE;" Content="Macro" ToolTip="Plays a recorded series of presses."/>
+              <RadioButton x:Name="ModeRemap" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8AB;" Content="Other button" ToolTip="The button becomes another one, or a stick direction."/>
+              <RadioButton x:Name="ModeBlock" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE711;" Content="Nothing" ToolTip="Disables the button: the game no longer receives it."/>
+            </StackPanel>
+          </Border>
+
+          <StackPanel x:Name="MacroRow" Margin="0,18,0,0">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="CopyMacro" Style="{StaticResource IconButton}" Tag="&#xE8C8;" ToolTip="Copy the macro (to share it)"/>
+                <Button x:Name="PasteMacro" Style="{StaticResource IconButton}" Tag="&#xE77F;" ToolTip="Paste a copied macro"/>
+                <Button x:Name="ClearMacro" Style="{StaticResource IconButton}" Tag="&#xE74D;" ToolTip="Clear everything"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="Record" Style="{StaticResource Button}" MinWidth="190"/>
+                <Button x:Name="AddPress" Style="{StaticResource Quiet}" Tag="&#xE710;" Content="Press" Margin="8,0,0,0"/>
+                <Button x:Name="AddPause" Style="{StaticResource Quiet}" Tag="&#xE710;" Content="Pause"/>
+              </StackPanel>
+            </DockPanel>
+            <g:Timeline x:Name="Line" Height="44" Margin="0,14,0,0"/>
+            <TextBlock x:Name="MacroHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+          </StackPanel>
+
+          <StackPanel x:Name="ButtonsRow" Margin="0,18,0,0">
+            <DockPanel Margin="0,0,0,10">
+              <Button x:Name="DetectButtons" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="112"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <TextBlock x:Name="ButtonsTitle"/>
+                <TextBlock x:Name="ButtonsHelp" Style="{StaticResource Help}"/>
+              </StackPanel>
+            </DockPanel>
+            <g:ButtonGrid x:Name="TargetGrid"/>
+          </StackPanel>
+
+          <StackPanel x:Name="RateRow" Margin="0,18,0,0">
+            <DockPanel>
+              <TextBlock x:Name="RateText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+              <TextBlock Text="Speed"/>
+            </DockPanel>
+            <Slider x:Name="Rate" Margin="0,6,0,0" Minimum="1" Maximum="30" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Presses per second"/>
+            <g:TurboWave x:Name="Wave" Height="26" Margin="0,8,0,0"/>
+            <TextBlock Style="{StaticResource Help}" Text="One second of turbo: the button is down where it is green." Margin="0,4,0,0"/>
+            <DockPanel Margin="0,14,0,0">
+              <TextBlock x:Name="DutyText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+              <TextBlock Text="Length of each press" ToolTip="Make the presses longer if the game misses some."/>
+            </DockPanel>
+            <Slider x:Name="Duty" Margin="0,6,0,0" Minimum="20" Maximum="80" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Length of each press"/>
+          </StackPanel>
+
+          <StackPanel x:Name="StepList" Margin="0,8,0,0"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+
+  <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,14,24,16" Background="{StaticResource Bg}">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+        <Button x:Name="Cancel" Style="{StaticResource Quiet}" Content="Cancel"/>
+        <Button x:Name="Save" Style="{StaticResource Primary}" Content="Save" Margin="6,0,0,0" ToolTip="Ctrl + S"/>
+      </StackPanel>
+      <TextBlock x:Name="Summary" VerticalAlignment="Center" TextWrapping="Wrap"/>
+    </DockPanel>
+  </Border>
+</Grid>

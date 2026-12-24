@@ -1,0 +1,31 @@
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:g="clr-namespace:G7ProTurbo;assembly=G7ProTurbo" Style="{StaticResource Card}">
+  <StackPanel>
+    <DockPanel Height="34" Margin="0,-6,-8,0">
+      <Button x:Name="Reset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE72C;" ToolTip="Back to original"/>
+      <Button x:Name="Copy" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE8C8;"/>
+      <TextBlock x:Name="Title" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+    </DockPanel>
+    <g:TriggerView x:Name="Live" Height="50" Margin="0,8,0,0" ToolTip="White: your finger. Green: what the game receives."/>
+    <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+
+    <CheckBox x:Name="Instant" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
+      <StackPanel><TextBlock Text="Instant trigger"/><TextBlock Style="{StaticResource Help}" Text="Fully pressed from the start of the travel."/></StackPanel>
+    </CheckBox>
+
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="StartText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Starts at" ToolTip="Below this, the game receives nothing."/>
+    </DockPanel>
+    <Slider x:Name="Start" Maximum="60" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Starts at"/>
+
+    <StackPanel x:Name="EndRow">
+      <DockPanel Margin="0,10,0,0">
+        <TextBlock x:Name="EndText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+        <TextBlock Text="Full at" ToolTip="The game receives the maximum before you push all the way."/>
+      </DockPanel>
+      <Slider x:Name="End" Minimum="20" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Full at"/>
+    </StackPanel>
+  </StackPanel>
+</Border>

@@ -1,0 +1,1316 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Path = System.IO.Path;
+
+namespace G7ProTurbo
+{
+    // --logic report.txt      rules only, no device
+    // --ui report.txt         whole window with simulated devices, off screen, with pictures
+    // --menus report.txt      profile menus (popups go on the visible screen)
+    // --start report.txt      real start-up, second launch, tray, idle cost
+    // --signals report.txt    recorded rear button messages, needs the G7 Pro
+    // --loopback report.txt   real drivers, with a virtual pad playing the real one
+    // --hide report.txt       hides the real G7 Pro for a moment
+    // --replug report.txt     a game opened before hiding loses the pad once replugged
+    // --full report.txt       rear button to game, through the real window and drivers
+    // --slots report.txt      XInput pads this process can see
+    // --open folder           normal start with its settings in that folder
+    static class Tests
+    {
+        static readonly List<string> report = new List<string>();
+        static int failures;
+        static readonly string[] None = new string[0];
+
+        public static int Run(string[] args)
+        {
+            try
+            {
+                switch (args[0])
+                {
+                    case "--logic": Logic(); break;
+                    case "--loopback": Loopback(); break;
+                    case "--signals": Signals(); break;
+                    case "--full": Full(Path.GetDirectoryName(args[1])); break;
+                    case "--hide": Hide(); break;
+                    case "--start": StartUp(); break;
+                    case "--start-again": return Program.Run("G7ProTurbo-test", () => { throw new InvalidOperationException("only one window expected"); });
+                    case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
+                    case "--open": return Program.Open("G7ProTurbo-open", args[1]);
+                    case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
+                    case "--replug": Replug(); break;
+                    case "--slots": report.Add(Slots()); break;
+                    default: report.Add("Unknown option: " + args[0]); failures++; break;
+                }
+            }
+            catch (Exception e) { failures++; report.Add("EXCEPTION " + e); }
+            report.Add(failures == 0 ? "OK" : failures + " FAILED");
+            if (args.Length > 1) File.WriteAllLines(args[1], report);
+            return failures;
+        }
+
+        static void Check(bool ok, string what)
+        {
+            report.Add((ok ? "ok    " : "FAIL  ") + what);
+            if (!ok) failures++;
+        }
+
+        static Pad With(params Btn[] buttons)
+        {
+            var p = new Pad();
+            foreach (var b in buttons) p.Set(b, true);
+            return p;
+        }
+
+        static List<double> Presses(Rule rule, Func<int, bool> held, int ms, Btn watch, out int downMs, bool extra = false)
+        {
+            var e = new Engine(new[] { rule });
+            var times = new List<double>();
+            bool was = false;
+            downMs = 0;
+            for (int t = 0; t < ms; t++)
+            {
+                bool h = held(t);
+                var o = e.Tick(1000 + t, h && !extra ? With((Btn)Enum.Parse(typeof(Btn), rule.Source.Substring(4))) : new Pad(), h && extra ? new[] { rule.Source } : None);
+                bool d = o.IsDown(watch);
+                if (d && !was) times.Add(t);
+                if (d) downMs++;
+                was = d;
+            }
+            return times;
+        }
+
+        static void Logic()
+        {
+            int down;
+            var turbo = new Rule { Source = "PAD:A", Target = "A", RateHz = 10 };
+            var p = Presses(turbo, t => t < 1000, 1500, Btn.A, out down);
+            Check(p.Count == 10 && down == 500, "turbo 10/s held for 1 s: " + p.Count + " presses, " + down + " ms down");
+
+            turbo.Trigger = TriggerMode.Toggle;
+            p = Presses(turbo, t => t < 50 || (t >= 1000 && t < 1050), 2000, Btn.A, out down);
+            Check(p.Count == 10, "on/off turbo, stopped by a second press: " + p.Count + " presses");
+
+            var rear = new Rule { Source = "KEY:124", Target = "RT", RateHz = 20 };
+            p = Presses(rear, t => t < 1000, 1200, Btn.RT, out down, true);
+            Check(p.Count == 20, "trigger turbo from a rear button: " + p.Count + " presses");
+
+            var macro = new Rule { Source = "PAD:Y", Mode = RuleMode.Macro, Trigger = TriggerMode.Once, Macro = "A:50, -:30, B+X:80" };
+            p = Presses(macro, t => t < 10, 1000, Btn.B, out down);
+            Check(p.Count == 1 && p[0] == 80 && down == 80, "macro once: B at " + p.FirstOrDefault() + " ms for " + down + " ms");
+            p = Presses(macro, t => t < 900, 1000, Btn.A, out down);
+            Check(p.Count == 1 && down == 50, "macro once, button kept down: no repeat");
+            macro.Trigger = TriggerMode.Hold;
+            p = Presses(macro, t => t < 480, 1000, Btn.A, out down);
+            Check(p.Count == 3, "macro loops while held: " + p.Count + " rounds");
+            p = Presses(macro, t => t < 480, 1000, Btn.Y, out down);
+            Check(down == 0, "the trigger button is not passed to the game");
+
+            var remap = new Rule { Source = "HID:12", Mode = RuleMode.Remap, Target = "LB+RB" };
+            p = Presses(remap, t => t < 300, 500, Btn.RB, out down, true);
+            Check(p.Count == 1 && down == 300, "one rear button remapped to two buttons");
+
+            var input = With(Btn.B, Btn.Left); input.LX = -1234; input.RY = 32000; input.LT = 90;
+            var o = new Engine(new[] { new Rule() }).Tick(0, input, None);
+            Check(o.SameAs(input), "sticks, triggers and other buttons go through unchanged");
+            Check(new Engine(new[] { new Rule { Enabled = false } }).Tick(0, With(Btn.A), None).IsDown(Btn.A), "disabled rule: no effect");
+
+            Check(MacroText.Format(MacroText.Parse("a:50; -:30\r\nB+X : 80,")) == "A:50, -:30, B+X:80", "macro text is parsed");
+            foreach (var bad in new[] { "A", "A:0", "A:-5", "Z:10", "A:x", ":50", "5:50", "A:99999999999", "A+:50" })
+            {
+                bool refused = false;
+                try { MacroText.Parse(bad); } catch (FormatException) { refused = true; }
+                Check(refused, "macro refused: \"" + bad + "\"");
+            }
+            Check(MacroText.Format(MacroText.Clean(MacroText.Parse("B:4, B+X:80, X:6, -:40, A:50"))) == "B+X:84, -:46, A:50", "cleaned recording: two fingers a few ms apart = one press");
+            Check(MacroText.Format(MacroText.Clean(MacroText.Parse("A:50, B:3"))) == "A:53" && MacroText.Clean(new List<Step>()).Count == 0, "cleaning: end too short, and empty list");
+            var one = new Rule { Source = "KEY:1", Trigger = TriggerMode.Toggle };
+            var two = new Rule { Source = "KEY:2" };
+            var both = new Engine(new[] { one, two });
+            both.Tick(0, new Pad(), new[] { "KEY:1" }); both.Tick(1, new Pad(), None);
+            Check(both.IsActive(one) && !both.IsActive(two) && !both.IsActive(new Rule()), "light: only the running rule is active");
+            MoreRules();
+            Simple();
+            Settings();
+            Files();
+            Texts();
+            Check(new Rule { RateHz = 0 }.Validate() != null && new Rule { RateHz = double.NaN }.Validate() != null, "invalid turbo speed refused");
+            Check(new Rule { Mode = RuleMode.Macro }.Validate() != null, "empty macro refused");
+
+            var path = Path.GetTempFileName();
+            var c = new Config { HideRealController = false };
+            c.Profile.Rules.Add(macro); c.Profile.Rules.Add(rear);
+            c.Save(path);
+            var back = Config.Load(path);
+            File.Delete(path);
+            File.WriteAllText(path, "{\"HideRealController\":true,\"Rules\":[{\"Enabled\":true,\"Source\":\"KEY:97\",\"Mode\":0,\"Trigger\":0,\"Target\":\"A\",\"RateHz\":12,\"Macro\":\"\"}]}");
+            var old = Config.Load(path);
+            File.Delete(path);
+            Check(old.Profiles.Count == 1 && old.Profile.Rules.Count == 1 && old.Profile.Rules[0].Target == "A" && old.Profile.Rules[0].Duty == 50 && old.Profile.IsPlain() && old.Names.Count == 0 && old.Window.Length == 0 && !old.StartOnOpen, "settings of the previous version are read");
+            Check(!back.HideRealController && back.Profile.Rules.Count == 2 && back.Profile.Rules[0].Macro == macro.Macro && back.Profile.Rules[0].Mode == RuleMode.Macro && back.Profile.Rules[1].RateHz == 20, "settings saved then read back");
+        }
+
+        static List<Pad> Play(Engine e, params object[] script)
+        {
+            var result = new List<Pad>();
+            double t = 1000;
+            for (int i = 0; i < script.Length; i += 2)
+            {
+                var signals = ((string)script[i + 1]).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                var pad = With(signals.Where(x => !x.Contains(':')).Select(x => (Btn)Enum.Parse(typeof(Btn), x)).ToArray());
+                var extras = signals.Where(x => x.Contains(':')).ToArray();
+                for (int ms = 0; ms < (int)script[i]; ms++) result.Add(e.Tick(t++, pad, extras));
+            }
+            return result;
+        }
+        static int Down(IEnumerable<Pad> pads, Btn b) { return pads.Count(p => p.IsDown(b)); }
+
+        static void MoreRules()
+        {
+            Func<string, string, Gesture, Rule> remap = (from, to, g) => new Rule { Source = from, Target = to, Gesture = g, Mode = RuleMode.Remap };
+
+            var o = Play(new Engine(new[] { remap("PAD:LB+PAD:A", "Y", Gesture.Press) }), 100, "LB", 100, "LB A", 50, "A", 50, "", 50, "A");
+            Check(Down(o.Take(100), Btn.LB) == 100 && Down(o.Skip(100).Take(100), Btn.Y) == 100, "combination LB + A: sends Y, and LB alone stays LB");
+            Check(Down(o.Skip(100).Take(150), Btn.A) == 0 && Down(o.Skip(100).Take(150), Btn.LB) == 0 && Down(o.Skip(300), Btn.A) == 50, "combination: the game gets neither LB nor A until they are released");
+            o = Play(new Engine(new[] { remap("KEY:97", "X", Gesture.Press), remap("PAD:LB+KEY:97", "Y", Gesture.Press) }), 50, "KEY:97", 50, "", 20, "LB", 50, "LB KEY:97", 50, "KEY:97", 20, "", 50, "KEY:97");
+            Check(Down(o.Take(50), Btn.X) == 50 && Down(o.Skip(120).Take(100), Btn.X) == 0 && Down(o.Skip(120).Take(50), Btn.Y) == 50 && Down(o.Skip(240), Btn.X) == 50, "rear button alone or with LB: two actions, never both at once");
+            Check(new Rule { Source = "PAD:A+PAD:B+PAD:X+PAD:Y" }.Validate() != null && new Rule { Source = "PAD:A+PAD:A" }.Validate() != null && new Rule { Source = "PAD:7" }.Validate() != null, "impossible combinations refused");
+
+            o = Play(new Engine(new[] { remap("KEY:97", "A", Gesture.Press), remap("KEY:97", "B", Gesture.Long) }), 100, "KEY:97", 200, "", 600, "KEY:97", 100, "");
+            Check(Down(o.Take(300), Btn.A) == Engine.TapMs && Down(o.Take(300), Btn.B) == 0, "short press: only A, " + Down(o.Take(300), Btn.A) + " ms");
+            Check(Down(o.Skip(300), Btn.A) == 0 && Down(o.Skip(300), Btn.B) == 600 - Engine.LongMs, "long press: only B");
+            o = Play(new Engine(new[] { remap("KEY:97", "A", Gesture.Press), remap("KEY:97", "B", Gesture.Double) }), 60, "KEY:97", 60, "", 200, "KEY:97", 500, "", 60, "KEY:97", 500, "", 800, "KEY:97", 100, "");
+            Check(Down(o.Take(820), Btn.A) == 0 && Down(o.Take(820), Btn.B) == 200, "double press: only B");
+            Check(Down(o.Skip(820).Take(560), Btn.A) == Engine.TapMs, "single press: A after the short wait for a second one");
+            Check(Down(o.Skip(1380), Btn.A) == 800 - Engine.DoubleMs && Down(o.Skip(820), Btn.B) == 0, "button kept down: A stays down");
+            o = Play(new Engine(new[] { remap("PAD:A", "Y", Gesture.Long) }), 100, "A", 100, "", 500, "A", 50, "");
+            Check(Down(o.Take(200), Btn.A) == Engine.TapMs && Down(o.Skip(200), Btn.A) == 0 && Down(o.Skip(200), Btn.Y) == 150, "long press on A: a short press is still A");
+
+            o = Play(new Engine(new[] { remap("KEY:97", "LUp+LRight", Gesture.Press), remap("PAD:LUp", "L3", Gesture.Press) }), 10, "KEY:97", 10, "LUp", 10, "");
+            Check(o[5].LY == 32767 && o[5].LX == 32767 && o[25].LY == 0, "rear button pushing the stick");
+            Check(o[15].IsDown(Btn.L3) && o[15].LY == 32767, "pushed stick presses L3 and keeps moving");
+            o = Play(new Engine(new[] { new Rule { Source = "PAD:Guide", Mode = RuleMode.Block } }), 50, "Guide A");
+            Check(Down(o, Btn.Guide) == 0 && Down(o, Btn.A) == 50, "disabled button");
+            Check(new Rule { Source = "KEY:97", Mode = RuleMode.Block }.Validate() != null, "disabling a rear button makes no sense: refused");
+            int down;
+            Presses(new Rule { Source = "PAD:A", Target = "A", RateHz = 10, Duty = 80 }, t => t < 1000, 1000, Btn.A, out down);
+            Check(down == 800, "turbo with longer presses: " + down + " ms down out of 1 s");
+
+            var latch = new Rule { Source = "KEY:97", Target = "A", Trigger = TriggerMode.Toggle, Mode = RuleMode.Remap };
+            var first = new Engine(new[] { latch });
+            Play(first, 20, "KEY:97", 20, "");
+            var second = new Engine(new[] { latch, new Rule { Source = "KEY:98", Target = "B" } }, first);
+            Check(Down(Play(second, 20, ""), Btn.A) == 20, "editing a rule does not stop the others");
+            Check(Down(Play(new Engine(new[] { latch.Clone() }, second), 20, ""), Btn.A) == 0, "an edited rule starts over");
+        }
+
+        static void Simple()
+        {
+            var rules = new[]
+            {
+                new Rule { Source = "KEY:97", Target = "X", RateHz = 10 },
+                new Rule { Source = "PAD:A", Target = "Y", Gesture = Gesture.Long, Mode = RuleMode.Remap },
+                new Rule { Source = "PAD:Guide", Mode = RuleMode.Block }
+            };
+            var e = new Engine(rules);
+            var sent = new List<Pad>();
+            for (int t = 0; t < 1500; t++)
+            {
+                var pad = t < 100 ? With(Btn.A, Btn.Guide, Btn.LT) : t < 1000 ? With(Btn.B) : new Pad();
+                pad.LX = 20000;
+                sent.Add(e.Tick(1000 + t, pad, t < 1000 ? new[] { "KEY:97" } : None, true));
+            }
+            Check(sent.All(p => p.LX == 0 && p.LT == 0 && (p.Buttons & ~With(Btn.X).Buttons) == 0), "simple mode: nothing of the real controller is sent a second time");
+            Check(sent.Count(p => p.IsDown(Btn.X)) == 500, "simple mode: the turbo of a rear button is added");
+
+            var pads = new FakePads { Now = new Pad { LX = 9000, LT = 80 } };
+            FakeOut made = null;
+            var profile = new Profile { Rules = rules.ToList(), LeftStick = new StickSettings { DeadZone = 50 }, SwapTriggers = true };
+            using (var host = new Host(profile, pads, () => new[] { "KEY:97" }, () => made = new FakeOut(), true))
+            {
+                Thread.Sleep(400);
+                made.Shake(200);
+                Check(pads.Shake == 0, "simple mode: vibration is left to the game");
+                Check(made.Presses(Btn.X) >= 3 && made.Last.LX == 0 && made.Last.LT == 0 && made.Last.RT == 0, "simple mode: only the added buttons reach the virtual controller");
+                Check(host.Output.LX == 9000 && host.Output.LT == 80, "simple mode: the drawing shows what the game gets from both controllers");
+            }
+
+            L.Use(L.English);
+            Check(Labels.SimpleLimit(rules[0]) == null && Labels.SimpleLimit(rules[1]).StartsWith("Simple mode") && Labels.SimpleLimit(rules[2]).StartsWith("No effect")
+                && Labels.SimpleLimit(new Rule()).StartsWith("No effect") && Labels.SimpleLimit(new Rule { Source = "PAD:LUp" }) == null, "simple mode: rules that can't fully work say so");
+        }
+
+        static void Texts()
+        {
+            var bad = new List<string>();
+            int count = 0;
+            using (var r = new StreamReader(typeof(L).Assembly.GetManifestResourceStream("fr.txt")))
+                for (string line; (line = r.ReadLine()) != null; count++)
+                {
+                    var sides = line.Split(new[] { " => " }, StringSplitOptions.None);
+                    if (sides.Length != 2 || Values(sides[0]) != Values(sides[1])) bad.Add(line);
+                }
+            Check(count > 300 && bad.Count == 0, count + " translations, each with the same values as the English text " + string.Join(" / ", bad));
+            L.Use(L.French);
+            Check(L.T("Stop") == "Arrêter" && Labels.Duration(1500) == "1,5 s" && Labels.Source("PAD:LB+KEY:97") == "LB + Pavé num. 1", "French");
+            L.Use("something else");
+            Check(L.Language == L.English && Labels.Duration(1500) == "1.5 s" && Labels.Long(Btn.Up) == "D-pad up", "English for anything unknown");
+        }
+
+        static string Values(string text)
+        {
+            return string.Join("", System.Text.RegularExpressions.Regex.Matches(text, @"\{\d\}").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().OrderBy(v => v));
+        }
+
+        static void Drawing()
+        {
+            var view = new GamepadView();
+            view.Measure(new Size(320, 290));
+            view.Arrange(new Rect(0, 0, 320, 290));
+            Func<double, double, Btn?> at = (x, y) => view.At(new Point(x, y));
+            Check(at(98, 23) == Btn.LT && at(222, 23) == Btn.RT && at(97, 58) == Btn.LB && at(223, 58) == Btn.RB, "seen from above: LT and RT behind LB and RB");
+            Check(at(108, 113) == Btn.LB && at(212, 113) == Btn.RB && at(75, 124) == Btn.LB && at(245, 124) == Btn.RB, "seen from the front: LB and RB can be clicked over their whole length");
+            Check(at(95, 173) == Btn.L3 && at(193, 212) == Btn.R3 && at(127, 196) == Btn.Up && at(127, 224) == Btn.Down && at(113, 212) == Btn.Left && at(141, 212) == Btn.Right && at(226, 192) == Btn.A && at(226, 154) == Btn.Y && at(141, 170) == Btn.View && at(179, 170) == Btn.Menu && at(160, 148) == Btn.Guide, "every other button is where it is drawn");
+            Check(at(60, 250) == null && at(160, 58) == null && at(5, 5) == null, "the body itself is not a button");
+        }
+
+        static void Settings()
+        {
+            var plain = new Profile();
+            var odd = new Pad { LX = -32768, LY = 3, RX = 32767, RY = -32768, LT = 1, RT = 254, Buttons = 0x1003 };
+            Check(new Shaper().Shape(odd, plain).SameAs(odd) && plain.IsPlain(), "original settings: nothing is touched, even at the limits");
+
+            var s = new StickSettings { DeadZone = 10 };
+            short x = 3000, y = 0; s.Apply(ref x, ref y);
+            short x2 = 32767, y2 = 0; s.Apply(ref x2, ref y2);
+            short x3 = 32767, y3 = 32767; s.Apply(ref x3, ref y3);
+            Check(x == 0 && x2 == 32767 && x3 == 32767 && y3 == 32767, "dead zone: trembling ignored, maximum and corners still reached");
+            s = new StickSettings { DeadZone = 10, Curve = 60, AntiDead = 15, Outer = 90 };
+            short a = 12000, b = -9000; s.Apply(ref a, ref b);
+            Check(Math.Abs((double)a / b - 12000.0 / -9000) < .01, "the direction of the stick never changes");
+            bool rising = true;
+            for (int i = 1; i <= 100; i++) if (s.Respond(i / 100.0) < s.Respond((i - 1) / 100.0)) rising = false;
+            Check(rising && s.Respond(.1) == 0 && s.Respond(.101) >= .15 && s.Respond(.9) == 1, "response always rises, first step and maximum in the right place");
+            Check(new StickSettings { Curve = 50 }.Respond(.5) < .5 && new StickSettings { Curve = -50 }.Respond(.5) > .5, "precise or fast response");
+            short m = -32768, n = -32768; new StickSettings { InvertX = true, InvertY = true }.Apply(ref m, ref n);
+            Check(m == 32767 && n == 32767, "inversion, even at full tilt");
+
+            bool on = false;
+            var t = new TriggerSettings { Start = 20, End = 60 };
+            Check(t.Apply(40, ref on) == 0 && t.Apply(160, ref on) == 255 && t.Apply(102, ref on) == 128, "trigger: start and end of travel");
+            t = new TriggerSettings { Start = 10, Instant = true };
+            on = false;
+            var levels = new byte[] { 10, 30, 24, 15, 24, 0 }.Select(v => t.Apply(v, ref on)).ToArray();
+            Check(levels.SequenceEqual(new byte[] { 0, 255, 255, 0, 0, 0 }), "instant trigger, no double shot when the finger trembles: " + string.Join(" ", levels));
+
+            var p = new Profile { SwapSticks = true, SwapTriggers = true };
+            var q = new Shaper().Shape(new Pad { LX = 1, LY = 2, RX = 3, RY = 4, LT = 5, RT = 6 }, p);
+            Check(q.SameAs(new Pad { LX = 3, LY = 4, RX = 1, RY = 2, LT = 6, RT = 5 }), "sticks and triggers swapped");
+
+            var bad = new Profile { Name = " ", Rules = null, Game = null, Vibration = 900, LeftStick = null, RightStick = new StickSettings { DeadZone = -5, Outer = 0, Curve = 999 }, LeftTrigger = new TriggerSettings { Start = 99, End = 1 } };
+            bad.Repair();
+            Check(bad.Name == "Profile" && bad.Vibration == 100 && bad.RightStick.Outer == 60 && bad.RightStick.DeadZone == 0 && bad.LeftTrigger.End - bad.LeftTrigger.Start >= 10, "damaged file: values brought back within limits");
+        }
+
+        static void Files()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "g7-" + Guid.NewGuid().ToString("N"));
+            string old = Path.Combine(dir, "old"), fresh = Path.Combine(dir, "new", "sub");
+            Directory.CreateDirectory(old);
+            try
+            {
+                const string v2 = "{\"HideRealController\":true,\"Rules\":[{\"Enabled\":true,\"Source\":\"KEY:97\",\"Mode\":0,\"Trigger\":0,\"Target\":\"A\",\"RateHz\":12,\"Macro\":\"\"},{\"Enabled\":true,\"Source\":\"KEY:100\",\"Mode\":0,\"Trigger\":0,\"Target\":\"R3\",\"RateHz\":6,\"Macro\":\"\"}],\"Names\":{},\"Window\":[]}";
+                File.WriteAllText(Path.Combine(old, "config.json"), v2);
+                File.WriteAllText(Path.Combine(old, "hidhide-undo.txt"), "--cloak-off");
+                bool taken = Services.Adopt(fresh, old), again = Services.Adopt(fresh, old);
+                var c = Config.Load(Path.Combine(fresh, "config.json"));
+                Check(taken && !again && c.Profile.Rules.Count == 2 && c.Profile.Rules[1].Target == "R3" && File.ReadAllText(Path.Combine(old, "config.json")) == v2, "version 2 settings taken over once, the old file is untouched");
+                Check(File.Exists(Path.Combine(fresh, "hidhide-undo.txt")) && !File.Exists(Path.Combine(old, "hidhide-undo.txt")), "a controller left hidden by the old version will be shown again");
+                c.Profile.LeftStick.DeadZone = 7;
+                c.Profiles.Add(new Profile { Name = "Racing", Vibration = 40 });
+                c.Current = 1;
+                c.Save(Path.Combine(fresh, "config.json"));
+                c = Config.Load(Path.Combine(fresh, "config.json"));
+                Check(c.Profiles.Count == 2 && c.Profile.Name == "Racing" && c.Profile.Vibration == 40 && c.Profiles[0].LeftStick.DeadZone == 7 && c.Profiles[0].Rules.Count == 2, "profiles saved then read back");
+                Directory.CreateDirectory(Path.Combine(dir, "other"));
+                File.WriteAllText(Path.Combine(dir, "other", "config.json"), "{\"theme\":\"dark\"}");
+                Check(!Services.Adopt(Path.Combine(dir, "third"), Path.Combine(dir, "other")), "the config.json of another program is left alone");
+                Check(Config.Import(v2).Single().Rules.Count == 2 && Config.Import("{\"Name\":\"X\",\"Rules\":[]}").Single().Name == "X", "import of a profile or of old settings");
+                foreach (var text in new[] { "", "[1]", "{\"theme\":1}", "not json" })
+                {
+                    bool refused = false;
+                    try { Config.Import(text); } catch (Exception) { refused = true; }
+                    Check(refused, "import refused: \"" + text + "\"");
+                }
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        class FakePads : Pads
+        {
+            public Pad Now;
+            public volatile bool Present = true;
+            public int Product = 0x6700;
+            public override int Find() { return Present ? 0 : -1; }
+            public override bool TryRead(int slot, out Pad pad) { pad = Present ? Now : new Pad(); return Present; }
+            public int Shake;
+            public override void Rumble(int slot, byte large, byte small) { Shake = Math.Max(Shake, large); }
+            public override int ProductId(int slot) { return Product; }
+        }
+
+        class FakeOut : IVirtualPad
+        {
+            readonly object gate = new object();
+            readonly List<Pad> sent = new List<Pad>();
+            public volatile bool Broken;
+            public bool Disposed;
+            public event Action<byte, byte> Rumble;
+            public void Shake(byte power) { Rumble(power, power); }
+            public Pad Last { get { lock (gate) return sent.Count > 0 ? sent[sent.Count - 1] : new Pad(); } }
+            public void Submit(Pad pad) { if (Broken) throw new IOException("driver stopped (simulated)"); lock (gate) sent.Add(pad); }
+            public void Dispose() { Disposed = true; }
+            public void Clear() { lock (gate) sent.Clear(); }
+            public int Presses(Btn b)
+            {
+                lock (gate) { int n = 0; bool was = false; foreach (var p in sent) { bool d = p.IsDown(b); if (d && !was) n++; was = d; } return n; }
+            }
+        }
+
+        class FakeHidHide : HidHide
+        {
+            public int Hides, Restores;
+            public volatile bool Covered = true, Hidden;
+            public FakeHidHide() : base("unused") { }
+            public override bool HasPendingUndo { get { return Hidden; } }
+            public override void Hide(string exePath, string vid = "VID_3537") { Thread.Sleep(50); Hides++; Hidden = true; }
+            public override bool CoversConnected(string vid = "VID_3537") { return Covered; }
+            public override void Restore() { Restores++; Hidden = false; }
+        }
+
+        static void Pump(int ms)
+        {
+            var frame = new DispatcherFrame();
+            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+            t.Tick += (s, e) => { t.Stop(); frame.Continue = false; };
+            t.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
+        static bool WaitFor(Func<bool> done, int ms = 3000)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!done()) { if (clock.ElapsedMilliseconds > ms) return false; Pump(20); }
+            return true;
+        }
+
+        static T Find<T>(FrameworkElement root, string name) where T : class { return (T)root.FindName(name); }
+
+        static void Click(ButtonBase b)
+        {
+            if (!b.IsEnabled) throw new InvalidOperationException("Disabled button: " + (b.Name ?? "") + " " + b.Content + b.ToolTip);
+            if (b is ToggleButton) ((ToggleButton)b).IsChecked = !(((ToggleButton)b).IsChecked == true) || b is RadioButton;
+            b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        }
+
+        static IEnumerable<T> All<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var c = VisualTreeHelper.GetChild(root, i);
+                if (c is T) yield return (T)c;
+                foreach (var x in All<T>(c)) yield return x;
+            }
+        }
+
+        static void Shoot(Window w, string file)
+        {
+            Pump(350);
+            var root = (FrameworkElement)w.Content;
+            var image = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            image.Render(root);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(image));
+            using (var s = File.Create(file)) png.Save(s);
+        }
+
+        static MainWindow OpenWindow(Services services)
+        {
+            var w = new MainWindow(services) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
+            w.Show();
+            Pump(500);
+            return w;
+        }
+
+        static void Interface(string folder)
+        {
+            IntPtr keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true);
+            if (keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
+            var work = Path.Combine(folder, "app");
+            Directory.CreateDirectory(work);
+            var path = Path.Combine(work, "config.json");
+            if (File.Exists(path)) File.Delete(path);
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Drawing();
+            var pads = new FakePads();
+            var outs = new List<FakeOut>();
+            var hid = new FakeHidHide();
+            int front = 1;
+            Func<Services> services = () => new Services(work) { Pads = pads, HidHide = hid, CanHide = true, HasBus = () => true, FrontProcess = () => front, ProcessName = id => id == 7 ? "MyGame" : "other", NewPad = () => { var o = new FakeOut(); outs.Add(o); return o; } };
+
+            var w = OpenWindow(services());
+            var root = (FrameworkElement)w.Content;
+            var ed = w.Editor.Root;
+            Action<ushort, bool> rear = (vk, down) => w.Raw.Process(Message(1, keys, Key(vk, !down)));
+            var start = Find<Button>(root, "StartButton");
+            Func<List<Step>> steps = () => MacroText.Parse(w.Rules.Last().Macro);
+
+            Check((string)start.Content == "Start" && (string)Find<RadioButton>(root, "TabRules").Content == "Buttons" && w.StatusSummary.StartsWith("Stopped"), "opens in English");
+            Check(!File.Exists(path) && start.IsEnabled && Find<Border>(root, "EmptyState").IsVisible, "first opening: invites to create a rule, nothing saved");
+            Shoot(w, Path.Combine(folder, "1-empty.png"));
+
+            Click(Find<Button>(root, "AddButton"));
+            Pump(100);
+            Check(w.Editor.Capturing, "new rule: listens for the trigger button right away");
+            Shoot(w, Path.Combine(folder, "2-detection.png"));
+            rear(97, true); rear(97, false);
+            Pump(50);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "Numpad 1", "rear button detected even with a very short tap");
+            Find<TextBox>(ed, "NameBox").Text = "Left paddle";
+            Check(!Find<Button>(ed, "Save").IsEnabled, "can't save without a button to send");
+
+            Click(Find<Button>(ed, "DetectButtons"));
+            Pump(60);
+            rear(98, true); rear(98, false);
+            Check(w.Editor.HelpText.Contains("can only trigger"), "rear button refused as a button to send, with an explanation");
+            pads.Now = With(Btn.LB); Pump(60);
+            pads.Now = With(Btn.LB, Btn.RT); Pump(60);
+            pads.Now = With(Btn.RT); Pump(60);
+            pads.Now = new Pad(); Pump(60);
+            Check(Find<ButtonGrid>(ed, "TargetGrid").Selected.SequenceEqual(new[] { Btn.LB, Btn.RT }), "buttons to send detected by pressing them: LB + RT");
+            Find<Slider>(ed, "Rate").Value = 15;
+            Pump(450);
+            Check(w.Editor.SummaryText == "While you hold Left paddle, LB + RT is pressed 15 times per second.", "summary: " + w.Editor.SummaryText);
+            Shoot(w, Path.Combine(folder, "3-turbo.png"));
+            Click(Find<Button>(ed, "Save"));
+            Pump(50);
+            var saved = Config.Load(path);
+            Check(saved.Profile.Rules.Count == 1 && saved.Profile.Rules[0].Source == "KEY:97" && saved.Profile.Rules[0].Target == "LB+RT" && saved.Profile.Rules[0].RateHz == 15 && saved.Names["KEY:97"] == "Left paddle", "rule and button name saved");
+
+            Click(start);
+            Check(WaitFor(() => !w.Busy) && hid.Hides == 1 && w.StatusSummary.Contains("Unplug the controller, then plug"), "start: real controller hidden, then asks to replug it");
+            Shoot(w, Path.Combine(folder, "4-replug.png"));
+            pads.Present = false;
+            Check(WaitFor(() => w.StatusSummary.Contains("not found")), "unplugging is shown");
+            pads.Present = true;
+            Check(WaitFor(() => w.StatusSummary.StartsWith("Active")), "replugged: becomes active");
+            outs[0].Clear();
+            rear(97, true); Pump(1000);
+            Check(All<Ellipse>(Find<StackPanel>(root, "RuleList")).Any(x => x.Fill == Ui.Brush("Green")), "the light of the rule turns on");
+            pads.Now = new Pad { LX = 20000, LY = 12000, LT = 120 }; pads.Now.Set(Btn.B, true);
+            Shoot(w, Path.Combine(folder, "5-active.png"));
+            pads.Now = new Pad();
+            rear(97, false); Pump(80);
+            int n = outs[0].Presses(Btn.RT);
+            Check(n >= 19 && n <= 23, "turbo 15/s for 1.4 s: " + n + " presses sent");
+
+            Click(Find<Button>(root, "AddButton"));
+            Pump(60);
+            outs[0].Clear();
+            pads.Now = With(Btn.R3); Pump(80); pads.Now = new Pad(); Pump(60);
+            Check(Find<TextBlock>(ed, "SourceName").Text.StartsWith("R3"), "front button detected as a trigger");
+            Click(Find<RadioButton>(ed, "ModeMacro"));
+            Click(Find<RadioButton>(ed, "TriggerOnce"));
+            Click(Find<Button>(ed, "Record"));
+            Pump(150);
+            pads.Now = With(Btn.A); Pump(120);
+            pads.Now = new Pad(); Pump(90);
+            pads.Now = With(Btn.B); Thread.Sleep(5); pads.Now = With(Btn.B, Btn.X); Pump(150);
+            Shoot(w, Path.Combine(folder, "6-recording.png"));
+            pads.Now = new Pad(); Pump(60);
+            rear(98, true); rear(98, false); Pump(80);
+            Check(!Find<TextBlock>(ed, "MacroHelp").Text.StartsWith("Recording") && outs[0].Presses(Btn.A) + outs[0].Presses(Btn.B) + outs[0].Presses(Btn.R3) == 0, "a rear button ends the recording, and the game received nothing");
+            Shoot(w, Path.Combine(folder, "7-macro.png"));
+
+            Find<ScrollViewer>(ed, "Scroll").ScrollToEnd();
+            Shoot(w, Path.Combine(folder, "7b-steps.png"));
+            Click(Find<Button>(ed, "PickSource"));
+            Find<ScrollViewer>(ed, "Scroll").ScrollToTop();
+            Shoot(w, Path.Combine(folder, "7c-list.png"));
+            Click(Find<Button>(ed, "PickSource"));
+
+            var stepList = Find<StackPanel>(ed, "StepList");
+            Check(stepList.Children.Count == 3, "macro recorded: " + stepList.Children.Count + " steps (expected 3)");
+            Click(Find<Button>(ed, "AddPause"));
+            Pump(30);
+            Click(Find<Button>(ed, "AddPress"));
+            Pump(60);
+            pads.Now = With(Btn.Y); Pump(60); pads.Now = new Pad(); Pump(60);
+            Check(stepList.Children.Count == 5 && Find<TextBlock>(ed, "ButtonsTitle").Text == "Step 3: Y", "step added then set by pressing Y");
+            var row = stepList.Children[2];
+            Click(All<Button>(row).First(b => (string)b.ToolTip == "Move down"));
+            Pump(30);
+            Check(Find<TextBlock>(ed, "ButtonsTitle").Text == "Step 4: Y", "step moved down");
+            Click(All<Button>(stepList.Children[1]).First(b => (string)b.ToolTip == "Delete"));
+            Pump(30);
+            Check(stepList.Children.Count == 4 && Find<TextBlock>(ed, "ButtonsTitle").Text == "Step 3: Y", "step deleted, selection kept");
+            Click(Find<Button>(ed, "ClearMacro"));
+            Pump(30);
+            Check(stepList.Children.Count == 0 && w.ToastMessage == "Macro cleared", "macro cleared");
+            Click(Find<Button>(root, "ToastAction"));
+            Pump(30);
+            Check(stepList.Children.Count == 4, "clearing undone");
+            Click(Find<Button>(ed, "Preview"));
+            Pump(80);
+            Check((string)Find<Button>(ed, "Preview").Content == "Stop", "preview running");
+            Check(WaitFor(() => (string)Find<Button>(ed, "Preview").Content == "Preview"), "preview ends by itself");
+            Pump(450);
+            Check(outs[0].Presses(Btn.A) == 0, "the preview sends nothing to the game");
+            Click(Find<Button>(ed, "Save"));
+            Pump(60);
+            var rec = steps();
+            Check(w.Rules.Count == 2 && rec[0].Buttons.SequenceEqual(new[] { Btn.A }) && Math.Abs(rec[0].Ms - 120) < 40 && rec[3].Buttons.SequenceEqual(new[] { Btn.B, Btn.X }), "macro recorded: " + MacroText.Format(rec));
+            pads.Now = With(Btn.R3); Pump(900); pads.Now = new Pad(); Pump(60);
+            Check(outs[0].Presses(Btn.A) == 1 && outs[0].Presses(Btn.X) == 1 && outs[0].Presses(Btn.R3) == 0, "the macro plays once in the game");
+            Shoot(w, Path.Combine(folder, "8-rules.png"));
+
+            w.Edit(w.Rules[1]);
+            w.Editor.PasteText("A:10, nonsense");
+            Check(stepList.Children.Count == 4 && w.ToastMessage.Contains("doesn't contain"), "invalid paste refused, nothing lost");
+            w.Editor.PasteText("Y:70, -:20, Y:70");
+            w.Editor.Escape();
+            Pump(50);
+            Check(steps().Count == 4 && w.ToastMessage.StartsWith("Unsaved"), "Esc: the rule is not changed");
+            Click(Find<Button>(root, "ToastAction"));
+            Pump(50);
+            Check(stepList.Children.Count == 3, "Resume brings the changes back");
+            Click(Find<Button>(ed, "Save"));
+            Pump(50);
+            Check(w.Rules.Count == 2 && steps().Count == 3, "changes resumed then saved");
+            var first = w.Rules[0];
+            w.Delete(first);
+            Check(Config.Load(path).Profile.Rules.Count == 1, "rule deleted");
+            Click(Find<Button>(root, "ToastAction"));
+            Check(w.Rules[0] == first && Config.Load(path).Profile.Rules.Count == 2, "deletion undone, rule back in its place");
+            var toggle = All<CheckBox>(Find<StackPanel>(root, "RuleList")).First();
+            Click(toggle);
+            Check(!Config.Load(path).Profile.Rules[0].Enabled, "switch: rule turned off");
+            Click(toggle);
+
+            hid.Covered = false;
+            pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found"));
+            pads.Present = true;
+            Check(WaitFor(() => hid.Hides == 2 && w.StatusSummary.Contains("Unplug the controller, then plug")), "other USB port: controller hidden there too, asks to replug again");
+            hid.Covered = true;
+            outs[0].Broken = true;
+            pads.Now = With(Btn.A);
+            Check(WaitFor(() => w.StatusSummary.StartsWith("Stopped")) && !hid.Hidden && outs[0].Disposed && w.ToastMessage.Contains("driver stopped"), "driver failure: clean stop, real controller shown again, clear message");
+            pads.Now = new Pad();
+            Shoot(w, Path.Combine(folder, "9-stopped.png"));
+            pads.Product = 0x100A;
+            Check(WaitFor(() => Find<TextBlock>(root, "RearHelp").Text.Contains("View + X")), "standard mode: explains how to get the rear buttons back");
+            pads.Product = 0x6700;
+
+            Extras(w, root, folder, path, pads, hid, outs, rear, id => front = id);
+
+            w.Width = 1020; w.Height = 600;
+            foreach (var tab in new[] { "Sticks", "Triggers", "Options", "Rules" })
+            {
+                Click(Find<RadioButton>(root, "Tab" + tab));
+                Shoot(w, Path.Combine(folder, "24-small-" + tab + ".png"));
+            }
+            Click(Find<RadioButton>(root, "LanguageFr"));
+            Click(Find<CheckBox>(root, "AutoStart"));
+            w.Close();
+            Pump(100);
+            Check(Config.Load(path).StartOnOpen && Config.Load(path).Window.Length == 4, "settings and window position kept");
+            w = OpenWindow(services());
+            Check(WaitFor(() => w.StatusSummary.Contains("Débranche puis")), "starts by itself when opened, in the chosen language");
+            w.Width = 1020; w.Height = 600;
+            w.Edit(w.Rules[1]);
+            Shoot(w, Path.Combine(folder, "10-small.png"));
+            w.Editor.Escape();
+            Pump(50);
+            var small = (FrameworkElement)w.Content;
+            foreach (var tab in new[] { "Rules", "Sticks", "Triggers", "Options" })
+            {
+                Click(Find<RadioButton>(small, "Tab" + tab));
+                Shoot(w, Path.Combine(folder, "17-small-" + tab + ".png"));
+            }
+            w.Close();
+            Pump(100);
+            Check(!hid.Hidden && outs.All(o => o.Disposed), "closed while in use: everything is put back");
+        }
+
+        static void Extras(MainWindow w, FrameworkElement root, string folder, string path, FakePads pads, FakeHidHide hid, List<FakeOut> outs, Action<ushort, bool> rear, Action<int> bringToFront)
+        {
+            var ed = w.Editor.Root;
+            var start = Find<Button>(root, "StartButton");
+
+            w.NewRule();
+            Pump(60);
+            rear(98, true); Pump(40);
+            pads.Now = With(Btn.LB); Pump(60);
+            Shoot(w, Path.Combine(folder, "11-combination.png"));
+            rear(98, false); Pump(40);
+            Check(w.Editor.Capturing && w.Editor.HelpText.Contains("Release"), "combination: waits until everything is released");
+            pads.Now = new Pad(); Pump(60);
+            Check(Find<TextBlock>(ed, "SourceName").Text == "Numpad 2 + LB", "combination detected: " + Find<TextBlock>(ed, "SourceName").Text);
+            w.Editor.Pick(Btn.Y); w.Editor.Pick(Btn.X); w.Editor.Pick(Btn.X);
+            Check(Find<ButtonGrid>(ed, "TargetGrid").Selected.SequenceEqual(new[] { Btn.Y }), "buttons to send chosen by clicking the drawing");
+            Click(Find<RadioButton>(ed, "GestureLong"));
+            Click(Find<RadioButton>(ed, "ModeRemap"));
+            Check(w.Editor.SummaryText == "When you keep Numpad 2 + LB held for a moment, Y stays pressed.", "summary: " + w.Editor.SummaryText);
+            Click(Find<Button>(ed, "Save"));
+            Pump(50);
+            Check(w.Rules.Last().Gesture == Gesture.Long && w.Rules.Last().Source == "KEY:98+PAD:LB", "combination saved");
+            Check(All<TextBlock>(root).Any(x => x.Text == "Long press, other button, while held"), "rule clearly described in the list");
+
+            Pump(450);
+            w.OpenFor("PAD:Guide");
+            Pump(30);
+            Check(!w.Editor.Capturing && Find<TextBlock>(ed, "SourceName").Text.StartsWith("Guide"), "click on the drawing: new rule for that button");
+            Click(Find<RadioButton>(ed, "ModeBlock"));
+            Pump(30);
+            Check(Find<Button>(ed, "Save").IsEnabled && w.Editor.SummaryText.EndsWith("is no longer sent to the game."), "disabled button: nothing else to choose");
+            Shoot(w, Path.Combine(folder, "12-disabled.png"));
+            Click(Find<Button>(ed, "Save"));
+            Pump(30);
+
+            w.NewRule();
+            Pump(30);
+            w.Editor.Unfocused();
+            Pump(500);
+            Check(!w.Editor.Capturing, "switching windows stops the detection: the game gets its controller back");
+            w.Editor.Escape();
+
+            var typed = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(root), 0, System.Windows.Input.Key.F5) { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+            rear(116, true);
+            root.RaiseEvent(typed);
+            rear(116, false);
+            Pump(50);
+            Check(typed.Handled && w.StatusSummary.StartsWith("Stopped"), "the key typed by a rear button does nothing in the window");
+            Pump(150);
+
+            Click(start);
+            WaitFor(() => !w.Busy);
+            pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found")); pads.Present = true;
+            WaitFor(() => w.StatusSummary.StartsWith("Active"));
+            var game = outs.Last();
+            Click(Find<RadioButton>(root, "TabSticks"));
+            Pump(100);
+            var left = (FrameworkElement)Find<ContentControl>(root, "LeftStick").Content;
+            var right = (FrameworkElement)Find<ContentControl>(root, "RightStick").Content;
+            pads.Now = new Pad { LX = 1500, LY = -900 };
+            Click(Find<Button>(left, "Measure"));
+            Check(WaitFor(() => w.ToastMessage.StartsWith("Dead zone set"), 4000) && Find<Slider>(left, "DeadZone").Value == 8, "dead zone measured automatically: " + w.ToastMessage);
+            Pump(60);
+            Check(game.Last.LX == 0 && game.Last.LY == 0, "trembling no longer reaches the game, without a restart");
+            Click(Find<Button>(right, "Measure"));
+            pads.Now = new Pad { RX = 30000 };
+            Check(WaitFor(() => w.ToastMessage.StartsWith("Measurement failed"), 4000) && w.Config.Profile.RightStick.IsDefault(), "measurement refused when the stick moves");
+            Find<Slider>(right, "Response").Value = 60;
+            Find<Slider>(right, "Outer").Value = 90;
+            pads.Now = new Pad { LX = 24000, LY = 14000, RX = 13000, RY = -12000 };
+            Pump(60);
+            Check(game.Last.RX > 8800 && game.Last.RX < 9800 && game.Last.LX > 20000, "more precise response: the game gets " + game.Last.RX + " instead of 13000");
+            Shoot(w, Path.Combine(folder, "13-sticks.png"));
+            Click(Find<Button>(left, "Copy"));
+            Check(w.Config.Profile.RightStick.DeadZone == 8 && w.Config.Profile.RightStick.Curve == 0, "settings copied from one stick to the other");
+            Click(Find<Button>(root, "ToastAction"));
+            Check(w.Config.Profile.RightStick.DeadZone == 0 && w.Config.Profile.RightStick.Curve == 60 && Find<Slider>(right, "Response").Value == 60, "copy undone");
+
+            Click(Find<RadioButton>(root, "TabTriggers"));
+            var rt = (FrameworkElement)Find<ContentControl>(root, "RightTrigger").Content;
+            Click(Find<CheckBox>(rt, "Instant"));
+            pads.Now = new Pad { RT = 60, LT = 90 };
+            Pump(60);
+            Check(game.Last.RT == 255 && game.Last.LT == 90, "instant trigger: a light press is enough");
+            Find<Slider>(root, "Vibration").Value = 40;
+            pads.Shake = 0;
+            game.Shake(200);
+            Check(pads.Shake == 80, "game vibration lowered to 40 %: " + pads.Shake + " instead of 200");
+            Shoot(w, Path.Combine(folder, "14-triggers.png"));
+            pads.Now = new Pad();
+            Pump(500);
+            var kept = Config.Load(path).Profile;
+            Check(kept.LeftStick.DeadZone == 8 && kept.RightStick.Curve == 60 && kept.RightTrigger.Instant && kept.Vibration == 40, "settings saved automatically");
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Shoot(w, Path.Combine(folder, "15-options.png"));
+            Click(Find<RadioButton>(root, "TabRules"));
+
+            var home = w.Config.Profile;
+            w.NewProfile();
+            Pump(80);
+            Check(w.Config.Profiles.Count == 2 && w.Rules.Count == 0 && w.Config.Profile.IsPlain(), "new, empty profile");
+            pads.Now = new Pad { RT = 60 }; Pump(60);
+            Check(game.Last.RT == 60, "the game follows the chosen profile, without a restart");
+            pads.Now = new Pad();
+            Shoot(w, Path.Combine(folder, "16-profiles.png"));
+            home.Game = "mygame"; home.GameTitle = "My Game";
+            bringToFront(7);
+            Check(WaitFor(() => w.Config.Profile == home) && w.ToastMessage.Contains("My Game"), "the game comes to the front: its profile switches on");
+            w.SwitchProfile(w.Config.Profiles[1], null);
+            Pump(900);
+            Check(w.Config.Profile != home, "a manual choice made after that is respected");
+            w.SwitchProfile(home, null);
+            w.Edit(home.Rules[0]);
+            Find<Slider>(ed, "Rate").Value = 22;
+            w.SwitchProfile(w.Config.Profiles[1], null);
+            Check(w.ToastMessage.StartsWith("Unsaved"), "switching profile while editing: nothing is lost");
+            Click(Find<Button>(root, "ToastAction"));
+            Pump(30);
+            Click(Find<Button>(ed, "Save"));
+            Check(w.Config.Profile == home && home.Rules[0].RateHz == 22 && w.Config.Profiles[1].Rules.Count == 0, "Resume goes back to the right profile");
+            var file = Path.Combine(folder, "profile.json");
+            File.WriteAllText(file, new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(home));
+            w.ImportFile(file);
+            Check(w.Config.Profiles.Count == 3 && w.Config.Profile != home && w.Rules.Count == home.Rules.Count && w.Config.Profile.LeftStick.DeadZone == 8, "profile imported: " + w.Config.Profile.Name);
+            File.WriteAllText(file, "nonsense");
+            w.ImportFile(file);
+            Check(w.Config.Profiles.Count == 3 && w.ToastMessage.StartsWith("Import failed"), "wrong file refused");
+            w.SwitchProfile(home, null);
+            home.Game = "";
+
+            SimpleMode(w, root, folder, path, pads, hid, outs, rear);
+            French(w, root, folder, path, outs);
+
+            var noise = new Random(1);
+            var clock = Stopwatch.StartNew();
+            var me = Process.GetCurrentProcess();
+            var before = me.TotalProcessorTime;
+            while (clock.ElapsedMilliseconds < 3000) { pads.Now = new Pad { LX = (short)noise.Next(-500, 500), LY = (short)noise.Next(-500, 500), RX = (short)noise.Next(-500, 500) }; Pump(8); }
+            me.Refresh();
+            report.Add("processor, visible window and trembling stick: " + ((me.TotalProcessorTime - before).TotalMilliseconds / clock.ElapsedMilliseconds * 100).ToString("0.0") + " % of one core");
+            pads.Now = new Pad();
+            Click(start);
+            WaitFor(() => w.StatusSummary.StartsWith("Stopped"));
+        }
+
+        static void SimpleMode(MainWindow w, FrameworkElement root, string folder, string path, FakePads pads, FakeHidHide hid, List<FakeOut> outs, Action<ushort, bool> rear)
+        {
+            int count = outs.Count, hides = hid.Hides;
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "ModeSimple"));
+            Check(WaitFor(() => outs.Count == count + 1 && w.StatusSummary.StartsWith("Active, simple mode")), "simple mode chosen while running: active again without replugging");
+            Check(!hid.Hidden && hid.Hides == hides && outs[count - 1].Disposed && !Config.Load(path).HideRealController, "simple mode: the real controller is visible, and the choice is saved");
+            Shoot(w, Path.Combine(folder, "18-simple-options.png"));
+            var game = outs.Last();
+            pads.Now = new Pad { LX = 20000, RT = 90 }; pads.Now.Set(Btn.A, true); pads.Shake = 0;
+            Pump(100);
+            game.Shake(200);
+            Check(game.Last.SameAs(new Pad()) && pads.Shake == 0, "simple mode: the game gets nothing twice");
+            rear(97, true); Pump(500); rear(97, false); Pump(60);
+            Check(game.Presses(Btn.RT) >= 10 && game.Presses(Btn.A) == 0 && game.Last.SameAs(new Pad()), "simple mode: a rear button still does its turbo");
+            pads.Now = new Pad();
+            Check(!Find<Border>(root, "SimpleNote").IsVisible, "no warning on pages where simple mode changes nothing");
+            Click(Find<RadioButton>(root, "TabRules"));
+            Pump(50);
+            var texts = All<TextBlock>(Find<StackPanel>(root, "RuleList")).Select(x => x.Text).ToList();
+            Check(texts.Count(x => x.StartsWith("Simple mode")) == 2 && texts.Count(x => x.StartsWith("No effect")) == 1, "simple mode: rules on front buttons say what changes");
+            Shoot(w, Path.Combine(folder, "19-simple-rules.png"));
+            w.OpenFor("PAD:B");
+            Pump(50);
+            Check(w.Editor.HelpText.StartsWith("Simple mode"), "simple mode: also said while editing");
+            w.Editor.Escape();
+            Click(Find<RadioButton>(root, "TabSticks"));
+            Pump(50);
+            Check(Find<Border>(root, "SimpleNote").IsVisible, "simple mode: the sticks page says its settings do nothing");
+            Shoot(w, Path.Combine(folder, "20-simple-sticks.png"));
+
+            Click(Find<Button>(root, "LeaveSimple"));
+            Check(WaitFor(() => hid.Hidden && w.StatusSummary.StartsWith("Unplug the controller, then plug")) && !Find<Border>(root, "SimpleNote").IsVisible, "back to completely hidden: asks to replug");
+            pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found")); pads.Present = true;
+            Check(WaitFor(() => w.StatusSummary.StartsWith("Active") && !w.StatusSummary.Contains("simple")), "completely hidden again");
+            Click(Find<RadioButton>(root, "TabRules"));
+        }
+
+        static void French(MainWindow w, FrameworkElement root, string folder, string path, List<FakeOut> outs)
+        {
+            var ed = w.Editor.Root;
+            Shoot(w, Path.Combine(folder, "21-english.png"));
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "LanguageFr"));
+            Pump(50);
+            Check(!outs.Last().Disposed && w.StatusSummary.StartsWith("Actif"), "language changed while running, nothing is interrupted");
+            Check(Config.Load(path).Language == "fr" && (string)Find<RadioButton>(root, "TabRules").Content == "Boutons" && (string)Find<Button>(root, "StartButton").Content == "Arrêter", "the window is in French, and the choice is saved");
+            foreach (var tab in new[] { "Rules", "Sticks", "Triggers", "Options" })
+            {
+                Click(Find<RadioButton>(root, "Tab" + tab));
+                Shoot(w, Path.Combine(folder, "22-fr-" + tab + ".png"));
+            }
+            Click(Find<RadioButton>(root, "TabRules"));
+            w.Edit(w.Rules[1]);
+            Shoot(w, Path.Combine(folder, "23-fr-macro.png"));
+            w.Editor.Escape();
+            w.Edit(w.Rules[0]);
+            Click(Find<Button>(ed, "PickSource"));
+            Pump(50);
+            Check(w.Editor.SummaryText.StartsWith("Tant que tu maintiens") && Find<ButtonGrid>(ed, "TargetGrid").ToolTips.Contains("Croix haut"), "the rule page is in French too: " + w.Editor.SummaryText);
+            Click(Find<Button>(ed, "PickSource"));
+            w.Editor.Escape();
+            Check(L.Missing.Count == 0, "no missing translation " + string.Join(" / ", L.Missing));
+            w.SetLanguage(L.English);
+            Pump(30);
+            Check((string)Find<RadioButton>(root, "TabRules").Content == "Buttons" && w.StatusSummary.StartsWith("Active") && Find<ButtonGrid>(ed, "TargetGrid").ToolTips.Contains("D-pad up"), "and back to English");
+        }
+
+        static void Menus(string folder)
+        {
+            var work = Path.Combine(folder, "app");
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var w = OpenWindow(new Services(work) { Pads = new FakePads(), HidHide = new FakeHidHide(), CanHide = false, HasBus = () => false, Programs = () => new Dictionary<string, string> { { "Racer", "Racer 2" }, { "Rocket", "Rocket League" } } });
+            var root = (FrameworkElement)w.Content;
+            var list = Find<StackPanel>(root, "ProfileList");
+            Func<int, ContextMenu> open = i =>
+            {
+                Click(All<Button>(list.Children[i]).First());
+                Pump(300);
+                return Shown();
+            };
+            Action<string, FrameworkElement> shoot = (name, menu) =>
+            {
+                var image = new RenderTargetBitmap((int)menu.ActualWidth + 1, (int)menu.ActualHeight + 1, 96, 96, PixelFormats.Pbgra32);
+                image.Render(menu);
+                var png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(image));
+                using (var s = File.Create(Path.Combine(folder, name))) png.Save(s);
+            };
+            Action<ContextMenu, string> choose = (menu, text) =>
+            {
+                var item = menu.Items.Cast<MenuItem>().First(m => ((TextBlock)m.Header).Text.StartsWith(text));
+                if (!item.IsEnabled) throw new InvalidOperationException("Disabled: " + text);
+                menu.IsOpen = false;
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Pump(200);
+            };
+            Check(Find<TextBlock>(root, "ModeHelp").Text.StartsWith("HidHide must be installed") && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled && Find<RadioButton>(root, "ModeSimple").IsChecked == true, "without HidHide: only simple mode, with the reason");
+            var one = open(0);
+            Check(one != null && one.Items.Count == 5 && !((MenuItem)one.Items[4]).IsEnabled, "profile menu: the last profile can't be deleted");
+            shoot("menu.png", one);
+            choose(one, "Duplicate");
+            Check(w.Config.Profiles.Count == 2 && w.Config.Profile.Name == "Main (2)", "profile duplicated: " + w.Config.Profile.Name);
+            choose(open(1), "Switch on");
+            var games = Shown();
+            shoot("games.png", games);
+            choose(games, "Racer 2");
+            Check(w.Config.Profile.Game == "Racer" && w.Config.Profile.GameTitle == "Racer 2", "profile linked to a running game");
+            choose(open(1), "Unlink");
+            Check(w.Config.Profile.Game == "", "link removed");
+            choose(open(1), "Rename");
+            var box = All<TextBox>(list).Single();
+            box.Text = "Racing";
+            box.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(root), 0, System.Windows.Input.Key.Enter) { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
+            Pump(50);
+            Check(w.Config.Profile.Name == "Racing" && !All<TextBox>(list).Any(), "profile renamed");
+            choose(open(1), "Delete");
+            Check(w.Config.Profiles.Count == 1, "profile deleted");
+            Click(Find<Button>(root, "ToastAction"));
+            Check(w.Config.Profiles.Count == 2 && w.Config.Profile.Name == "Racing", "deletion undone");
+            Click(Find<Button>(root, "StartButton"));
+            Pump(50);
+            Check(w.ToastMessage.Contains("ViGEmBus"), "missing driver: clear message");
+            Click(Find<Button>(root, "ToastAction"));
+            Shoot(w, Path.Combine(folder, "drivers.png"));
+            Check(Find<FrameworkElement>(root, "OptionsPage").IsVisible && All<Button>(Find<StackPanel>(root, "DriverList")).Count() == 2, "the official pages of both drivers are offered");
+            w.Close();
+        }
+
+        static ContextMenu Shown()
+        {
+            return PresentationSource.CurrentSources.Cast<PresentationSource>().Select(x => x.RootVisual).Where(x => x != null).SelectMany(x => All<ContextMenu>(x)).LastOrDefault(m => m.IsOpen);
+        }
+
+        static void StartUp()
+        {
+            var clock = Stopwatch.StartNew();
+            MainWindow w = null;
+            string status = null;
+            double cpu = -1, shownAfter = 0;
+            int second = -1;
+            bool tucked = false, back = false;
+            Program.Run("G7ProTurbo-test", () =>
+            {
+                w = new MainWindow(new Services(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings"))) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
+                w.ContentRendered += (s, e) =>
+                {
+                    shownAfter = clock.Elapsed.TotalMilliseconds;
+                    w.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                    {
+                        Pump(1500);
+                        status = w.StatusSummary;
+                        var me = Process.GetCurrentProcess();
+                        var before = me.TotalProcessorTime;
+                        Pump(5000);
+                        me.Refresh();
+                        cpu = (me.TotalProcessorTime - before).TotalMilliseconds / 5000 * 100;
+                        w.Config.MinimizeToTray = true;
+                        w.WindowState = WindowState.Minimized;
+                        Pump(300);
+                        tucked = !w.IsVisible;
+                        var again = Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--start-again") { UseShellExecute = false });
+                        WaitFor(() => again.HasExited, 8000);
+                        second = again.HasExited ? again.ExitCode : -2;
+                        back = WaitFor(() => w.IsVisible && w.WindowState == WindowState.Normal, 2000);
+                        w.Close();
+                    }));
+                };
+                return w;
+            });
+            report.Add("status shown: " + status);
+            Check(status != null, "the tool opens, window ready in " + shownAfter.ToString("0") + " ms");
+            Check(cpu >= 0 && cpu < 10, "idle behind a game: " + cpu.ToString("0.0") + " % of one core");
+            Check(tucked, "minimized next to the clock");
+            Check(second == 0 && back, "starting the tool again brings the open window back");
+        }
+
+        static void Full(string folder)
+        {
+            IntPtr keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true);
+            if (keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
+            var services = new Services(AppDomain.CurrentDomain.BaseDirectory);
+            if (File.Exists(Path.Combine(services.Folder, "config.json"))) throw new InvalidOperationException("Run this from a copy: config.json already exists here.");
+            // Only LB and LT are pressed so nothing gets clicked on the desktop.
+            var c = new Config();
+            c.Profile.Rules.Add(new Rule { Source = "KEY:97", Target = "LB" });
+            c.Profile.Rules.Add(new Rule { Source = "KEY:98", Target = "LT" });
+            c.Save(Path.Combine(services.Folder, "config.json"));
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var w = OpenWindow(services);
+            var used = Used();
+            var starting = w.StartAsync();
+            try
+            {
+                Check(WaitFor(() => !w.Busy, 15000), "started");
+                int slot = WaitNew(used);
+                if (slot < 0) throw new InvalidOperationException("No virtual controller: " + w.StatusSummary + " " + w.ToastMessage);
+                foreach (var pair in new[] { Tuple.Create((ushort)97, Btn.LB), Tuple.Create((ushort)98, Btn.LT) })
+                {
+                    w.Raw.Process(Message(1, keys, Key(pair.Item1, false)));
+                    var presses = Watch(slot, pair.Item2, 1000);
+                    Check(presses.Count >= 11 && presses.Count <= 13, "key " + pair.Item1 + " held for 1 s: " + presses.Count + " presses of " + pair.Item2 + " read by a game (expected 12)");
+                    w.Raw.Process(Message(1, keys, Key(pair.Item1, true)));
+                    Pump(100);
+                    Pad p; XInput.TryRead(slot, out p);
+                    Check(!p.IsDown(pair.Item2), "stops when released");
+                }
+                Check(w.StatusSummary.Contains("Unplug the controller, then plug"), "the window asks to replug the controller");
+                w.Host.NoteReconnection();
+                Check(WaitFor(() => w.StatusSummary.StartsWith("Active"), 8000), "after replugging: the window becomes active");
+                var seen = SeenByGame();
+                Check(!seen.Contains("3537"), "a game only sees the virtual controller: " + seen);
+            }
+            finally { w.Close(); }
+            Check(!services.HidHide.HasPendingUndo, "clean stop");
+        }
+
+        static List<int> Used()
+        {
+            Pad ignored;
+            return Enumerable.Range(0, 4).Where(i => XInput.TryRead(i, out ignored)).ToList();
+        }
+
+        // ViGEm's own index is wrong next to the G7 Pro's driver.
+        static int WaitNew(List<int> before)
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                var now = Used().Except(before).ToList();
+                if (now.Count == 1) { Thread.Sleep(200); return now[0]; }
+                Thread.Sleep(50);
+            }
+            return -1;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetRawInputDeviceList(byte[] list, ref uint count, uint size);
+        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetRawInputDeviceInfoW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern uint GetDeviceName(IntPtr h, uint cmd, char[] data, ref uint size);
+
+        static IntPtr FindRaw(string text, uint type, bool wanted)
+        {
+            uint n = 0;
+            GetRawInputDeviceList(null, ref n, 16);
+            var list = new byte[16 * n];
+            GetRawInputDeviceList(list, ref n, 16);
+            for (int i = 0; i < n; i++)
+            {
+                if (BitConverter.ToUInt32(list, i * 16 + 8) != type) continue;
+                var h = (IntPtr)BitConverter.ToInt64(list, i * 16);
+                var name = new char[512];
+                uint len = 512;
+                GetDeviceName(h, 0x20000007, name, ref len);
+                if ((new string(name).ToUpperInvariant().Contains(text)) == wanted) return h;
+            }
+            return IntPtr.Zero;
+        }
+
+        static byte[] Message(uint type, IntPtr device, byte[] body)
+        {
+            var d = new byte[24 + body.Length];
+            BitConverter.GetBytes(type).CopyTo(d, 0);
+            BitConverter.GetBytes(d.Length).CopyTo(d, 4);
+            BitConverter.GetBytes(device.ToInt64()).CopyTo(d, 8);
+            body.CopyTo(d, 24);
+            return d;
+        }
+
+        static byte[] Hid(params byte[] report)
+        {
+            return BitConverter.GetBytes(report.Length).Concat(BitConverter.GetBytes(1)).Concat(report).ToArray();
+        }
+
+        static byte[] Key(ushort vk, bool up)
+        {
+            var b = new byte[16];
+            b[2] = (byte)(up ? 1 : 0);
+            BitConverter.GetBytes(vk).CopyTo(b, 6);
+            return b;
+        }
+
+        // Recorded from the G7 Pro's right rear button.
+        static readonly byte[] RearRightPress = { 0x02, 0xB7, 0x00, 0x00, 0x00 }, RearRightRelease = { 0x02, 0x00, 0x00, 0x00, 0x00 };
+
+        static void Signals()
+        {
+            IntPtr media = FindRaw("VID_3537&PID_6700&MI_01&COL02", 2, true), keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true), other = FindRaw("VID_3537", 1, false);
+            if (media == IntPtr.Zero || keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
+            var raw = new RawInput();
+            raw.Process(Message(2, media, Hid(RearRightPress)));
+            Check(raw.Down.SequenceEqual(new[] { "MEDIA:183" }), "real press of the right rear button recognised: " + string.Join(",", raw.Down.Select(Labels.Source)));
+            var p = new Engine(new[] { new Rule { Source = "MEDIA:183", Target = "RT" } }).Tick(0, new Pad(), raw.Down);
+            Check(p.IsDown(Btn.RT), "a rule on that button is triggered");
+            raw.Process(Message(2, media, Hid(RearRightRelease)));
+            Check(raw.Down.Count == 0, "release recognised");
+            raw.Process(Message(1, keys, Key(0x61, false)));
+            raw.Process(Message(1, keys, Key(0x62, false)));
+            Check(raw.Down.Contains("KEY:97") && raw.Down.Contains("KEY:98"), "two buttons assigned to the numpad, held together");
+            raw.Process(Message(1, keys, Key(0x61, true)));
+            raw.Process(Message(1, keys, Key(0x62, true)));
+            Check(raw.Down.Count == 0, "keys released");
+            raw.Process(Message(1, keys, Key(0x23, false)));
+            Check(raw.Down.SequenceEqual(new[] { "KEY:97" }), "Num Lock off: numpad 1 is still numpad 1");
+            raw.Process(Message(1, keys, Key(0x61, true)));
+            Check(raw.Down.Count == 0, "released after Num Lock is back on");
+            var end = Key(0x23, false); end[2] = 2;
+            raw.Process(Message(1, keys, end));
+            Check(raw.Down.SequenceEqual(new[] { "KEY:35" }), "the real End key is still the End key");
+            raw.Clear();
+            raw.Process(Message(2, media, Hid(RearRightPress)));
+            raw.Forget(media);
+            Check(raw.Down.Count == 0, "controller unplugged with a button down: nothing stays stuck");
+            if (other != IntPtr.Zero)
+            {
+                raw.Process(Message(1, other, Key(0x61, false)));
+                Check(raw.Down.Count == 0, "the same key on the real keyboard is ignored");
+            }
+        }
+
+        class OneSlot : Pads
+        {
+            readonly Func<int> slot;
+            public OneSlot(Func<int> slot) { this.slot = slot; }
+            public override int Find() { return slot(); }
+        }
+
+        static void Loopback()
+        {
+            report.Add("before: " + Slots());
+            var used = Used();
+            using (var fake = new VirtualPad())
+            {
+                int inSlot = WaitNew(used);
+                if (inSlot < 0) throw new InvalidOperationException("The simulated controller doesn't show up: " + Slots());
+                used = Used();
+                Check(inSlot >= 0, "simulated controller created (slot " + inSlot + ")");
+                var rules = new[] { new Rule { Source = "PAD:LB", Target = "LB", RateHz = 10 } };
+                using (var host = new Host(new Profile { Rules = rules.ToList() }, new OneSlot(() => inSlot), () => None, () => new VirtualPad()))
+                {
+                    int outSlot = WaitNew(used);
+                    if (outSlot < 0) throw new InvalidOperationException("The virtual controller doesn't show up: " + Slots());
+                    Check(outSlot >= 0 && outSlot != inSlot, "virtual controller created (slot " + outSlot + ")");
+
+                    var sticks = new Pad { LT = 7, LX = 900, LY = -900, RX = 500, RY = -500 };
+                    fake.Submit(sticks);
+                    Thread.Sleep(100);
+                    Pad got; XInput.TryRead(outSlot, out got);
+                    Check(got.SameAs(sticks), "sticks and triggers passed on unchanged");
+
+                    fake.Submit(With(Btn.LB));
+                    var presses = Watch(outSlot, Btn.LB, 2000);
+                    fake.Submit(new Pad());
+                    var gaps = presses.Zip(presses.Skip(1), (a, b) => b - a).ToList();
+                    Check(presses.Count >= 19 && presses.Count <= 21, "real turbo 10/s for 2 s: " + presses.Count + " presses");
+                    if (gaps.Count > 0) Check(gaps.All(g => Math.Abs(g - 100) < 20), string.Format("regularity: {0:0.0} to {1:0.0} ms between presses (expected 100)", gaps.Min(), gaps.Max()));
+                    Thread.Sleep(100);
+                    XInput.TryRead(outSlot, out got);
+                    Check(!got.IsDown(Btn.LB), "the turbo stops when released");
+
+                    host.SetProfile(new Profile { Rules = { new Rule { Source = "PAD:LB", Mode = RuleMode.Macro, Trigger = TriggerMode.Once, Macro = "LB:60, -:60, LB:60" } } });
+                    fake.Submit(With(Btn.LB));
+                    presses = Watch(outSlot, Btn.LB, 600);
+                    fake.Submit(new Pad());
+                    Check(presses.Count == 2 && Math.Abs(presses[1] - presses[0] - 120) < 20, "real macro: " + presses.Count + " presses");
+
+                    byte large = 0, small = 0;
+                    fake.Rumble += (l, s) => { large = Math.Max(large, l); small = Math.Max(small, s); };
+                    XInput.Rumble(outSlot, 100, 50);
+                    Thread.Sleep(200);
+                    XInput.Rumble(outSlot, 0, 0);
+                    Check(large == 100 && small == 50, "vibration sent back to the real controller (" + large + ", " + small + ")");
+
+                    fake.Dispose();
+                    Thread.Sleep(300);
+                    Check(host.Slot < 0, "unplugging noticed");
+                    used = Used();
+                    using (var again = new VirtualPad())
+                    {
+                        inSlot = WaitNew(used);
+                        Thread.Sleep(1200);
+                        Check(host.Reconnections == 1 && host.Slot == inSlot, "replugging noticed");
+                        host.SetProfile(new Profile { Rules = rules.ToList() });
+                        again.Submit(With(Btn.LB));
+                        presses = Watch(outSlot, Btn.LB, 1000);
+                        Check(presses.Count >= 9 && presses.Count <= 11, "the turbo works again after replugging: " + presses.Count + " presses");
+                    }
+                    Check(host.Failure == null, "no error in the loop");
+                }
+            }
+            Thread.Sleep(500);
+            report.Add("after: " + Slots());
+        }
+
+        static List<double> Watch(int slot, Btn b, int ms)
+        {
+            var times = new List<double>();
+            var clock = Stopwatch.StartNew();
+            bool was = false;
+            while (clock.ElapsedMilliseconds < ms)
+            {
+                Pad p; XInput.TryRead(slot, out p);
+                bool d = p.IsDown(b);
+                if (d && !was) times.Add(clock.Elapsed.TotalMilliseconds);
+                was = d;
+                Thread.Sleep(1);
+            }
+            return times;
+        }
+
+        static string Slots()
+        {
+            return string.Join(" | ", Enumerable.Range(0, 4).Select(i =>
+            {
+                int vid, pid;
+                return i + ":" + (XInput.TryGetId(i, out vid, out pid) ? vid.ToString("X4") + "/" + pid.ToString("X4") : "empty");
+            }));
+        }
+
+        // A copy of this exe acts as a game: a program HidHide does not know.
+        static string SeenByGame()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "g7proturbo-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var exe = Path.Combine(dir, "FakeGame.exe");
+                var log = Path.Combine(dir, "slots.txt");
+                File.Copy(System.Reflection.Assembly.GetExecutingAssembly().Location, exe);
+                using (var p = Process.Start(new ProcessStartInfo(exe, "--slots \"" + log + "\"") { UseShellExecute = false })) p.WaitForExit(15000);
+                return File.ReadAllLines(log)[0];
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        static void Replug()
+        {
+            const string id = "045E/028E";
+            var exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            var folder = Path.GetDirectoryName(exe);
+            if (HidHide.Run("--cloak-state").Contains("--cloak-on")) throw new InvalidOperationException("HidHide is already in use: stop the tool first.");
+            var hh = new HidHide(Path.Combine(folder, "hidhide-undo.txt"));
+            var used = Used();
+            var pad = new VirtualPad();
+            Process game = null;
+            var log = Path.Combine(folder, "oldgame.txt");
+            try
+            {
+                if (WaitNew(used) < 0) throw new InvalidOperationException("Simulated controller missing.");
+                var gameExe = Path.Combine(folder, "OldGame.exe");
+                game = Process.Start(new ProcessStartInfo(gameExe, "\"" + log + "\" 20") { UseShellExecute = false, CreateNoWindow = true });
+                Thread.Sleep(700);
+                Func<string> seen = () => { using (var r = new StreamReader(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))) return r.ReadToEnd().Trim().Split('\n').Last(); };
+                Check(seen().Contains(id), "game already open: sees the controller");
+                hh.Hide(exe, "VID_045E&PID_028E");
+                Thread.Sleep(1000);
+                Check(!SeenByGame().Contains(id), "a game started after hiding doesn't see it");
+                Check(seen().Contains(id), "a game started before still sees it (the cause of doubled actions)");
+                pad.Dispose();
+                Thread.Sleep(1000);
+                used = Used();
+                pad = new VirtualPad();
+                Check(WaitNew(used) >= 0, "after replugging: the tool sees it");
+                Check(hh.CoversConnected("VID_045E&PID_028E"), "the replugged controller is still hidden");
+                Thread.Sleep(3000);
+                Check(!seen().Contains(id), "after replugging: the game already open no longer sees it");
+                report.Add("log of the game:\r\n" + File.ReadAllText(CopyOf(log)));
+            }
+            finally
+            {
+                hh.Restore();
+                pad.Dispose();
+                if (game != null && !game.HasExited) game.Kill();
+            }
+        }
+
+        static string CopyOf(string path)
+        {
+            using (var from = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (var to = File.Create(path + ".copy")) from.CopyTo(to);
+            return path + ".copy";
+        }
+
+        static void Hide()
+        {
+            var exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            var journal = Path.Combine(Path.GetDirectoryName(exe), "hidhide-undo.txt");
+            if (File.Exists(journal)) throw new InvalidOperationException("An old hidhide-undo.txt exists: open the tool first to show the controller again.");
+            Func<string> state = () => HidHide.Run("--cloak-state").Trim() + " # " + HidHide.Run("--app-list").Trim() + " # " + HidHide.Run("--dev-list").Trim();
+            string before = state(), id = "3537/";
+            report.Add("game, before: " + SeenByGame());
+            var hh = new HidHide(journal);
+            try
+            {
+                hh.Hide(exe);
+                report.Add("HidHide: " + HidHide.Run("--dev-list").Trim().Replace("\r\n", " ; "));
+                string game = SeenByGame(), self = Slots();
+                report.Add("game, controller hidden: " + game);
+                report.Add("tool, controller hidden: " + self);
+                Check(!game.Contains(id), "the game no longer sees the real controller");
+                Check(self.Contains(id), "the tool still sees it");
+                var used = Used();
+                using (var host = new Host(new Profile(), new Pads(), () => None, () => new VirtualPad()))
+                {
+                    int s = WaitNew(used);
+                    game = SeenByGame();
+                    report.Add("game, tool running: " + game);
+                    Check(host.Slot >= 0 && s >= 0 && s != host.Slot, "the tool reads the real G7 Pro (slot " + host.Slot + ")");
+                    Check(game.Contains("045E/028E") && !game.Contains(id), "the game only sees the virtual controller");
+                }
+            }
+            finally { hh.Restore(); }
+            Check(state() == before, "HidHide settings back as before");
+            var after = SeenByGame();
+            report.Add("game, after: " + after);
+            Check(after.Contains(id), "the real controller is visible again");
+        }
+    }
+}

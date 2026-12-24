@@ -1,0 +1,44 @@
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:g="clr-namespace:G7ProTurbo;assembly=G7ProTurbo" Style="{StaticResource Card}">
+  <StackPanel>
+    <DockPanel Height="34" Margin="0,-6,-8,0">
+      <Button x:Name="Reset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE72C;" ToolTip="Back to original"/>
+      <Button x:Name="Copy" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE8C8;"/>
+      <TextBlock x:Name="Title" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+    </DockPanel>
+    <UniformGrid Columns="2" Height="142" Margin="0,8,0,0">
+      <g:StickView x:Name="Live" ToolTip="White: your thumb. Green: what the game receives."/>
+      <g:CurveView x:Name="Curve" ToolTip="To the right: your movement. Upwards: what the game receives. Dashed: the original response."/>
+    </UniformGrid>
+    <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+
+    <DockPanel Margin="0,14,0,0">
+      <TextBlock x:Name="DeadZoneText" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      <Button x:Name="Measure" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Measure" Padding="8,3" Margin="0,-3,8,-3" ToolTip="Let go of the stick: the tool measures how much it trembles and picks the dead zone."/>
+      <TextBlock Text="Dead zone" VerticalAlignment="Center" ToolTip="Ignores small movements. Increase it if your character moves on its own."/>
+    </DockPanel>
+    <Slider x:Name="DeadZone" Maximum="40" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Dead zone"/>
+
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="ResponseText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Response" ToolTip="Precise: fine movements near the centre, good for aiming. Fast: reacts strongly right away."/>
+    </DockPanel>
+    <Slider x:Name="Response" Style="{StaticResource Centered}" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Response"/>
+
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="OuterText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Maximum reached at" ToolTip="The game receives the maximum before you push all the way."/>
+    </DockPanel>
+    <Slider x:Name="Outer" Minimum="60" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Maximum reached at"/>
+
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="AntiDeadText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="First step" ToolTip="First value sent. Increase it if the game ignores your small movements."/>
+    </DockPanel>
+    <Slider x:Name="AntiDead" Maximum="30" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="First step"/>
+
+    <CheckBox x:Name="InvertX" Style="{StaticResource Switch}" Content="Invert left and right" Padding="0,8,12,8" Margin="0,8,0,0"/>
+    <CheckBox x:Name="InvertY" Style="{StaticResource Switch}" Content="Invert up and down" Padding="0,8,12,8"/>
+  </StackPanel>
+</Border>
