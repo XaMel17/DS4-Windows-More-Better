@@ -19,6 +19,8 @@ namespace G7ProTurbo
     // --ui report.txt         whole window with simulated devices, off screen, with pictures
     // --look report.txt       controller view, rear button detection, sliders, animations (same as above for popups)
     // --menus report.txt      profile menus (popups go on the visible screen)
+    // --options report.txt    drivers, PS4 mode, controller choice, colours, backup, with simulated devices
+    // --ps4 report.txt        real ViGEmBus: a virtual PS4 controller for a few seconds
     // --start report.txt      real start-up, second launch, tray, idle cost
     // --signals report.txt    recorded rear button messages, needs the G7 Pro
     // --loopback report.txt   real drivers, with a virtual pad playing the real one
@@ -50,6 +52,8 @@ namespace G7ProTurbo
                     case "--open": return Program.Open("G7ProTurbo-open", args[1]);
                     case "--look": Look(Path.GetDirectoryName(args[1])); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
+                    case "--options": Options(Path.GetDirectoryName(args[1])); break;
+                    case "--ps4": RealPlayStation(); break;
                     case "--replug": Replug(); break;
                     case "--slots": report.Add(Slots()); break;
                     default: report.Add("Unknown option: " + args[0]); failures++; break;
@@ -146,6 +150,10 @@ namespace G7ProTurbo
             Settings();
             Files();
             Texts();
+            Detection();
+            PlayStation();
+            Colours();
+            Installing();
             Check(new Rule { RateHz = 0 }.Validate() != null && new Rule { RateHz = double.NaN }.Validate() != null, "invalid turbo speed refused");
             Check(new Rule { Mode = RuleMode.Macro }.Validate() != null, "empty macro refused");
 
@@ -364,11 +372,14 @@ namespace G7ProTurbo
             public Pad Now;
             public volatile bool Present = true;
             public int Product = 0x6700;
-            public override int Find() { return Present ? 0 : -1; }
+            public bool Real360;
+            protected override bool HasRealXbox360() { return Real360; }
+            public int Vid = Models.GameSir;
+            public List<PadInfo> Others = new List<PadInfo>();
+            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product } } : new PadInfo[0]).Concat(Others).ToList(); }
             public override bool TryRead(int slot, out Pad pad) { pad = Present ? Now : new Pad(); return Present; }
             public int Shake;
             public override void Rumble(int slot, byte large, byte small) { Shake = Math.Max(Shake, large); }
-            public override int ProductId(int slot) { return Product; }
         }
 
         class FakeOut : IVirtualPad
@@ -378,7 +389,9 @@ namespace G7ProTurbo
             public volatile bool Broken;
             public bool Disposed;
             public event Action<byte, byte> Rumble;
-            public void Shake(byte power) { Rumble(power, power); }
+            public PadKind Kind;
+            public bool UsesSlot { get { return Kind == PadKind.Xbox; } }
+            public void Shake(byte power) { if (Rumble != null) Rumble(power, power); }
             public Pad Last { get { lock (gate) return sent.Count > 0 ? sent[sent.Count - 1] : new Pad(); } }
             public void Submit(Pad pad) { if (Broken) throw new IOException("driver stopped (simulated)"); lock (gate) sent.Add(pad); }
             public void Dispose() { Disposed = true; }
@@ -395,8 +408,9 @@ namespace G7ProTurbo
             public volatile bool Covered = true, Hidden;
             public FakeHidHide() : base("unused") { }
             public override bool HasPendingUndo { get { return Hidden; } }
-            public override void Hide(string exePath, string vid = "VID_3537") { Thread.Sleep(50); Hides++; Hidden = true; }
-            public override bool CoversConnected(string vid = "VID_3537") { return Covered; }
+            public PadInfo Last;
+            public override void Hide(string exePath, PadInfo pad) { Thread.Sleep(50); Hides++; Last = pad; Hidden = true; }
+            public override bool CoversConnected(PadInfo pad) { return Covered; }
             public override void Restore() { Restores++; Hidden = false; }
         }
 
@@ -469,7 +483,7 @@ namespace G7ProTurbo
             var outs = new List<FakeOut>();
             var hid = new FakeHidHide();
             int front = 1;
-            Func<Services> services = () => new Services(work) { Pads = pads, HidHide = hid, CanHide = true, HasBus = () => true, FrontProcess = () => front, ProcessName = id => id == 7 ? "MyGame" : "other", NewPad = () => { var o = new FakeOut(); outs.Add(o); return o; } };
+            Func<Services> services = () => new Services(work) { Pads = pads, HidHide = hid, CanHide = () => true, HasBus = () => true, FrontProcess = () => front, ProcessName = id => id == 7 ? "MyGame" : "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } };
 
             var w = OpenWindow(services());
             var root = (FrameworkElement)w.Content;
@@ -519,7 +533,7 @@ namespace G7ProTurbo
             Check(WaitFor(() => w.StatusSummary.StartsWith("Active")), "replugged: becomes active");
             outs[0].Clear();
             rear(97, true); Pump(1000);
-            Check(All<Ellipse>(Find<StackPanel>(root, "RuleList")).Any(x => x.Fill == Ui.Brush("Green")), "the light of the rule turns on");
+            Check(All<Ellipse>(Find<StackPanel>(root, "RuleList")).Any(x => x.Fill == Ui.Brush("Accent")), "the light of the rule turns on");
             pads.Now = new Pad { LX = 20000, LY = 12000, LT = 120 }; pads.Now.Set(Btn.B, true);
             Shoot(w, Path.Combine(folder, "5-active.png"));
             pads.Now = new Pad();
@@ -885,7 +899,7 @@ namespace G7ProTurbo
             Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Motion.Force = false;
             var pads = new FakePads();
-            var w = OpenWindow(new Services(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = () => new FakeOut() });
+            var w = OpenWindow(new Services(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => new FakeOut() });
             var root = (FrameworkElement)w.Content;
             var ed = w.Editor.Root;
             Action<ushort> tap = vk => { w.Raw.Process(Message(1, keys, Key(vk, false))); w.Raw.Process(Message(1, keys, Key(vk, true))); Pump(30); };
@@ -1009,7 +1023,7 @@ namespace G7ProTurbo
             var work = Path.Combine(folder, "app");
             if (Directory.Exists(work)) Directory.Delete(work, true);
             Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var w = OpenWindow(new Services(work) { Pads = new FakePads(), HidHide = new FakeHidHide(), CanHide = false, HasBus = () => false, Programs = () => new Dictionary<string, string> { { "Racer", "Racer 2" }, { "Rocket", "Rocket League" } } });
+            var w = OpenWindow(new Services(work) { Pads = new FakePads(), HidHide = new FakeHidHide(), CanHide = () => false, HasBus = () => false, Programs = () => new Dictionary<string, string> { { "Racer", "Racer 2" }, { "Rocket", "Rocket League" } } });
             var root = (FrameworkElement)w.Content;
             var list = Find<StackPanel>(root, "ProfileList");
             Func<int, ContextMenu> open = i =>
@@ -1060,10 +1074,396 @@ namespace G7ProTurbo
             Click(Find<Button>(root, "StartButton"));
             Pump(50);
             Check(w.ToastMessage.Contains("ViGEmBus"), "missing driver: clear message");
-            Click(Find<Button>(root, "ToastAction"));
+            Click(Find<RadioButton>(root, "TabOptions"));
             Shoot(w, Path.Combine(folder, "drivers.png"));
-            Check(Find<FrameworkElement>(root, "OptionsPage").IsVisible && All<Button>(Find<StackPanel>(root, "DriverList")).Count() == 2, "the official pages of both drivers are offered");
+            Check(All<Button>(Find<StackPanel>(root, "DriverList")).Count() == 4, "both drivers can be installed, or taken from their official page");
             w.Close();
+        }
+
+        class FakeInstaller : Installer
+        {
+            public readonly List<string> Asked = new List<string>();
+            public readonly ManualResetEvent Go = new ManualResetEvent(true);
+            public Exception Fail;
+            public bool Restart;
+            public Action<Driver> Done;
+
+            public override bool Install(Driver d, Action<InstallStep, double> say)
+            {
+                Asked.Add(d.Name);
+                say(InstallStep.Download, .456);
+                Go.WaitOne(8000);
+                if (Fail != null) throw Fail;
+                say(InstallStep.Install, 1);
+                Done(d);
+                return Restart;
+            }
+        }
+
+        static void Options(string folder)
+        {
+            var work = Path.Combine(folder, "app");
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            var path = Path.Combine(work, "config.json");
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Motion.Force = false;
+            bool bus = false, hide = false;
+            var pads = new FakePads();
+            var hid = new FakeHidHide();
+            var outs = new List<FakeOut>();
+            var installer = new FakeInstaller { Done = d => { if (d == Driver.ViGEmBus) bus = true; else hide = true; } };
+            var w = OpenWindow(new Services(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => hide, HasBus = () => bus, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
+            var root = (FrameworkElement)w.Content;
+            var ed = w.Editor.Root;
+            var note = Find<Border>(root, "DriverNote");
+            var noteText = Find<TextBlock>(root, "DriverNoteText");
+            var install = Find<Button>(root, "InstallDrivers");
+            var start = Find<Button>(root, "StartButton");
+
+            Check(note.IsVisible && noteText.Text.StartsWith("Two drivers") && (string)install.Content == "Install both" && Find<TextBlock>(root, "DriverNoteHelp").Text.Contains("14 MB"), "missing drivers: said on the first page, with one button for both");
+            Shoot(w, Path.Combine(folder, "1-missing.png"));
+            Click(start);
+            Pump(50);
+            Check(w.ToastMessage.Contains("ViGEmBus") && installer.Asked.Count == 0, "start without the driver: explained, nothing is installed without a click");
+            installer.Go.Reset();
+            Click(Find<Button>(root, "ToastAction"));
+            Check(WaitFor(() => noteText.Text == "Downloading ViGEmBus: 45%") && !install.IsVisible, "progress shown");
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Shoot(w, Path.Combine(folder, "2-installing.png"));
+            w.Close();
+            Pump(50);
+            Check(w.IsVisible && w.ToastMessage.StartsWith("Wait for"), "closing waits for the end of the installation");
+            installer.Go.Set();
+            Check(WaitFor(() => !w.Installing) && installer.Asked.SequenceEqual(new[] { "ViGEmBus", "HidHide" }) && w.ToastMessage == "Installed: ViGEmBus + HidHide", "both installed one after the other");
+            Pump(50);
+            Check(!note.IsVisible && Find<TextBlock>(root, "ModeHelp").Text.StartsWith("Every setting") && Find<RadioButton>(root, "ModeHidden").IsChecked == true, "usable at once, without opening the tool again");
+
+            hide = false;
+            Check(WaitFor(() => note.IsVisible && noteText.Text.StartsWith("HidHide is missing")) && Find<Button>(root, "SkipHidHide").IsVisible, "a driver removed outside the tool is noticed");
+            installer.Fail = new OperationCanceledException();
+            Click(install);
+            Check(WaitFor(() => w.ToastMessage == "Installation of HidHide cancelled.") && install.IsVisible, "refused in Windows: nothing breaks, can be tried again");
+            installer.Fail = new InvalidDataException("not the official one");
+            Click(install);
+            Check(WaitFor(() => w.ToastMessage.StartsWith("HidHide was not installed")) && (string)Find<Button>(root, "ToastAction").Content == "Official page", "failure: says why and offers the official page");
+            Click(Find<Button>(root, "SkipHidHide"));
+            Pump(50);
+            Check(!note.IsVisible && !Config.Load(path).HideRealController, "simple mode chosen instead: the note goes away");
+            installer.Fail = null; installer.Restart = true;
+            Click(All<Button>(Find<StackPanel>(root, "DriverList")).First());
+            Check(WaitFor(() => !w.Installing && w.ToastMessage.StartsWith("Restart Windows")) && note.IsVisible && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled, "Windows must restart first: said, and hiding is not offered yet");
+            Shoot(w, Path.Combine(folder, "3-restart.png"));
+            Pump(50);
+            w.Close();
+            Pump(50);
+
+            installer.Restart = false;
+            w = OpenWindow(new Services(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
+            root = (FrameworkElement)w.Content;
+            ed = w.Editor.Root;
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "ModeHidden"));
+            w.Rules.Add(new Rule { Source = "KEY:97", Target = "A+LB", RateHz = 15 });
+            w.Rules.Add(new Rule { Source = "PAD:R3", Mode = RuleMode.Macro, Macro = "A:50, -:50, B:80, X:60, Y:90, Touchpad:70" });
+            Click(Find<Button>(root, "StartButton"));
+            WaitFor(() => !w.Busy);
+            pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found")); pads.Present = true;
+            Check(WaitFor(() => w.StatusSummary.StartsWith("Active")) && outs.Last().Kind == PadKind.Xbox, "running, games see an Xbox controller");
+
+            int hides = hid.Hides;
+            pads.Now = With(Btn.B);
+            Click(Find<RadioButton>(root, "KindPlayStation"));
+            Check(WaitFor(() => !w.Busy && outs.Last().Kind == PadKind.PlayStation) && WaitFor(() => outs.Last().Last.IsDown(Btn.B)) && outs[outs.Count - 2].Disposed, "PS4 chosen while running: the game gets the new controller, buttons already down included");
+            Check(w.StatusSummary.StartsWith("Active") && hid.Hides == hides && Config.Load(path).PlayStation, "no need to replug, and the choice is saved");
+            pads.Now = new Pad();
+            Shoot(w, Path.Combine(folder, "4-ps4-options.png"));
+            Click(Find<RadioButton>(root, "TabRules"));
+            Pump(50);
+            Check(All<TextBlock>(Find<StackPanel>(root, "RuleList")).Any(x => x.Text == "\u2715"), "the rules show PS4 symbols");
+            Shoot(w, Path.Combine(folder, "5-ps4-rules.png"));
+            w.Edit(w.Rules[1]);
+            Pump(50);
+            var grid = Find<ButtonGrid>(ed, "TargetGrid");
+            Check(grid.ToolTips.Contains("Cross") && grid.ToolTips.Contains("Touchpad click") && Find<ButtonGrid>(ed, "SourceGrid").ToolTips.Contains("A"), "buttons to send have PS4 names, the ones you press keep theirs");
+            Shoot(w, Path.Combine(folder, "6-ps4-macro.png"));
+            w.Editor.Escape();
+
+            Click(Find<RadioButton>(root, "TabOptions"));
+            pads.Others.Add(new PadInfo { Slot = 2, Vid = Models.Microsoft, Pid = 0x0B12 });
+            Pump(50);
+            Check(Find<TextBlock>(root, "PadText").Text == "GameSir G7 Pro", "the model is shown: " + Find<TextBlock>(root, "PadText").Text);
+            Click(Find<Button>(root, "PadChoice"));
+            Pump(300);
+            var menu = Shown();
+            Check(menu != null && menu.Items.Count == 3 && ((TextBlock)((MenuItem)menu.Items[2]).Header).Text == "Xbox Series X|S", "both controllers are offered");
+            var item = (MenuItem)menu.Items[2];
+            menu.IsOpen = false;
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Check(WaitFor(() => !w.Busy && hid.Last.Pid == 0x0B12 && Find<TextBlock>(root, "PadText").Text == "Xbox Series X|S"), "another controller chosen while running: that one is hidden and used");
+            Check(Config.Load(path).Controller == "045E:0B12", "the choice is saved");
+            Pump(450);
+            Check(!w.Report().Contains(Environment.UserName) && w.Report().Contains("3537:6700 GameSir G7 Pro") && w.Report().Contains("045E:0B12 Xbox Series X|S (used)") && w.Report().Contains("games see: PS4"), "report: useful and nothing personal");
+            File.WriteAllText(Path.Combine(folder, "example.txt"), w.Report());
+            w.SetController("").Wait(1);
+            WaitFor(() => !w.Busy && hid.Last.Pid == 0x6700);
+            pads.Others.Clear();
+
+            Click(Find<RadioButton>(root, "KindXbox"));
+            Check(WaitFor(() => !w.Busy && outs.Last().Kind == PadKind.Xbox), "back to Xbox");
+            Click(Find<RadioButton>(root, "TabRules"));
+            Pump(50);
+            Check(!All<TextBlock>(Find<StackPanel>(root, "RuleList")).Any(x => x.Text == "\u2715"), "and to its names");
+
+            Click(Find<RadioButton>(root, "TabSticks"));
+            Pump(50);
+            var stick = (FrameworkElement)Find<ContentControl>(root, "LeftStick").Content;
+            var curve = Find<CurveView>(stick, "Curve");
+            var s = w.Config.Profile.LeftStick;
+            curve.Drag(0, .12, .1); curve.Drag(2, .85, 1);
+            Check(s.DeadZone == 12 && s.AntiDead == 10 && s.Outer == 85 && Find<Slider>(stick, "DeadZone").Value == 12, "ends of the curve dragged: same as the sliders");
+            curve.Drag(1, .5, .35);
+            double middle = s.Respond((.12 + .85) / 2);
+            Check(s.Curve > 0 && Math.Abs(middle - .35) < .03 && Find<Slider>(stick, "Response").Value == s.Curve, "middle dragged: the response goes through the mouse, " + middle.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+            curve.Drag(1, .5, -3); curve.Drag(1, .5, 9); curve.Drag(0, -5, 0); curve.Drag(2, 7, 1);
+            Check(s.Curve == -100 && s.DeadZone == 0 && s.Outer == 100 && s.AntiDead == 0, "dragged far outside: stays within limits");
+            curve.Drag(0, .1, 0); curve.Drag(1, .5, .3);
+            pads.Now = new Pad { LX = 17000, LY = 9000 };
+
+            var line = Find<StackPanel>(root, "TabBar");
+            foreach (var theme in Palette.Themes)
+            {
+                Click(Find<RadioButton>(root, "TabOptions"));
+                Click(All<RadioButton>(Find<Panel>(root, "ThemeList")).ElementAt(Array.IndexOf(Palette.Themes, theme)));
+                Pump(30);
+                Check(((SolidColorBrush)((Panel)root).Background).Color == Palette.Parse(theme.Bg) && ((SolidColorBrush)w.Background).Color == Palette.Parse(theme.Bg), "theme " + theme.Name + ": the whole window follows");
+                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(theme.Light ? 340 : 0);
+                Shoot(w, Path.Combine(folder, "7-" + theme.Id + "-options.png"));
+                Click(Find<RadioButton>(root, "TabSticks"));
+                Shoot(w, Path.Combine(folder, "7-" + theme.Id + "-sticks.png"));
+                Click(Find<RadioButton>(root, "TabRules"));
+                pads.Now.Set(Btn.Y, true);
+                Shoot(w, Path.Combine(folder, "7-" + theme.Id + "-rules.png"));
+                pads.Now.Set(Btn.Y, false);
+            }
+            w.Edit(w.Rules[1]);
+            Shoot(w, Path.Combine(folder, "7-light-macro.png"));
+            w.Editor.Escape();
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(All<RadioButton>(Find<Panel>(root, "ThemeList")).First());
+            Click(All<RadioButton>(Find<Panel>(root, "AccentList")).ElementAt(5));
+            Check(Palette.Get("Accent") == Palette.Parse(Palette.Accents[4]) && All<RadioButton>(Find<Panel>(root, "AccentList")).Count(r => r.IsChecked == true) == 1, "colour chosen among the ready-made ones");
+            Find<HueStrip>(root, "Hue").Pick(265);
+            Pump(500);
+            var kept = Config.Load(path);
+            Check(kept.Theme == "original" && Math.Abs(Palette.Hue(Palette.Parse(kept.Accent)) - 265) < 2 && !All<RadioButton>(Find<Panel>(root, "AccentList")).Any(r => r.IsChecked == true), "a colour of your own, saved: " + kept.Accent);
+            Find<ScrollViewer>(root, "OptionsPage").ScrollToEnd();
+            Shoot(w, Path.Combine(folder, "8-own-colour.png"));
+
+            var file = Path.Combine(folder, "backup.json");
+            kept.Save(file);
+            Click(All<RadioButton>(Find<Panel>(root, "AccentList")).First());
+            w.Rules.Clear();
+            w.Config.Names["KEY:97"] = "Changed";
+            w.SetLanguage(L.French);
+            w.RestoreFile(file).Wait(1);
+            Check(WaitFor(() => !w.Busy && w.ToastMessage == "Settings restored") && w.Rules.Count == 2 && w.Config.Accent == kept.Accent && Palette.Get("Accent") != Palette.Parse(Palette.Themes[0].Accent) && L.Language == L.English && !w.Config.Names.ContainsKey("KEY:97"), "backup restored: rules, names, colours and language");
+            Click(Find<Button>(root, "ToastAction"));
+            Check(WaitFor(() => !w.Busy && w.Rules.Count == 0) && L.Language == L.French && w.Config.Names["KEY:97"] == "Changed", "restoring undone");
+            w.SetLanguage(L.English);
+            File.WriteAllText(file, "{\"Name\":\"X\",\"Rules\":[]}");
+            w.RestoreFile(file).Wait(1);
+            Pump(50);
+            Check(w.ToastMessage.StartsWith("This file doesn't contain the settings") && w.Config.Profiles.Count == 1, "a profile alone is not a backup: refused, nothing lost");
+
+            w.SetLanguage(L.French);
+            w.SetKind(true).Wait(1);
+            WaitFor(() => !w.Busy);
+            w.Width = 1020; w.Height = 600;
+            foreach (int y in new[] { 0, 420, 2000 })
+            {
+                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(y);
+                Shoot(w, Path.Combine(folder, "9-fr-small-" + y + ".png"));
+            }
+            Check(L.Missing.Count == 0, "no missing translation " + string.Join(" / ", L.Missing));
+            w.Close();
+            Pump(50);
+            Labels.PlayStation = false;
+        }
+
+        static void Detection()
+        {
+            var pads = new FakePads();
+            Func<int, int, int, PadInfo> at = (slot, vid, pid) => new PadInfo { Slot = slot, Vid = vid, Pid = pid };
+            PadInfo series = at(0, 0x045E, 0x0B12), g7 = at(1, 0x3537, 0x6700), made = at(2, 0x045E, 0x028E), hori = at(3, 0x0F0D, 0x0063);
+            Check(pads.Choose(new[] { series, g7, made }) == g7 && pads.Choose(new[] { made, series }) == series && pads.Choose(new[] { hori }) == hori && pads.Choose(new[] { made }) == null, "GameSir first, then any Xbox controller, never a virtual one");
+            pads.Wanted = "045E:0B12";
+            Check(pads.Choose(new[] { g7, series }) == series && pads.Choose(new[] { g7 }) == g7, "the chosen controller first, another one if it is absent");
+            pads.Wanted = "";
+            pads.Real360 = true;
+            Check(pads.Choose(new[] { made }) == made && pads.Choose(new[] { made, hori }) == hori, "a real Xbox 360 controller is accepted");
+            pads.Own = 2;
+            Check(pads.Choose(new[] { made }) == null, "the tool never reads its own virtual controller");
+            Check(series.Name == "Xbox Series X|S" && g7.Name == "GameSir G7 Pro" && hori.Name == "Hori controller" && at(0, 0x1234, 1).Name == "Xbox compatible controller" && Models.NameOf("3537:1010") == "GameSir G7 SE", "names of the controllers");
+            Check(at(0, 0x3537, 0x100A).InStandardMode && !g7.InStandardMode && !series.InStandardMode && !at(0, 0x3537, 0x1010).InStandardMode, "advanced mode only matters for the G7 Pro");
+
+            int v, p;
+            Check(DeviceTree.TryId(@"HID\VID_045E&PID_02FF&IG_00\8&1&0&0000", out v, out p) && v == 0x45E && p == 0x2FF && DeviceTree.TryId(@"BTHLEDEVICE\{00001812-0000-1000-8000-00805F9B34FB}_DEV_VID&02045E_PID&0B13_REV&0509_1\9", out v, out p) && v == 0x45E && p == 0xB13 && !DeviceTree.TryId(@"ACPI\PNP0303\4", out v, out p), "USB and Bluetooth identifiers");
+            var chains = new List<List<string>>
+            {
+                new List<string> { @"HID\VID_3537&PID_6700&MI_00&IG_00\1", @"USB\VID_3537&PID_6700&MI_00\2" },
+                new List<string> { @"HID\VID_045E&PID_02FF&IG_00\3", @"USB\VID_045E&PID_0B12\4" },
+                new List<string> { @"HID\VID_054C&PID_0CE6&MI_03\5" }
+            };
+            Check(HidHide.Pick(chains, g7).Single() == chains[0] && HidHide.Pick(chains, series).Single() == chains[1] && HidHide.Pick(chains, at(0, 0x045E, 0x02EA)).Single() == chains[1], "hiding: only the controller in use, found through its parent when Windows renames it");
+            Check(HidHide.Pick(chains, hori).Count == 0 && HidHide.Pick(chains.Skip(1).ToList(), hori).Single() == chains[1], "hiding: an unknown one only when there is no doubt");
+
+            pads = new FakePads { Real360 = true };
+            pads.Others.Add(at(3, 0x045E, 0x0B12));
+            using (var host = new Host(new Profile(), pads, () => None, () => { pads.Others.Add(at(1, 0x045E, 0x028E)); return new FakeOut(); }))
+            {
+                Thread.Sleep(350);
+                Check(pads.Own == 1 && host.Slot == 0, "the slot of the virtual controller is recognised");
+                pads.Present = false;
+                Thread.Sleep(700);
+                Check(host.Slot < 0, "unplugged: the tool waits for it instead of taking someone else's controller");
+                pads.Product = 0x100A;
+                pads.Present = true;
+                Thread.Sleep(400);
+                Check(host.Slot == 0 && host.Reconnections == 1 && host.Current.Pid == 0x100A, "plugged back in, in another mode: found in less than half a second");
+                pads.Others.RemoveAll(o => o.Slot == 1);
+                host.Replace(() => new FakeOut { Kind = PadKind.PlayStation });
+                Thread.Sleep(300);
+                Check(pads.Own == -1 && host.Failure == null, "a PS4 controller takes no slot");
+            }
+        }
+
+        static void PlayStation()
+        {
+            Func<Pad, string> hex = p => BitConverter.ToString(DualShock.Report(p));
+            Check(hex(new Pad()) == "80-80-80-80-08-00-00-00-00", "PS4: at rest " + hex(new Pad()));
+            Check(hex(new Pad { LX = 32767, LY = 32767, RX = -32768, RY = -32768 }) == "FF-00-00-FF-08-00-00-00-00", "PS4: sticks, up is up");
+            Check(hex(With(Btn.A)).Substring(12, 2) == "28" && hex(With(Btn.B)).Substring(12, 2) == "48" && hex(With(Btn.X)).Substring(12, 2) == "18" && hex(With(Btn.Y)).Substring(12, 2) == "88", "PS4: A cross, B circle, X square, Y triangle");
+            Check(hex(With(Btn.Up, Btn.Right)).Substring(13, 1) == "1" && hex(With(Btn.Down)).Substring(13, 1) == "4" && hex(With(Btn.Left, Btn.Up)).Substring(13, 1) == "7" && hex(With(Btn.Left, Btn.Right)).Substring(13, 1) == "8" && hex(With(Btn.Left, Btn.Right, Btn.Down)).Substring(13, 1) == "4", "PS4: eight directions, opposite ones cancel out");
+            Check(hex(With(Btn.LT, Btn.LB, Btn.View, Btn.L3)).EndsWith("08-55-00-FF-00") && hex(With(Btn.RT, Btn.RB, Btn.Menu, Btn.R3)).EndsWith("08-AA-00-00-FF"), "PS4: L1 L2 L3 Share, R1 R2 R3 Options");
+            Check(hex(With(Btn.Guide, Btn.Touchpad)).Substring(18, 2) == "03" && hex(new Pad { LT = 40 }).EndsWith("08-04-00-28-00"), "PS4: PS button, touchpad, trigger half way");
+            Check(!new Pad { Buttons = 0xF7FF }.IsDown(Btn.Touchpad) && MacroText.Format(MacroText.Parse("touchpad:50")) == "Touchpad:50", "the touchpad can be used in a macro");
+        }
+
+        static void Colours()
+        {
+            var weak = new List<string>();
+            foreach (var t in Palette.Themes)
+                foreach (var accent in new[] { "" }.Concat(Palette.Accents).Concat(new[] { "#000000", "#FFFFFF", "#2030A0" }))
+                {
+                    Palette.Apply(t.Id, accent);
+                    Action<string, string, double> need = (a, b, min) => { double c = Palette.Contrast(Palette.Get(a), Palette.Get(b)); if (c < min) weak.Add(t.Id + " " + accent + " " + a + "/" + b + " " + c.ToString("0.0")); };
+                    foreach (var back in new[] { "Bg", "Surface" }) { need("Text", back, 7); need("Muted", back, 4.5); need("Amber", back, 4.4); need("Red", back, 4.4); need("Rule", back, 4.4); need("Neutral", back, 4.5); }
+                    foreach (var face in new[] { "FaceA", "FaceB", "FaceX", "FaceY", "Pink" }) need(face, "Raised", 3.8);
+                    need("Accent", "Surface", 4.4); need("OnLight", "Accent", 4.4); need("OnLight", "Text", 7);
+                }
+            Check(weak.Count == 0, "every theme stays readable with any colour " + string.Join(", ", weak.Distinct().Take(8)));
+            Palette.Apply(null, null);
+            Check(Palette.Text(Palette.Get("Accent")) == "#3DD68C" && Palette.Text(Palette.Get("Rule")) == "#8AB4FF", "original colours unchanged");
+            Check(Enumerable.Range(0, 24).All(i => Math.Abs(Palette.Hue(Palette.FromHue(i * 15)) - i * 15) < 1.5), "colour strip: the colour is the one under the mouse");
+            var c2 = Config.Parse("{\"Theme\":\"nope\",\"Accent\":\"red\",\"Controller\":null}");
+            Check(c2.Theme == "original" && c2.Accent == "" && c2.Controller == "", "unknown theme or colour in the file: original look");
+        }
+
+        class LocalInstaller : Installer
+        {
+            public int Code;
+            public string Ran;
+            public bool Locked;
+            protected override int Run(string path)
+            {
+                Ran = File.ReadAllText(path);
+                try { File.WriteAllText(path, "x"); } catch (IOException) { Locked = true; }
+                return Code;
+            }
+        }
+
+        static void Installing()
+        {
+            var file = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(file, "installer");
+                Func<string, Driver> driver = hash => new Driver { Name = "X", File = "x.exe", Address = new Uri(file).AbsoluteUri, Bytes = 9, Sha256 = hash };
+                string right;
+                using (var s = File.OpenRead(file)) right = Installer.Hash(s);
+                var steps = new List<InstallStep>();
+                double last = 0;
+                var i = new LocalInstaller();
+                Check(!i.Install(driver(right), (step, part) => { steps.Add(step); if (step == InstallStep.Download) last = part; }) && i.Ran == "installer" && last == 1 && steps.Distinct().Count() == 3, "driver downloaded, checked, then installed");
+                Check(i.Locked, "the checked file can't be replaced before it runs");
+                i = new LocalInstaller { Code = 3010 };
+                Check(i.Install(driver(right), (step, part) => { }), "restart needed: reported");
+                Func<Installer, Driver, Type> thrown = (x, d) => { try { x.Install(d, (step, part) => { }); return null; } catch (Exception e) { return e.GetType(); } };
+                i = new LocalInstaller();
+                Check(thrown(i, driver(new string('0', 64))) == typeof(InvalidDataException) && i.Ran == null, "another file than the official one: never started");
+                Check(thrown(new LocalInstaller { Code = 1223 }, driver(right)) == typeof(OperationCanceledException) && thrown(new LocalInstaller { Code = 1602 }, driver(right)) == typeof(OperationCanceledException) && thrown(new LocalInstaller { Code = 1603 }, driver(right)) == typeof(InvalidOperationException), "cancelled or failed installation");
+                File.WriteAllText(file, "installer, and much more behind it");
+                i = new LocalInstaller();
+                Check(thrown(i, driver(right)) == typeof(InvalidDataException) && i.Ran == null, "a file that is too long is refused");
+                Check(!Directory.GetDirectories(Path.GetTempPath(), "g7-*").Any(d => File.Exists(Path.Combine(d, "x.exe"))), "nothing left behind");
+                Check(new[] { Driver.ViGEmBus, Driver.HidHide }.All(d => d.Address.StartsWith("https://github.com/nefarius/") && d.Address.EndsWith("/" + d.File) && d.Sha256.Length == 64), "official addresses");
+            }
+            finally { File.Delete(file); }
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint create, uint flags, IntPtr template);
+
+        // Reads and shakes the virtual controller the way a game does.
+        static void RealPlayStation()
+        {
+            string before = Slots();
+            Check(FindRaw("VID_054C&PID_05C4", 2, true) == IntPtr.Zero, "no PS4 controller at first");
+            using (var pad = new VirtualPad(PadKind.PlayStation))
+            {
+                IntPtr device = IntPtr.Zero;
+                for (int i = 0; i < 100 && device == IntPtr.Zero; i++) { Thread.Sleep(50); device = FindRaw("VID_054C&PID_05C4", 2, true); }
+                Check(device != IntPtr.Zero, "Windows sees a DualShock 4");
+                Check(Slots() == before, "it takes no Xbox slot: " + Slots());
+                var nodes = DeviceTree.Known(@"USB\VID_054C&PID_05C4&REV_0100", true);
+                Check(nodes.Count == 1 && nodes.All(DeviceTree.IsVirtual), "recognised as virtual: " + string.Join(", ", nodes.Select(n => n + " in " + DeviceTree.Parent(n))));
+                byte large = 0, small = 0;
+                pad.Rumble += (l, s) => { large = Math.Max(large, l); small = Math.Max(small, s); };
+                using (var handle = CreateFileW(RawName(device), 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+                using (var game = new FileStream(handle, FileAccess.ReadWrite, 1))
+                {
+                    Func<Pad, string> read = p =>
+                    {
+                        pad.Submit(p);
+                        var got = new byte[64];
+                        var reading = System.Threading.Tasks.Task.Run(() => { for (int i = 0; i < 40; i++) game.Read(got, 0, 64); });
+                        return reading.Wait(3000) ? BitConverter.ToString(got, 0, 10) : "nothing";
+                    };
+                    foreach (var p in new[] { new Pad(), With(Btn.A, Btn.Up), With(Btn.Guide, Btn.Touchpad, Btn.RB), new Pad { LX = 32767, LY = 32767, RX = -9000, RT = 200 } })
+                    {
+                        var got = read(p);
+                        var bytes = DualShock.Report(p);
+                        // The upper bits of the 7th byte are a counter.
+                        var wanted = "01-" + BitConverter.ToString(bytes);
+                        Check(got.Length == wanted.Length && got.Remove(21, 2) == wanted.Remove(21, 2) && (Convert.ToByte(got.Substring(21, 2), 16) & 3) == (bytes[6] & 3), "a game reads what was sent: " + got);
+                    }
+                    var shake = new byte[32];
+                    shake[0] = 5; shake[1] = 7; shake[4] = 60; shake[5] = 220;
+                    game.Write(shake, 0, shake.Length);
+                    Thread.Sleep(200);
+                    Check(large == 220 && small == 60, "vibration of the game received: strong " + large + ", weak " + small);
+                }
+            }
+            Thread.Sleep(700);
+            Check(FindRaw("VID_054C&PID_05C4", 2, true) == IntPtr.Zero, "gone once closed");
+        }
+
+        static string RawName(IntPtr device)
+        {
+            var name = new char[512];
+            uint length = 512;
+            GetDeviceName(device, 0x20000007, name, ref length);
+            return new string(name).TrimEnd('\0');
         }
 
         static ContextMenu Shown()
@@ -1248,6 +1648,19 @@ namespace G7ProTurbo
             raw.Process(Message(2, media, Hid(RearRightPress)));
             raw.Forget(media);
             Check(raw.Down.Count == 0, "controller unplugged with a button down: nothing stays stuck");
+            raw.Clear();
+            raw.Follow(new PadInfo { Vid = 0x0F0D, Pid = 0x0063 });
+            raw.Process(Message(1, keys, Key(0x61, false)));
+            Check(raw.Down.Count == 0, "another controller in use: the keys of this one are ignored");
+            raw.Follow(new PadInfo { Vid = Models.GameSir, Pid = 0x6700 });
+
+            var real = new Pads().Find();
+            Check(real != null && real.Name == "GameSir G7 Pro" && !real.InStandardMode, "the real controller is found and recognised: " + (real == null ? "none" : real.Id + " " + real.Name));
+            if (HidHide.Installed && real != null)
+            {
+                var nodes = HidHide.Instances(real);
+                Check(nodes.Count == 2 && nodes.All(n => n.Contains("VID_3537") && n.Contains("MI_00") && !DeviceTree.IsVirtual(n)), "HidHide would hide its gamepad only, not its keyboard: " + string.Join(", ", nodes.Select(n => n.Substring(0, n.LastIndexOf('\\')))));
+            }
             if (other != IntPtr.Zero)
             {
                 raw.Process(Message(1, other, Key(0x61, false)));
@@ -1259,7 +1672,8 @@ namespace G7ProTurbo
         {
             readonly Func<int> slot;
             public OneSlot(Func<int> slot) { this.slot = slot; }
-            public override int Find() { return slot(); }
+            public override List<PadInfo> List() { Pad ignored; return slot() < 0 || !XInput.TryRead(slot(), out ignored) ? new List<PadInfo>() : new List<PadInfo> { new PadInfo { Slot = slot(), Vid = Models.Microsoft, Pid = Models.Xbox360 } }; }
+            protected override bool HasRealXbox360() { return true; }
         }
 
         static void Loopback()
@@ -1347,10 +1761,11 @@ namespace G7ProTurbo
 
         static string Slots()
         {
+            var list = XInput.List();
             return string.Join(" | ", Enumerable.Range(0, 4).Select(i =>
             {
-                int vid, pid;
-                return i + ":" + (XInput.TryGetId(i, out vid, out pid) ? vid.ToString("X4") + "/" + pid.ToString("X4") : "empty");
+                var p = list.FirstOrDefault(x => x.Slot == i);
+                return i + ":" + (p != null ? p.Id.Replace(':', '/') : "empty");
             }));
         }
 
@@ -1389,7 +1804,9 @@ namespace G7ProTurbo
                 Thread.Sleep(700);
                 Func<string> seen = () => { using (var r = new StreamReader(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))) return r.ReadToEnd().Trim().Split('\n').Last(); };
                 Check(seen().Contains(id), "game already open: sees the controller");
-                hh.Hide(exe, "VID_045E&PID_028E");
+                HidHide.AllowVirtual = true;
+                var info = new PadInfo { Vid = Models.Microsoft, Pid = Models.Xbox360 };
+                hh.Hide(exe, info);
                 Thread.Sleep(1000);
                 Check(!SeenByGame().Contains(id), "a game started after hiding doesn't see it");
                 Check(seen().Contains(id), "a game started before still sees it (the cause of doubled actions)");
@@ -1398,7 +1815,7 @@ namespace G7ProTurbo
                 used = Used();
                 pad = new VirtualPad();
                 Check(WaitNew(used) >= 0, "after replugging: the tool sees it");
-                Check(hh.CoversConnected("VID_045E&PID_028E"), "the replugged controller is still hidden");
+                Check(hh.CoversConnected(info), "the replugged controller is still hidden");
                 Thread.Sleep(3000);
                 Check(!seen().Contains(id), "after replugging: the game already open no longer sees it");
                 report.Add("log of the game:\r\n" + File.ReadAllText(CopyOf(log)));
@@ -1429,7 +1846,7 @@ namespace G7ProTurbo
             var hh = new HidHide(journal);
             try
             {
-                hh.Hide(exe);
+                hh.Hide(exe, new Pads().Find());
                 report.Add("HidHide: " + HidHide.Run("--dev-list").Trim().Replace("\r\n", " ; "));
                 string game = SeenByGame(), self = Slots();
                 report.Add("game, controller hidden: " + game);

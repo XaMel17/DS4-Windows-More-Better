@@ -86,6 +86,7 @@ namespace G7ProTurbo
             Watch(Get<Slider>("AntiDead"), v => s.AntiDead = v);
             Watch(Get<CheckBox>("InvertX"), v => s.InvertX = v);
             Watch(Get<CheckBox>("InvertY"), v => s.InvertY = v);
+            curve.Dragged += Edited;
             measure.Click += (o, e) =>
             {
                 if (!connected) { Say(L.T("Plug in the controller first."), isProblem: true); return; }

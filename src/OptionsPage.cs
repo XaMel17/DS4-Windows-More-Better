@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace G7ProTurbo
+{
+    public partial class MainWindow
+    {
+        // Installed, but Windows must restart before they work.
+        readonly HashSet<string> waitingRestart = new HashSet<string>();
+        readonly Dictionary<string, TextBlock> driverTexts = new Dictionary<string, TextBlock>();
+        readonly Dictionary<string, RadioButton> themeTiles = new Dictionary<string, RadioButton>(), accentTiles = new Dictionary<string, RadioButton>();
+        HueStrip hue;
+        Driver installing;
+        string installText = "";
+        bool hadBus, couldHide;
+
+        bool HasBus { get { return services.HasBus() && !waitingRestart.Contains(Driver.ViGEmBus.Name); } }
+        bool CanHide { get { return services.CanHide() && !waitingRestart.Contains(Driver.HidHide.Name); } }
+        PadKind Kind { get { return config.PlayStation ? PadKind.PlayStation : PadKind.Xbox; } }
+        internal bool Installing { get { return installing != null; } }
+
+        void BuildOptions()
+        {
+            Get<Button>("PadChoice").Click += (s, e) => ChoosePad((Button)s);
+            Get<RadioButton>("KindXbox").Click += async (s, e) => await SetKind(false);
+            Get<RadioButton>("KindPlayStation").Click += async (s, e) => await SetKind(true);
+            Get<Button>("InstallDrivers").Click += async (s, e) => await InstallAsync(Needed());
+            Get<Button>("SkipHidHide").Click += async (s, e) => { await SetMode(false); ShowMode(); };
+            Get<Button>("BackUp").Click += (s, e) => BackUp();
+            Get<Button>("Restore").Click += async (s, e) =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Settings (*.json)|*.json") };
+                if (dialog.ShowDialog(this) == true) await RestoreFile(dialog.FileName);
+            };
+            Get<Button>("CopyReport").Click += async (s, e) => await CopyReport();
+            BuildAppearance();
+        }
+
+        // The settings that live outside this window.
+        void UseSettings()
+        {
+            Labels.Names = config.Names;
+            Labels.PlayStation = config.PlayStation;
+            L.Use(config.Language);
+            pads.Wanted = config.Controller;
+            Palette.Apply(config.Theme, config.Accent);
+        }
+
+        void ChoosePad(Button near)
+        {
+            var menu = Menu(near);
+            Add(menu, config.Controller == "" ? "\uE73E" : "", L.T("Automatic"), async () => await SetController(""));
+            foreach (var pad in pads.Real(pads.List()).GroupBy(p => p.Id).Select(g => g.First()))
+            {
+                var id = pad.Id;
+                Add(menu, config.Controller == id ? "\uE73E" : "", pad.Name, async () => await SetController(id));
+            }
+            menu.IsOpen = true;
+        }
+
+        internal async Task SetController(string id)
+        {
+            config.Controller = pads.Wanted = id;
+            SaveConfig();
+            nextSlow = 0;
+            ShowMode();
+            var h = host;
+            var next = pads.Find();
+            if (state != RunState.Running || h == null || next == null || h.Slot == next.Slot) return;
+            await Restart();
+        }
+
+        async Task Restart()
+        {
+            await StopAsync();
+            if (state == RunState.Stopped && !closeWhenReady) await StartAsync();
+        }
+
+        internal async Task SetKind(bool playStation)
+        {
+            if (config.PlayStation == playStation || Busy) { ShowMode(); return; }
+            config.PlayStation = Labels.PlayStation = playStation;
+            SaveConfig();
+            Localize();
+            var h = host;
+            if (state != RunState.Running || h == null) return;
+            state = RunState.Busy;
+            busyText = L.T("Creating the virtual controller.");
+            UpdateStatus();
+            var kind = Kind;
+            Exception error = null;
+            try { await Task.Run(() => h.Replace(() => services.NewPad(kind))); }
+            catch (Exception e) { error = e; }
+            if (error == null) { Ready(RunState.Running); return; }
+            state = RunState.Running;
+            Problem(error.Message);
+            await StopAsync();
+        }
+
+        void ShowKind()
+        {
+            Get<RadioButton>("KindXbox").IsChecked = !config.PlayStation;
+            Get<RadioButton>("KindPlayStation").IsChecked = config.PlayStation;
+            Get<TextBlock>("KindHelp").Text = !config.PlayStation ? L.T("Works with almost every PC game.")
+                : L.T("Games see a DualShock 4 and show its symbols: A becomes ✕, B ○, X ☐, Y △.") + (Simple ? " " + L.T("In simple mode, they still see your real controller as well: “Completely hidden” works better.") : "");
+            var name = new StackPanel { Orientation = Orientation.Horizontal };
+            name.Children.Add(new TextBlock { Text = config.Controller == "" ? L.T("Automatic") : Models.NameOf(config.Controller), MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis });
+            var arrow = Ui.Icon("\uE70D", "Muted", 10);
+            arrow.Margin = new Thickness(9, 2, 0, 0);
+            name.Children.Add(arrow);
+            Get<Button>("PadChoice").Content = name;
+            AutomationProperties.SetName(Get<Button>("PadChoice"), L.T("Controller used"));
+        }
+
+        IEnumerable<Driver> Needed()
+        {
+            if (!services.HasBus() && !waitingRestart.Contains(Driver.ViGEmBus.Name)) yield return Driver.ViGEmBus;
+            if (!services.CanHide() && !waitingRestart.Contains(Driver.HidHide.Name) && config.HideRealController) yield return Driver.HidHide;
+        }
+
+        void ShowDriverNote()
+        {
+            var needed = Needed().ToList();
+            var text = installing != null ? installText
+                : needed.Count == 2 ? L.T("Two drivers are missing: ViGEmBus creates the virtual controller, HidHide hides the real one.")
+                : needed.Contains(Driver.ViGEmBus) ? L.T("ViGEmBus is missing: it creates the virtual controller that games see.")
+                : needed.Count == 1 ? L.T("HidHide is missing: without it, games also see your real controller.")
+                : waitingRestart.Count > 0 ? L.T("Restart Windows to finish installing {0}.", string.Join(" + ", waitingRestart)) : "";
+            Get<FrameworkElement>("DriverNote").Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Get<TextBlock>("DriverNoteText").Text = text;
+            Get<TextBlock>("DriverNoteHelp").Visibility = needed.Count > 0 && installing == null ? Visibility.Visible : Visibility.Collapsed;
+            Get<TextBlock>("DriverNoteHelp").Text = L.T("The tool downloads the official version ({0} MB) and checks it, then Windows asks for your permission.", needed.Sum(d => d.Megabytes).ToString("0", L.Culture));
+            var install = Get<Button>("InstallDrivers");
+            install.Visibility = needed.Count > 0 && installing == null ? Visibility.Visible : Visibility.Collapsed;
+            install.Content = needed.Count == 2 ? L.T("Install both") : L.T("Install");
+            Get<Button>("SkipHidHide").Visibility = install.Visibility == Visibility.Visible && !needed.Contains(Driver.ViGEmBus) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void BuildDrivers()
+        {
+            hadBus = HasBus;
+            couldHide = CanHide;
+            var list = Get<StackPanel>("DriverList");
+            list.Children.Clear();
+            driverTexts.Clear();
+            DriverRow(list, Driver.ViGEmBus, L.T("Creates the virtual controller that games see."), services.HasBus());
+            DriverRow(list, Driver.HidHide, L.T("Hides the real controller. Not needed in simple mode."), services.CanHide());
+            ShowDriverNote();
+        }
+
+        void DriverRow(Panel list, Driver driver, string use, bool there)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 6) };
+            bool restart = waitingRestart.Contains(driver.Name);
+            if (!there && !restart)
+            {
+                var get = new Button { Style = Ui.Res<Style>("Button"), Content = L.T("Install"), Tag = "\uE896", IsEnabled = installing == null };
+                get.Click += async (s, e) => await InstallAsync(new[] { driver });
+                var page = new Button { Style = Ui.Res<Style>("Quiet"), Content = L.T("Official page"), ToolTip = driver.Page, Margin = new Thickness(0, 0, 4, 0) };
+                page.Click += (s, e) => Process.Start(driver.Page);
+                foreach (var b in new[] { get, page }) { DockPanel.SetDock(b, Dock.Right); row.Children.Add(b); }
+            }
+            var icon = Ui.Icon(there && !restart ? "\uE73E" : "\uE7BA", there && !restart ? "Accent" : "Amber");
+            icon.Margin = new Thickness(0, 0, 12, 0);
+            row.Children.Add(icon);
+            var texts = new StackPanel();
+            texts.Children.Add(new TextBlock { Text = restart ? L.T("{0}: restart Windows to finish", driver.Name) : there ? L.T("{0}: installed", driver.Name) : L.T("{0}: missing", driver.Name) });
+            var help = driverTexts[driver.Name] = new TextBlock { Text = installing == driver ? installText : use, Style = Ui.Res<Style>("Help") };
+            texts.Children.Add(help);
+            row.Children.Add(texts);
+            list.Children.Add(row);
+        }
+
+        void ShowInstall(Driver driver, InstallStep step, double part)
+        {
+            if (installing != driver) return;
+            var text = step == InstallStep.Download ? L.T("Downloading {0}: {1}%", driver.Name, Math.Floor(part * 100)) : step == InstallStep.Check ? L.T("Checking {0}…", driver.Name) : L.T("Installing {0}. Accept the Windows prompt, then wait a moment.", driver.Name);
+            if (text == installText) return;
+            installText = text;
+            TextBlock row;
+            if (driverTexts.TryGetValue(driver.Name, out row)) row.Text = text;
+            ShowDriverNote();
+        }
+
+        internal async Task InstallAsync(IEnumerable<Driver> wanted)
+        {
+            if (installing != null) return;
+            var list = wanted.ToList();
+            HideToast();
+            string problem = null;
+            Driver failed = null;
+            foreach (var driver in list)
+            {
+                var d = driver;
+                installing = d;
+                installText = L.T("Downloading {0}: {1}%", d.Name, 0);
+                BuildDrivers();
+                try
+                {
+                    bool restart = await Task.Run(() => services.Installer.Install(d, (step, part) => Dispatcher.BeginInvoke(new Action(() => ShowInstall(d, step, part)))));
+                    if (restart) waitingRestart.Add(d.Name);
+                }
+                catch (OperationCanceledException) { problem = L.T("Installation of {0} cancelled.", d.Name); }
+                catch (Exception e) { problem = L.T("{0} was not installed: {1}", d.Name, e.Message); failed = d; }
+                if (problem != null) break;
+            }
+            installing = null;
+            if (failed != null) Toast(problem, L.T("Official page"), () => Process.Start(failed.Page), true);
+            else if (problem != null) Toast(problem, isProblem: true);
+            else Toast(waitingRestart.Count > 0 ? L.T("Restart Windows to finish installing {0}.", string.Join(" + ", waitingRestart)) : L.T("Installed: {0}", string.Join(" + ", list.Select(d => d.Name))));
+            await DriversChanged();
+        }
+
+        // Also reached when a driver is installed or removed outside the tool.
+        async Task DriversChanged()
+        {
+            BuildDrivers();
+            ShowMode();
+            BuildRules();
+            UpdateStatus();
+            if (state == RunState.Running && wantHidden == Simple) await Restart();
+        }
+
+        void BuildAppearance()
+        {
+            var themes = Get<Panel>("ThemeList");
+            foreach (var theme in Palette.Themes)
+            {
+                var t = theme;
+                var look = new StackPanel();
+                look.Children.Add(new ThemePreview(t) { Width = 92, Height = 58 });
+                look.Children.Add(new TextBlock { Style = Ui.Res<Style>("Help"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 1) });
+                var tile = themeTiles[t.Id] = new RadioButton { Style = Ui.Res<Style>("Tile"), GroupName = "Theme", Content = look, Margin = new Thickness(0, 0, 6, 0) };
+                tile.Click += (s, e) => { config.Theme = t.Id; Recolour(); };
+                themes.Children.Add(tile);
+            }
+            var accents = Get<Panel>("AccentList");
+            foreach (var color in new[] { "" }.Concat(Palette.Accents))
+            {
+                var c = color;
+                var spot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(7) };
+                if (c.Length > 0) spot.Background = new SolidColorBrush(Palette.Parse(c));
+                var tile = accentTiles[c] = new RadioButton { Style = Ui.Res<Style>("Tile"), GroupName = "Accent", Content = spot };
+                tile.Click += (s, e) => { config.Accent = c; Recolour(); };
+                accents.Children.Add(tile);
+            }
+            hue = Get<HueStrip>("Hue");
+            hue.Picked += h => { config.Accent = Palette.Text(Palette.FromHue(h)); Recolour(); };
+        }
+
+        void Recolour()
+        {
+            Palette.Apply(config.Theme, config.Accent);
+            ShowAppearance();
+            ColourCaption();
+            saveTimer.Stop();
+            saveTimer.Start();
+        }
+
+        void ShowAppearance()
+        {
+            foreach (var t in Palette.Themes)
+            {
+                var tile = themeTiles[t.Id];
+                tile.IsChecked = config.Theme == t.Id;
+                ((TextBlock)((Panel)tile.Content).Children[1]).Text = L.T(t.Name);
+                AutomationProperties.SetName(tile, L.T(t.Name));
+            }
+            var own = Palette.Find(config.Theme).Accent;
+            foreach (var a in accentTiles)
+            {
+                a.Value.IsChecked = config.Accent == a.Key || a.Key.Length == 0 && config.Accent == own;
+                a.Value.Visibility = a.Key == own ? Visibility.Collapsed : Visibility.Visible; // already the first one
+                a.Value.ToolTip = a.Key.Length == 0 ? L.T("Colour of the theme") : null;
+                AutomationProperties.SetName(a.Value, a.Key.Length == 0 ? L.T("Colour of the theme") : L.T("Colour {0}", a.Key));
+            }
+            ((Border)accentTiles[""].Content).Background = new SolidColorBrush(Palette.Parse(own));
+            if (accentTiles.ContainsKey(config.Accent)) hue.Hue = -1;
+            else if (hue.Hue < 0 || Palette.Text(Palette.FromHue(hue.Hue)) != config.Accent) hue.Hue = Palette.Hue(Palette.Parse(config.Accent));
+        }
+
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+        void ColourCaption()
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
+            var c = Palette.Get("Surface");
+            int dark = Palette.Find(config.Theme).Light ? 0 : 1, caption = c.R | c.G << 8 | c.B << 16;
+            DwmSetWindowAttribute(handle, 20, ref dark, 4);
+            DwmSetWindowAttribute(handle, 35, ref caption, 4); // ignored before Windows 11
+        }
+
+        void BackUp()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "G7 Pro Turbo " + DateTime.Now.ToString("yyyy-MM-dd") + ".json", Filter = L.T("Settings (*.json)|*.json") };
+            if (dialog.ShowDialog(this) != true) return;
+            try { config.Save(dialog.FileName); Toast(L.T("Settings saved to a file")); }
+            catch (Exception e) { Toast(L.T("Settings not saved: {0}", e.Message), isProblem: true); }
+        }
+
+        internal async Task RestoreFile(string file)
+        {
+            Config found;
+            try { found = Config.ParseBackup(File.ReadAllText(file)); }
+            catch (Exception) { Toast(L.T("This file doesn't contain the settings of the tool."), isProblem: true); return; }
+            var old = Config.ParseBackup(config.ToText());
+            await Take(found);
+            Toast(L.T("Settings restored"), L.T("Cancel"), async () => await Take(old));
+        }
+
+        async Task Take(Config from)
+        {
+            config.Take(from);
+            SaveConfig();
+            UseSettings();
+            ColourCaption();
+            autoStart.IsChecked = config.StartOnOpen;
+            toTray.IsChecked = config.MinimizeToTray;
+            Get<RadioButton>(config.ShowMap ? "ViewMap" : "ViewList").IsChecked = true;
+            Localize();
+            if (state == RunState.Running) await Restart();
+        }
+
+        async Task CopyReport()
+        {
+            var text = await Task.Run(() => Report());
+            try { Clipboard.SetText(text); Toast(L.T("Report copied. Paste it where you ask for help.")); }
+            catch (ExternalException) { Toast(L.T("The clipboard is busy. Try again."), isProblem: true); }
+        }
+
+        // For someone who helps: no name, no serial number, no path.
+        internal string Report()
+        {
+            var h = host;
+            var lines = new List<string>();
+            lines.Add(AppName + " " + GetType().Assembly.GetName().Version.ToString(2) + ", Windows " + Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "?"));
+            lines.Add("ViGEmBus: " + (services.HasBus() ? VirtualPad.Version : "missing") + ", HidHide: " + (services.CanHide() ? HidHide.Version : "missing") + (waitingRestart.Count > 0 ? ", waiting for a restart" : ""));
+            var used = Seen;
+            var list = pads.List();
+            if (list.Count == 0) lines.Add("No controller");
+            foreach (var p in list) lines.Add("Slot " + p.Slot + ": " + p.Id + " " + p.Name + (p.Slot == pads.Own ? " (virtual, made by the tool)" : used != null && p.Slot == used.Slot ? " (used)" : ""));
+            lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", games see: " + (config.PlayStation ? "PS4" : "Xbox 360") + ", state: " + state);
+            if (h != null) lines.Add("Unplugged since start: " + h.Reconnections + ", replug done: " + (!wantHidden || replugged));
+            if (h != null && wantHidden && used != null)
+            {
+                bool covered = false;
+                try { lock (hidGate) covered = hidHide.CoversConnected(used); }
+                catch (Exception e) { lines.Add("HidHide: " + e.GetType().Name); }
+                lines.Add("Real controller hidden: " + covered);
+            }
+            lines.Add("Rules: " + string.Join(", ", config.Profile.Rules.GroupBy(r => r.Mode).Select(g => g.Count() + " " + g.Key)) + ". Rear keys: " + string.Join(", ", rear.Select(r => r.Key + "=" + r.Value)));
+            if (lastProblem != null) lines.Add("Last problem: " + lastProblem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
+            return string.Join("\r\n", lines);
+        }
+    }
+}

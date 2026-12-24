@@ -23,10 +23,10 @@ namespace G7ProTurbo
 
         public readonly string Folder;
         public Pads Pads = new Pads();
-        public Func<IVirtualPad> NewPad = () => new VirtualPad();
-        public Func<bool> HasBus = () => VirtualPad.Installed;
+        public Func<PadKind, IVirtualPad> NewPad = kind => new VirtualPad(kind);
+        public Func<bool> HasBus = () => VirtualPad.Installed, CanHide = () => HidHide.Installed;
         public HidHide HidHide;
-        public bool CanHide = HidHide.Installed;
+        public Installer Installer = new Installer();
         public Func<int> FrontProcess = MainWindow.ReadFrontProcess;
         public Func<int, string> ProcessName = MainWindow.ReadProcessName;
         public Func<Dictionary<string, string>> Programs = MainWindow.ReadPrograms;
@@ -58,7 +58,6 @@ namespace G7ProTurbo
     public partial class MainWindow : Window
     {
         const string AppName = "G7 Pro Turbo";
-        const int AdvancedMode = 0x6700;
         enum RunState { Stopped, Busy, Running }
 
         readonly Services services;
@@ -103,8 +102,10 @@ namespace G7ProTurbo
         Host host;
         bool replugged; // unplugged since it was hidden, so no program still has it open
         bool starting, checkingReplug, closeWhenReady, autoPending, loading = true;
-        int seenReconnections, slot = -1, productId;
+        int seenReconnections;
+        PadInfo idle; // controller found while stopped
         double nextSlow;
+        string busyText = "";
         Rule editing;
         Profile editingIn;
         string lastProblem;
@@ -118,6 +119,8 @@ namespace G7ProTurbo
         internal bool Busy { get { return state == RunState.Busy || checkingReplug; } }
         internal string StatusSummary { get { return statusTitle.Text + " : " + statusText.Text; } }
         internal string ToastMessage { get { return toast.Visibility == Visibility.Visible ? toastText.Text : ""; } }
+        int Slot { get { var h = host; var i = idle; return h != null ? h.Slot : i != null ? i.Slot : -1; } }
+        PadInfo Seen { get { var h = host; return h == null ? idle : h.Slot >= 0 ? h.Current : null; } }
         string ConfigPath { get { return Path.Combine(services.Folder, "config.json"); } }
 
         T Get<T>(string name) where T : class
@@ -141,8 +144,7 @@ namespace G7ProTurbo
                 config = new Config();
                 problem = L.T("config.json can't be read ({0}). A copy was kept: {1}", e.Message, Path.GetFileName(backup));
             }
-            Labels.Names = config.Names;
-            L.Use(config.Language);
+            UseSettings();
 
             Title = AppName;
             Width = 1180; Height = Math.Min(880, SystemParameters.WorkArea.Height - 40); MinWidth = 1020; MinHeight = 600;
@@ -206,6 +208,7 @@ namespace G7ProTurbo
             padView.Picked += PickOnDrawing;
             padView.Describe = Describe;
             BuildMap();
+            BuildOptions();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + GetType().Assembly.GetName().Version.ToString(2);
 
@@ -221,7 +224,13 @@ namespace G7ProTurbo
             toTray.IsChecked = config.MinimizeToTray;
             modeHidden.Click += async (s, e) => await SetMode(true);
             modeSimple.Click += async (s, e) => await SetMode(false);
-            Get<Button>("LeaveSimple").Click += async (s, e) => { if (services.CanHide) await SetMode(true); else tabs[3].IsChecked = true; };
+            Get<Button>("LeaveSimple").Click += async (s, e) =>
+            {
+                if (CanHide) { await SetMode(true); return; }
+                config.HideRealController = true;
+                SaveConfig();
+                if (services.CanHide()) ShowMode(); else await InstallAsync(new[] { Driver.HidHide });
+            };
             Get<RadioButton>("LanguageEn").Click += (s, e) => SetLanguage(L.English);
             Get<RadioButton>("LanguageFr").Click += (s, e) => SetLanguage(L.French);
             autoStart.Click += (s, e) => { config.StartOnOpen = autoStart.IsChecked == true; SaveConfig(); };
@@ -254,12 +263,13 @@ namespace G7ProTurbo
             foreach (var c in cards.Cast<Card>().Concat(triggerCards)) c.Localize();
             Get<TextBlock>("FolderText").Text = services.Folder + "\n" + L.T("The program is a single file: move it wherever you like, your settings follow.");
             BuildDrivers();
+            ShowAppearance();
             OpenProfile();
             ShowMode();
             UpdateStatus();
         }
 
-        bool Simple { get { return !config.HideRealController || !services.CanHide; } }
+        bool Simple { get { return !config.HideRealController || !CanHide; } }
 
         internal async Task SetMode(bool hidden)
         {
@@ -268,18 +278,18 @@ namespace G7ProTurbo
             SaveConfig();
             ShowMode();
             BuildRules();
-            if (state != RunState.Running) { UpdateStatus(); return; }
-            await StopAsync();
-            if (state == RunState.Stopped && !closeWhenReady) await StartAsync();
+            if (state == RunState.Running) await Restart(); else UpdateStatus();
         }
 
         void ShowMode()
         {
             modeHidden.IsChecked = !Simple;
             modeSimple.IsChecked = Simple;
-            Get<TextBlock>("ModeHelp").Text = !services.CanHide ? L.T("HidHide must be installed to hide the controller. Without it, only simple mode is available.")
+            Get<TextBlock>("ModeHelp").Text = !CanHide ? L.T("HidHide must be installed to hide the controller. Without it, only simple mode is available.")
                 : Simple ? L.T("Nothing to unplug: your game keeps the real controller and the tool only adds what your rules send. Best for rear buttons. Stick, trigger and vibration settings do nothing here, and a front button with a rule still sends itself.")
                 : L.T("Every setting works. If your game is already running when you click Start, unplug the controller and plug it back in once.");
+            ShowKind();
+            ShowDriverNote();
             Get<FrameworkElement>("SimpleNote").Visibility = Simple && (tabs[1].IsChecked == true || tabs[2].IsChecked == true) ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -294,23 +304,22 @@ namespace G7ProTurbo
             if (config.Maximized) WindowState = WindowState.Maximized;
         }
 
-        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
             var handle = new WindowInteropHelper(this).Handle;
-            int dark = 1, caption = 0x1E1916;
-            DwmSetWindowAttribute(handle, 20, ref dark, 4);
-            DwmSetWindowAttribute(handle, 35, ref caption, 4); // ignored before Windows 11
+            ColourCaption();
             HwndSource.FromHwnd(handle).AddHook(Hook);
             raw.Register(handle);
         }
+
+        const int WmPlugged = 0x219;
 
         IntPtr Hook(IntPtr window, int message, IntPtr w, IntPtr l, ref bool handled)
         {
             if (message == RawInput.WmInput) raw.Handle(l);
             else if (message == RawInput.WmDeviceChange) raw.Forget(l);
+            else if (message == WmPlugged) nextSlow = 0; // a controller shows up at once, on any port
             return IntPtr.Zero;
         }
 
@@ -346,7 +355,8 @@ namespace G7ProTurbo
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
-            if (state == RunState.Busy) { closeWhenReady = true; e.Cancel = true; }
+            if (Installing) { e.Cancel = true; Toast(L.T("Wait for the installation to finish."), isProblem: true); }
+            else if (state == RunState.Busy) { closeWhenReady = true; e.Cancel = true; }
             else
             {
                 config.Maximized = WindowState == WindowState.Maximized;
@@ -399,25 +409,31 @@ namespace G7ProTurbo
         {
             if (state != RunState.Stopped) return;
             autoPending = false;
-            if (!services.HasBus()) { Toast(L.T("The ViGEmBus driver, which creates the virtual controller, is missing."), L.T("Show"), () => tabs[3].IsChecked = true, true); return; }
-            if (pads.Find() < 0) { Toast(L.T("G7 Pro not found. Plug it in and try again."), isProblem: true); return; }
+            if (Installing) return;
+            if (!services.HasBus()) { Toast(L.T("The ViGEmBus driver, which creates the virtual controller, is missing."), L.T("Install"), async () => await InstallAsync(Needed()), true); return; }
+            if (!HasBus) { Toast(L.T("Restart Windows to finish installing {0}.", Driver.ViGEmBus.Name), isProblem: true); return; }
+            var real = pads.Find();
+            if (real == null) { Toast(L.T("Controller not found. Plug it in and try again."), isProblem: true); return; }
             state = RunState.Busy;
             starting = true;
             lastProblem = null;
             HideToast();
+            raw.Follow(real);
             raw.Clear();
             replugged = false;
             seenReconnections = 0;
             wantHidden = !Simple;
+            busyText = wantHidden ? L.T("Hiding the real controller from games.") : L.T("Creating the virtual controller.");
             UpdateStatus();
             var profile = config.Profile;
+            var kind = Kind;
             Exception error = null;
             try
             {
                 host = await Task.Run(() =>
                 {
-                    if (wantHidden) lock (hidGate) hidHide.Hide(exe);
-                    return new Host(profile, pads, () => raw.Down, services.NewPad, !wantHidden);
+                    if (wantHidden) lock (hidGate) hidHide.Hide(exe, real);
+                    return new Host(profile, pads, () => raw.Down, () => services.NewPad(kind), !wantHidden);
                 });
             }
             catch (Exception e) { error = e; }
@@ -435,6 +451,7 @@ namespace G7ProTurbo
             if (state != RunState.Running) return;
             state = RunState.Busy;
             starting = false;
+            busyText = L.T("Putting the controller back as before.");
             UpdateStatus();
             try { await Task.Run((Action)StopCore); }
             catch (Exception e) { Toast(L.T("The real controller could not be shown again: {0}", e.Message), isProblem: true); }
@@ -451,7 +468,7 @@ namespace G7ProTurbo
         void Ready(RunState next)
         {
             state = next;
-            slot = -1;
+            idle = null;
             nextSlow = 0;
             UpdateStatus();
             if (closeWhenReady) Close();
@@ -466,7 +483,7 @@ namespace G7ProTurbo
             lock (hidGate) hidHide.Restore();
         }
 
-        async void CheckReplug()
+        async void CheckReplug(PadInfo pad)
         {
             checkingReplug = true;
             Exception error = null;
@@ -477,8 +494,8 @@ namespace G7ProTurbo
                 {
                     lock (hidGate)
                     {
-                        if (!wantHidden || hidHide.CoversConnected()) return true;
-                        hidHide.Hide(exe);
+                        if (!wantHidden || hidHide.CoversConnected(pad)) return true;
+                        hidHide.Hide(exe, pad);
                         return false;
                     }
                 });
@@ -488,14 +505,13 @@ namespace G7ProTurbo
             if (state != RunState.Running) return;
             if (error != null) { Problem(error.Message); await StopAsync(); return; }
             replugged = covered;
-            if (!covered) Toast(L.T("This is not the same USB port: unplug and replug it once more."), isProblem: true);
+            if (!covered) Toast(L.T("This USB port is new for the tool: unplug the controller and plug it back in once more."), isProblem: true);
             UpdateStatus();
         }
 
         Pad ReadPad()
         {
-            var h = host;
-            int s = h != null ? h.Slot : slot;
+            int s = Slot;
             Pad p;
             return s >= 0 && pads.TryRead(s, out p) ? p : new Pad();
         }
@@ -507,18 +523,18 @@ namespace G7ProTurbo
             if (now >= nextSlow)
             {
                 nextSlow = now + 400;
-                Pad ignored;
-                if (h == null && (slot < 0 || !pads.TryRead(slot, out ignored))) slot = pads.Find();
-                int current = h != null ? h.Slot : slot;
-                productId = current >= 0 ? pads.ProductId(current) : 0;
+                if (h == null) idle = pads.Find();
+                var current = Seen;
+                if (current != null) raw.Follow(current);
+                if (!Installing && (hadBus != HasBus || couldHide != CanHide)) { var ignored = DriversChanged(); }
                 if (h != null && h.Failure != null) { Problem(h.Failure.Message); ToggleRun(); }
                 else if (h != null && state == RunState.Running && !checkingReplug && h.Slot >= 0 && h.Reconnections != seenReconnections)
                 {
                     seenReconnections = h.Reconnections;
-                    if (wantHidden) CheckReplug();
+                    if (wantHidden) CheckReplug(h.Current);
                 }
                 WatchGames();
-                if (autoPending && state == RunState.Stopped && current >= 0 && !loading) ToggleRun();
+                if (autoPending && state == RunState.Stopped && current != null && !loading && !Installing && HasBus) ToggleRun();
                 UpdateStatus();
             }
             bool visible = IsVisible && WindowState != WindowState.Minimized;
@@ -535,14 +551,14 @@ namespace G7ProTurbo
                 var shown = editor.Tick(input, now);
                 if (shown.HasValue) { sent = shown.Value.Held(); output = shown; }
             }
-            bool connected = h != null ? h.Slot >= 0 : slot >= 0;
+            bool connected = Slot >= 0;
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
             if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
             var down = raw.Down;
             if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
             else { padView.Show(connected, input, sent, output, now); padView.ShowRear(RearDown(down)); }
             foreach (var c in rearChips) Highlight(c.Value, down.Contains(c.Key));
-            foreach (var l in lights) l.Value.Fill = Ui.Brush(h != null && h.IsActive(l.Key) ? "Green" : "LineStrong");
+            foreach (var l in lights) l.Value.Fill = Ui.Brush(h != null && h.IsActive(l.Key) ? "Accent" : "LineStrong");
         }
 
         static void Highlight(Border chip, bool on)
@@ -575,40 +591,12 @@ namespace G7ProTurbo
 
         async Task TestVibration()
         {
-            int s = host != null ? host.Slot : slot;
+            int s = Slot;
             if (s < 0) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             byte power = (byte)(255 * config.Profile.Vibration / 100);
             pads.Rumble(s, power, power);
             await Task.Delay(500);
             pads.Rumble(s, 0, 0);
-        }
-
-        void BuildDrivers()
-        {
-            var list = Get<StackPanel>("DriverList");
-            list.Children.Clear();
-            Driver(list, "ViGEmBus", L.T("Creates the virtual controller that games see."), services.HasBus(), VirtualPad.DownloadPage);
-            Driver(list, "HidHide", L.T("Hides the real controller. Not needed in simple mode."), services.CanHide, HidHide.DownloadPage);
-        }
-
-        void Driver(Panel list, string name, string use, bool there, string page)
-        {
-            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 6) };
-            if (!there)
-            {
-                var get = new Button { Style = Ui.Res<Style>("Button"), Content = L.T("Official page"), Tag = "\uE896", ToolTip = page };
-                get.Click += (s, e) => System.Diagnostics.Process.Start(page);
-                DockPanel.SetDock(get, Dock.Right);
-                row.Children.Add(get);
-            }
-            var icon = Ui.Icon(there ? "\uE73E" : "\uE7BA", there ? "Green" : "Amber");
-            icon.Margin = new Thickness(0, 0, 12, 0);
-            row.Children.Add(icon);
-            var texts = new StackPanel();
-            texts.Children.Add(new TextBlock { Text = there ? L.T("{0}: installed", name) : L.T("{0}: missing. Install it, then restart the tool.", name) });
-            texts.Children.Add(new TextBlock { Text = use, Style = Ui.Res<Style>("Help") });
-            row.Children.Add(texts);
-            list.Children.Add(row);
         }
 
         IEnumerable<Rule> RulesOf(string signal) { return Rules.Where(r => Rule.Parts(r.Source).Contains(signal)); }
@@ -631,15 +619,15 @@ namespace G7ProTurbo
         void UpdateStatus()
         {
             var h = host;
-            bool running = state == RunState.Running && h != null, found = running ? h.Slot >= 0 : slot >= 0;
+            bool running = state == RunState.Running && h != null, found = Slot >= 0;
             string icon, color, title, text;
-            if (state == RunState.Busy) { icon = "\uE895"; color = "Muted"; title = L.T("One moment"); text = !starting ? L.T("Putting the controller back as before.") : wantHidden ? L.T("Hiding the real controller from games.") : L.T("Creating the virtual controller."); }
-            else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the G7 Pro back in by USB: everything will resume on its own.") : L.T("Plug in the G7 Pro by USB."); }
+            if (state == RunState.Busy) { icon = "\uE895"; color = "Muted"; title = L.T("One moment"); text = busyText; }
+            else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, on any USB port."); }
             else if (!running && lastProblem != null) { icon = "\uE7BA"; color = "Amber"; title = L.T("Stopped because of a problem"); text = lastProblem; }
             else if (!running) { icon = "\uE71A"; color = "Muted"; title = L.T("Stopped"); text = L.T("Your settings do nothing until the tool is started."); }
-            else if (!wantHidden) { icon = "\uE73E"; color = "Green"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
-            else if (!replugged) { icon = "\uE88E"; color = "Amber"; title = L.T("Unplug the controller, then plug it back in"); text = L.T("Same USB port, so that nothing is doubled. To avoid this step, choose simple mode in Options."); }
-            else { icon = "\uE73E"; color = "Green"; title = L.T("Active"); text = L.T("Profile “{0}”. You can play, keep the tool open.", config.Profile.Name); }
+            else if (!wantHidden) { icon = "\uE73E"; color = "Accent"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
+            else if (!replugged) { icon = "\uE88E"; color = "Amber"; title = L.T("Unplug the controller, then plug it back in"); text = L.T("So that nothing is doubled in your game. To avoid this step, choose simple mode in Options."); }
+            else { icon = "\uE73E"; color = "Accent"; title = L.T("Active"); text = L.T("Profile “{0}”. You can play, keep the tool open.", config.Profile.Name); }
             if (statusIcon.Text != icon && !loading) Motion.Pop(statusIcon);
             statusIcon.Text = icon;
             statusIcon.Foreground = statusHalo.Fill = Ui.Brush(color);
@@ -652,11 +640,15 @@ namespace G7ProTurbo
             start.Tag = on ? "\uE71A" : "\uE768";
             start.Style = Ui.Res<Style>(on ? "Button" : "Go");
             start.IsEnabled = state == RunState.Running || state == RunState.Stopped && found;
-            Get<FrameworkElement>("ModeChoice").IsEnabled = services.CanHide && !Busy;
-            padDot.Fill = Ui.Brush(found ? "Green" : "Red");
-            padText.Text = found ? L.T("Plugged in") : L.T("Not plugged in");
-            bool standard = found && StandardMode;
+            Get<FrameworkElement>("ModeChoice").IsEnabled = CanHide && !Busy;
+            Get<FrameworkElement>("KindChoice").IsEnabled = Get<FrameworkElement>("PadChoice").IsEnabled = !Busy;
+            var seen = Seen;
+            padDot.Fill = Ui.Brush(found ? "Accent" : "Red");
+            padText.Text = seen != null ? seen.Name : L.T("Not plugged in");
+            Get<TextBlock>("PadChoiceHelp").Text = seen != null ? L.T("In use: {0}", seen.Name) : L.T("Not plugged in");
+            bool standard = StandardMode, other = seen != null && !seen.IsGameSir;
             rearHelp.Text = standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
+                : rearChips.Count == 0 && other ? L.T("Rear buttons show up here if your controller can send keyboard keys with them.")
                 : rearChips.Count == 0 ? L.T("Press a rear button: it will show up here. If not, assign it a key in GameSir Nexus.") : "";
             rearHelp.Foreground = Ui.Brush(standard ? "Amber" : "Muted");
             rearHelp.Visibility = rearHelp.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -700,7 +692,7 @@ namespace G7ProTurbo
             ShowEditor(false);
             Changed();
             if (i < 0) Motion.Enter(ruleList.Children[Rules.Count - 1], 0, 14, 260, 80);
-            if (state == RunState.Stopped && slot >= 0) Toast(L.T("Rule saved"), L.T("Start"), async () => await StartAsync());
+            if (state == RunState.Stopped && Slot >= 0) Toast(L.T("Rule saved"), L.T("Start"), async () => await StartAsync());
             else Toast(L.T("Rule saved"));
         }
 
@@ -862,7 +854,7 @@ namespace G7ProTurbo
             StopLearning();
             toastText.Text = text;
             toastIcon.Text = isProblem ? "\uE7BA" : "\uE73E";
-            toastIcon.Foreground = Ui.Brush(isProblem ? "Amber" : "Green");
+            toastIcon.Foreground = Ui.Brush(isProblem ? "Amber" : "Accent");
             toastIcon.Visibility = isProblem || label == null ? Visibility.Visible : Visibility.Collapsed;
             toastClick = action;
             toastAction.Content = label;

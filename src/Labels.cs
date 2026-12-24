@@ -14,22 +14,38 @@ namespace G7ProTurbo
             { 0xB5, "Next" }, { 0xB6, "Previous" }, { 0xB7, "Stop" }, { 0xCD, "Play/Pause" }, { 0xE2, "Mute" }, { 0xE9, "Volume +" }, { 0xEA, "Volume -" }
         };
 
-        static readonly string[] ShortNames = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "↑", "↓", "←", "→", "View", "Menu", "Guide", "LS ↑", "LS ↓", "LS ←", "LS →", "RS ↑", "RS ↓", "RS ←", "RS →" };
+        static readonly string[] ShortNames = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "↑", "↓", "←", "→", "View", "Menu", "Guide", "Touchpad", "LS ↑", "LS ↓", "LS ←", "LS →", "RS ↑", "RS ↓", "RS ←", "RS →" };
         static readonly string[] LongNames =
         {
             "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3 (left stick click)", "R3 (right stick click)",
-            "D-pad up", "D-pad down", "D-pad left", "D-pad right", "View", "Menu", "Guide (Xbox)",
+            "D-pad up", "D-pad down", "D-pad left", "D-pad right", "View", "Menu", "Guide (Xbox)", "Touchpad (PS4)",
             "Left stick up", "Left stick down", "Left stick left", "Left stick right",
             "Right stick up", "Right stick down", "Right stick left", "Right stick right"
         };
+
+        static readonly string[] PlayStationNames = { "\u2715", "\u25CB", "\u2610", "\u25B3", "L1", "R1", "L2", "R2", "L3", "R3", "\u2191", "\u2193", "\u2190", "\u2192", "Share", "Options", "PS", "Touchpad" };
+        static readonly string[] PlayStationLong = { "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "L3 (left stick click)", "R3 (right stick click)", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Share", "Options", "PS", "Touchpad click" };
+
+        // True when games see a PS4 controller.
+        public static bool PlayStation;
+
+        // Name on the controller seen by the game. The one in your hands keeps its own names.
+        public static string Sent(Btn b) { return PlayStation && (int)b < PlayStationNames.Length ? PlayStationNames[(int)b] : Short(b); }
+        public static string Sent(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Sent)); }
+        public static string LongSent(Btn b) { return PlayStation && (int)b < PlayStationLong.Length ? Translated(PlayStationLong[(int)b]) : Long(b); }
 
         public static string Short(Btn b) { return ShortNames[(int)b]; }
         public static string Short(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Short)); }
 
         public static string Long(Btn b)
         {
-            var name = LongNames[(int)b];
-            return name.Contains("stick") || name.StartsWith("D-pad") ? L.T(name) : name;
+            return Translated(LongNames[(int)b]);
+        }
+
+        static readonly string[] Words = { "Cross", "Circle", "Square", "Triangle" };
+        static string Translated(string name)
+        {
+            return name.Contains("stick") || name.StartsWith("D-pad") || name.StartsWith("Touchpad") || Words.Contains(name) ? L.T(name) : name;
         }
 
         public static string Source(string s)
@@ -83,7 +99,7 @@ namespace G7ProTurbo
             if (r.Validate() != null) return L.T("rule to fix");
             if (r.Mode == RuleMode.Block) return L.T("disabled");
             if (r.Mode == RuleMode.Macro) return L.T("macro");
-            var target = Short(MacroText.ParseButtons(r.Target));
+            var target = Sent(MacroText.ParseButtons(r.Target));
             return r.Mode == RuleMode.Turbo ? L.T("turbo {0}", target) : L.T("sends {0}", target);
         }
 
@@ -131,7 +147,7 @@ namespace G7ProTurbo
             }
             else
             {
-                var target = Short(MacroText.ParseButtons(r.Target));
+                var target = Sent(MacroText.ParseButtons(r.Target));
                 end = r.Mode == RuleMode.Turbo ? L.T("{0} is pressed {1} times per second.", target, Rate(r.RateHz)) : L.T("{0} stays pressed.", target);
             }
             return start + " " + end;

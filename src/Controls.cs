@@ -16,6 +16,8 @@ namespace G7ProTurbo
         public static Application Start()
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            app.Resources.MergedDictionaries.Add(Palette.Brushes());
+            Palette.Apply(null, null);
             app.Resources.MergedDictionaries.Add((ResourceDictionary)Load("Theme.xaml"));
             ToolTipService.InitialShowDelayProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(500));
             ToolTipService.BetweenShowDelayProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(400));
@@ -36,11 +38,12 @@ namespace G7ProTurbo
         public static T Res<T>(string key) { return (T)Application.Current.Resources[key]; }
         public static Brush Brush(string key) { return Res<Brush>(key); }
 
-        static Brush Solid(byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromRgb(r, g, b)); x.Freeze(); return x; }
-        static readonly Brush[] Face = { Solid(0x6B, 0xD6, 0x7F), Solid(0xFF, 0x76, 0x76), Solid(0x6A, 0xB0, 0xFF), Solid(0xFF, 0xCF, 0x5C) };
-        public static readonly Brush Neutral = Solid(0xC9, 0xCF, 0xD9);
+        static readonly string[] Face = { "FaceA", "FaceB", "FaceX", "FaceY" }, PlayStationFace = { "FaceX", "FaceB", "Pink", "FaceA" };
+        public static Brush Neutral { get { return Brush("Neutral"); } }
 
-        public static Brush Tint(Btn b) { return b <= Btn.Y ? Face[(int)b] : Neutral; }
+        public static Brush Tint(Btn b) { return b <= Btn.Y ? Brush(Face[(int)b]) : Neutral; }
+        // Colour on the controller seen by the game.
+        public static Brush SentTint(Btn b) { return b <= Btn.Y && Labels.PlayStation ? Brush(PlayStationFace[(int)b]) : Tint(b); }
 
         public static TextBlock Icon(string glyph, string brush = "Muted", double size = 14)
         {
@@ -67,7 +70,7 @@ namespace G7ProTurbo
 
         public static void AddChips(Panel panel, IEnumerable<Btn> buttons)
         {
-            foreach (var b in buttons) panel.Children.Add(Chip(Labels.Short(b), Tint(b)));
+            foreach (var b in buttons) panel.Children.Add(Chip(Labels.Sent(b), SentTint(b)));
         }
 
         static readonly Dictionary<Tuple<string, double, Brush, bool>, FormattedText> texts = new Dictionary<Tuple<string, double, Brush, bool>, FormattedText>();
@@ -90,7 +93,6 @@ namespace G7ProTurbo
             if (pens.TryGetValue(key, out p)) return p;
             p = pens[key] = new Pen(Brush(brush), width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             if (dashed) p.DashStyle = new DashStyle(new double[] { 2, 3 }, 0);
-            p.Freeze();
             return p;
         }
 
@@ -116,13 +118,15 @@ namespace G7ProTurbo
             new[] { Btn.LB, Btn.RB, Btn.LT, Btn.RT },
             new[] { Btn.Up, Btn.Down, Btn.Left, Btn.Right },
             new[] { Btn.L3, Btn.R3 },
-            new[] { Btn.View, Btn.Menu, Btn.Guide },
+            new[] { Btn.View, Btn.Menu, Btn.Guide, Btn.Touchpad },
             new[] { Btn.LUp, Btn.LDown, Btn.LLeft, Btn.LRight },
             new[] { Btn.RUp, Btn.RDown, Btn.RLeft, Btn.RRight }
         };
         readonly Dictionary<Btn, ToggleButton> keys = new Dictionary<Btn, ToggleButton>();
 
         public event Action Changed;
+        // Shows the names of the controller seen by the game.
+        public bool ForGame { get; set; }
 
         public ButtonGrid()
         {
@@ -131,28 +135,40 @@ namespace G7ProTurbo
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0) };
                 foreach (var b in group)
                 {
-                    var key = new ToggleButton { Content = Labels.Short(b) };
+                    var key = new ToggleButton();
                     key.SetResourceReference(StyleProperty, "PadKey");
-                    key.Foreground = Ui.Tint(b);
                     key.Click += (s, e) => { if (Changed != null) Changed(); };
                     keys[b] = key;
                     row.Children.Add(key);
                 }
                 Children.Add(row);
             }
+            Relabel();
         }
 
-        void ILocalized.Localize()
+        void ILocalized.Localize() { Relabel(); }
+
+        void Relabel()
         {
-            foreach (var k in keys) { k.Value.ToolTip = Labels.Long(k.Key); AutomationProperties.SetName(k.Value, Labels.Long(k.Key)); }
+            foreach (var k in keys)
+            {
+                k.Value.Content = ForGame ? Labels.Sent(k.Key) : Labels.Short(k.Key);
+                k.Value.Foreground = ForGame ? Ui.SentTint(k.Key) : Ui.Tint(k.Key);
+                var about = ForGame ? Labels.LongSent(k.Key) : Labels.Long(k.Key);
+                k.Value.ToolTip = about;
+                AutomationProperties.SetName(k.Value, about);
+            }
+            ShowTouchpad();
         }
+
+        void ShowTouchpad() { var k = keys[Btn.Touchpad]; k.Visibility = ForGame && Labels.PlayStation || k.IsChecked == true ? Visibility.Visible : Visibility.Collapsed; }
 
         internal List<string> ToolTips { get { return keys.Values.Select(k => (string)k.ToolTip).ToList(); } }
 
         public List<Btn> Selected
         {
             get { return keys.Where(k => k.Value.IsChecked == true).Select(k => k.Key).OrderBy(b => b).ToList(); }
-            set { foreach (var k in keys) k.Value.IsChecked = value.Contains(k.Key); }
+            set { foreach (var k in keys) k.Value.IsChecked = value.Contains(k.Key); ShowTouchpad(); }
         }
     }
 
@@ -184,8 +200,8 @@ namespace G7ProTurbo
             if (settings.Outer < 100) dc.DrawEllipse(null, Ui.Pen("Muted", 1, true), c, r * settings.Outer / 100, r * settings.Outer / 100);
             if (settings.DeadZone > 0) dc.DrawEllipse(Ui.Brush("Raised"), Ui.Pen("Muted", 1, true), c, r * settings.DeadZone / 100, r * settings.DeadZone / 100);
             Func<Point, Point> at = p => { double k = Math.Max(1, new Vector(p.X, p.Y).Length); return new Point(c.X + p.X / k * r, c.Y - p.Y / k * r); };
-            if (sent.X != 0 || sent.Y != 0) dc.DrawLine(Ui.Pen("Green", 1.5), c, at(sent));
-            dc.DrawEllipse(Ui.Brush("Green"), null, at(sent), 6, 6);
+            if (sent.X != 0 || sent.Y != 0) dc.DrawLine(Ui.Pen("Accent", 1.5), c, at(sent));
+            dc.DrawEllipse(Ui.Brush("Accent"), null, at(sent), 6, 6);
             dc.DrawEllipse(null, Ui.Pen("Text", 2), at(raw), 8, 8);
         }
     }
@@ -204,12 +220,71 @@ namespace G7ProTurbo
         }
         public void Change(StickSettings s) { settings = s; InvalidateVisual(); }
 
+        // Three points to drag: dead zone and first step, response, maximum.
+        const double Reach = 14;
+        int hover = -1, held = -1;
+        public event Action Dragged;
+
+        double Size { get { return Math.Max(1, Math.Min(ActualWidth, ActualHeight) - 12); } }
+        Point At(double x, double y) { return new Point((ActualWidth - Size) / 2 + x * Size, (ActualHeight + Size) / 2 - y * Size); }
+
+        Point[] Grips()
+        {
+            double low = settings.DeadZone / 100.0, high = settings.Outer / 100.0, middle = (low + high) / 2;
+            return new[] { At(low, settings.AntiDead / 100.0), At(middle, settings.Respond(middle)), At(high, 1) };
+        }
+
+        int GripAt(Point p)
+        {
+            var grips = Grips();
+            int best = Enumerable.Range(0, grips.Length).OrderBy(i => (grips[i] - p).Length).First();
+            return (grips[best] - p).Length <= Reach ? best : -1;
+        }
+
+        internal void Drag(int grip, double x, double y)
+        {
+            Func<double, int> percent = v => (int)Math.Round(v * 100);
+            if (grip == 0)
+            {
+                settings.DeadZone = percent(x);
+                settings.AntiDead = y < .04 ? 0 : percent(y);
+            }
+            else if (grip == 2) settings.Outer = percent(x);
+            else
+            {
+                double first = settings.AntiDead / 100.0, part = Math.Max(.01, Math.Min(.99, (y - first) / (1 - first)));
+                settings.Curve = 5 * (int)Math.Round(Math.Log(Math.Log(part) / Math.Log(.5), 2) / 1.5 * 20);
+            }
+            settings.Repair();
+            if (Dragged != null) Dragged();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            var p = e.GetPosition(this);
+            if (held >= 0) { var zero = At(0, 0); Drag(held, (p.X - zero.X) / Size, (zero.Y - p.Y) / Size); return; }
+            int over = GripAt(p);
+            if (over == hover) return;
+            hover = over;
+            Cursor = over == 0 ? Cursors.SizeAll : over == 1 ? Cursors.SizeNS : over == 2 ? Cursors.SizeWE : null;
+            InvalidateVisual();
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            held = GripAt(e.GetPosition(this));
+            if (held >= 0) CaptureMouse();
+        }
+
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { ReleaseMouseCapture(); }
+        protected override void OnLostMouseCapture(MouseEventArgs e) { held = -1; InvalidateVisual(); }
+        protected override void OnMouseLeave(MouseEventArgs e) { if (held >= 0) return; hover = -1; InvalidateVisual(); }
+
         protected override void OnRender(DrawingContext dc)
         {
-            double size = Math.Min(ActualWidth, ActualHeight) - 8;
-            if (size <= 0) return;
-            double left = (ActualWidth - size) / 2, bottom = (ActualHeight + size) / 2;
-            Func<double, double, Point> at = (x, y) => new Point(left + x * size, bottom - y * size);
+            if (Math.Min(ActualWidth, ActualHeight) <= 12) return;
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); // receives the mouse everywhere
+            Func<double, double, Point> at = At;
             dc.DrawRoundedRectangle(Ui.Brush("Bg"), Ui.Pen("LineStrong", 1.5), new Rect(at(0, 1), at(1, 0)), 8, 8);
             dc.DrawLine(Ui.Pen("LineStrong", 1.5, true), at(0, 0), at(1, 1));
             var curve = new StreamGeometry();
@@ -222,7 +297,9 @@ namespace G7ProTurbo
             }
             curve.Freeze();
             dc.DrawGeometry(null, Ui.Pen("Text", 2), curve);
-            if (tilt > 0) dc.DrawEllipse(Ui.Brush("Green"), null, at(tilt, settings.Respond(tilt)), 5, 5);
+            if (tilt > 0) dc.DrawEllipse(Ui.Brush("Accent"), null, at(tilt, settings.Respond(tilt)), 5, 5);
+            var grips = Grips();
+            for (int i = 0; i < grips.Length; i++) dc.DrawEllipse(Ui.Brush(i == hover ? "Text" : "Surface"), Ui.Pen("Text", 2), grips[i], i == hover ? 6 : 4.5, i == hover ? 6 : 4.5);
         }
     }
 
@@ -247,7 +324,7 @@ namespace G7ProTurbo
             double w = ActualWidth, h = (ActualHeight - 6) / 2;
             if (w <= 0 || h <= 0) return;
             Bar(dc, 0, h, raw, "Text");
-            Bar(dc, h + 6, h, sent, "Green");
+            Bar(dc, h + 6, h, sent, "Accent");
             Action<int> mark = p => dc.DrawLine(Ui.Pen("Muted", 1.5, true), new Point(w * p / 100, 0), new Point(w * p / 100, h));
             if (settings.Start > 0) mark(settings.Start);
             if (settings.End < 100 && !settings.Instant) mark(settings.End);
@@ -264,6 +341,66 @@ namespace G7ProTurbo
         }
     }
 
+    // A small drawing of the window in the colours of a theme.
+    class ThemePreview : FrameworkElement
+    {
+        readonly Theme theme;
+        public ThemePreview(Theme t) { theme = t; }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            Func<string, Brush> brush = c => new SolidColorBrush(Palette.Parse(c));
+            double w = ActualWidth, h = ActualHeight;
+            dc.DrawRoundedRectangle(brush(theme.Bg), new Pen(brush(theme.LineStrong), 1), new Rect(.5, .5, w - 1, h - 1), 7, 7);
+            dc.DrawRoundedRectangle(brush(theme.Surface), new Pen(brush(theme.Line), 1), new Rect(8.5, 9.5, 30, h - 19), 4, 4);
+            dc.DrawEllipse(brush(theme.Accent), null, new Point(23.5, h / 2), 6, 6);
+            dc.DrawRoundedRectangle(brush(theme.Text), null, new Rect(47, 12, 30, 4), 2, 2);
+            dc.DrawRoundedRectangle(brush(theme.Muted), null, new Rect(47, 21, 22, 3), 1.5, 1.5);
+            dc.DrawRoundedRectangle(brush(theme.Accent), null, new Rect(47, h - 21, 26, 10), 4, 4);
+        }
+    }
+
+    public class HueStrip : FrameworkElement
+    {
+        static readonly Brush rainbow = Rainbow();
+        double hue = -1;
+        public event Action<double> Picked;
+
+        // Below 0: no mark, the colour comes from somewhere else.
+        public double Hue { get { return hue; } set { if (hue == value) return; hue = value; InvalidateVisual(); } }
+
+        static Brush Rainbow()
+        {
+            var stops = new GradientStopCollection(Enumerable.Range(0, 13).Select(i => new GradientStop(Palette.FromHue(i * 30 % 360), i / 12.0)));
+            var b = new LinearGradientBrush(stops, 0);
+            b.Freeze();
+            return b;
+        }
+
+        internal void Pick(double wanted) { Hue = Math.Max(0, Math.Min(359, wanted)); if (Picked != null) Picked(Hue); }
+        void Pick(MouseEventArgs e) { if (ActualWidth > 0) Pick(e.GetPosition(this).X / ActualWidth * 360); }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { CaptureMouse(); Focus(); Pick(e); }
+        protected override void OnMouseMove(MouseEventArgs e) { if (IsMouseCaptured) Pick(e); }
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { ReleaseMouseCapture(); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.Key != Key.Left && e.Key != Key.Right) return;
+            Pick(Math.Max(0, hue) + (e.Key == Key.Right ? 5 : -5));
+            e.Handled = true;
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            double middle = ActualHeight / 2;
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+            dc.DrawRoundedRectangle(rainbow, null, new Rect(0, middle - 5, ActualWidth, 10), 5, 5);
+            if (hue < 0) return;
+            var c = new Point(Math.Max(9, Math.Min(ActualWidth - 9, hue / 360 * ActualWidth)), middle);
+            dc.DrawEllipse(Ui.Brush("Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
+        }
+    }
+
     public class TurboWave : FrameworkElement
     {
         double rate = 12, duty = 50;
@@ -274,7 +411,7 @@ namespace G7ProTurbo
         {
             dc.DrawRoundedRectangle(Ui.Brush("Bg"), null, new Rect(RenderSize), 6, 6);
             double period = (ActualWidth - 8) / rate;
-            for (int i = 0; i < (int)rate; i++) dc.DrawRoundedRectangle(Ui.Brush("Green"), null, new Rect(4 + i * period, 5, Math.Max(1, period * duty / 100), Math.Max(0, ActualHeight - 10)), 2, 2);
+            for (int i = 0; i < (int)rate; i++) dc.DrawRoundedRectangle(Ui.Brush("Accent"), null, new Rect(4 + i * period, 5, Math.Max(1, period * duty / 100), Math.Max(0, ActualHeight - 10)), 2, 2);
         }
     }
 
@@ -316,7 +453,7 @@ namespace G7ProTurbo
             if (i == hover) return;
             hover = i;
             Cursor = i >= 0 ? Cursors.Hand : null;
-            ToolTip = i >= 0 ? (steps[i].Buttons.Count == 0 ? L.T("Pause") : Labels.Short(steps[i].Buttons)) + ", " + Labels.Duration(steps[i].Ms) : null;
+            ToolTip = i >= 0 ? (steps[i].Buttons.Count == 0 ? L.T("Pause") : Labels.Sent(steps[i].Buttons)) + ", " + Labels.Duration(steps[i].Ms) : null;
             InvalidateVisual();
         }
         protected override void OnMouseLeave(MouseEventArgs e) { hover = -1; InvalidateVisual(); }
@@ -336,11 +473,11 @@ namespace G7ProTurbo
                 bool pause = step.Buttons.Count == 0;
                 var r = blocks[i];
                 r = new Rect(r.X + 1, r.Y, Math.Max(1, r.Width - 2), r.Height);
-                var color = pause ? Ui.Brush("Raised") : Ui.Tint(step.Buttons[0]);
+                var color = pause ? Ui.Brush("Raised") : Ui.SentTint(step.Buttons[0]);
                 dc.PushOpacity(pause || i == selected || i == hover ? 1 : .8);
                 dc.DrawRoundedRectangle(color, i == selected ? new Pen(Ui.Brush("Text"), 2) : null, r, 4, 4);
                 dc.Pop();
-                var t = Ui.Text(pause ? "-" : Labels.Short(step.Buttons), 12, pause ? Ui.Brush("Muted") : Ui.Brush("OnLight"));
+                var t = Ui.Text(pause ? "-" : Labels.Sent(step.Buttons), 12, pause ? Ui.Brush("Muted") : Ui.Brush("OnLight"));
                 if (t.Width + 8 < r.Width) Ui.Centered(dc, t, r.X + r.Width / 2, r.Y + r.Height / 2);
             }
             if (playhead < 0) return;

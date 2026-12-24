@@ -199,7 +199,7 @@ namespace G7ProTurbo
         {
             double k = Scale();
             if (k <= 0) return;
-            if (line == null) { line = Ui.Pen("LineStrong", 1.5); strong = Ui.Pen("Muted", 1.5); thick = Ui.Pen("Text", 2); sentRing = Ui.Pen("Green", 2); }
+            if (line == null) { line = Ui.Pen("LineStrong", 1.5); strong = Ui.Pen("Muted", 1.5); thick = Ui.Pen("Text", 2); sentRing = Ui.Pen("Accent", 2); }
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); // receives the mouse everywhere
             dc.PushTransform(new TranslateTransform((ActualWidth - W * k) / 2, (ActualHeight - H * k) / 2));
             dc.PushTransform(new ScaleTransform(k, k));
@@ -233,7 +233,7 @@ namespace G7ProTurbo
             bool down = input.IsDown(b);
             double g = glow[(int)b];
             if (down && g <= 0) dc.DrawGeometry(Ui.Brush("Text"), null, shape);
-            if (g > 0) { dc.PushOpacity(g); dc.DrawGeometry(Ui.Brush("Green"), null, shape); dc.Pop(); }
+            if (g > 0) { dc.PushOpacity(g); dc.DrawGeometry(Ui.Brush("Accent"), null, shape); dc.Pop(); }
             if (down) dc.DrawGeometry(null, thick, shape);
         }
 
@@ -267,7 +267,7 @@ namespace G7ProTurbo
             {
                 dc.PushClip(p.Shape);
                 dc.PushClip(new RectangleGeometry(new Rect(r.X, r.Bottom - r.Height * shown, r.Width, r.Height * shown)));
-                dc.DrawRectangle(Ui.Brush(sentLevel > 0 ? "Green" : "Text"), null, r);
+                dc.DrawRectangle(Ui.Brush(sentLevel > 0 ? "Accent" : "Text"), null, r);
                 Ui.Centered(dc, Ui.Text(p.Button.ToString(), p.TextSize, Ui.Brush("OnLight")), p.Middle.X, p.Middle.Y);
                 dc.Pop();
                 dc.Pop();

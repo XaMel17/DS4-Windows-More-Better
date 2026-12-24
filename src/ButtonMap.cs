@@ -99,7 +99,7 @@ namespace G7ProTurbo
         void Paint(Note n)
         {
             bool used = n.Action != null, over = hover == n, learning = n.Rear != null && n.Rear == view.Learning;
-            n.Badge.Background = Ui.Brush(n.Light == 2 ? "Green" : n.Light == 1 ? "Text" : "Bg");
+            n.Badge.Background = Ui.Brush(n.Light == 2 ? "Accent" : n.Light == 1 ? "Text" : "Bg");
             n.Badge.BorderBrush = Ui.Brush(learning ? "Amber" : over ? "Text" : used ? "Rule" : "LineStrong");
             n.Letter.Foreground = n.Light > 0 ? Ui.Brush("OnLight") : n.Color;
             n.Text.Text = learning ? L.T("Press it now") : n.Action ?? (n.Rear != null && !view.KnowsRear(n.Rear) ? L.T("Detect") : L.T("Add"));
@@ -211,7 +211,7 @@ namespace G7ProTurbo
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
             double y = ActualHeight / 2;
             dc.DrawRoundedRectangle(Ui.Brush("LineStrong"), null, new Rect(0, y - 2, ActualWidth, 4), 2, 2);
-            dc.DrawRectangle(Ui.Brush("Green"), null, new Rect(At(low), y - 2, Math.Max(0, At(high) - At(low)), 4));
+            dc.DrawRectangle(Ui.Brush("Accent"), null, new Rect(At(low), y - 2, Math.Max(0, At(high) - At(low)), 4));
         }
     }
 }

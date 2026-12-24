@@ -134,6 +134,11 @@ namespace G7ProTurbo
         public bool HideRealController = true;
         public string Language = L.English;
         public bool StartOnOpen, MinimizeToTray, ShowMap;
+        // Games see a PS4 controller instead of an Xbox 360 one.
+        public bool PlayStation;
+        // Product ID of the preferred controller, empty for automatic.
+        public string Controller = "";
+        public string Theme = "", Accent = "";
         public List<Profile> Profiles = new List<Profile>();
         public int Current;
         public Dictionary<string, string> Names = new Dictionary<string, string>();
@@ -160,6 +165,10 @@ namespace G7ProTurbo
             Names = Names ?? new Dictionary<string, string>();
             Rear = (Rear ?? new Dictionary<string, string>()).Where(r => GamepadView.RearNames.Contains(r.Key) && !string.IsNullOrEmpty(r.Value)).GroupBy(r => r.Value).ToDictionary(g => g.First().Key, g => g.Key);
             Window = Window ?? new double[0];
+            Controller = Controller ?? "";
+            Theme = Palette.Find(Theme).Id;
+            System.Windows.Media.Color ignored;
+            if (!Palette.TryParse(Accent, out ignored)) Accent = "";
         }
 
         public static Config Parse(string text)
@@ -175,10 +184,25 @@ namespace G7ProTurbo
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, new JavaScriptSerializer().Serialize(this));
+            File.WriteAllText(tmp, ToText());
             if (!File.Exists(path)) { File.Move(tmp, path); return; }
             try { File.Replace(tmp, path, null); }
             catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); } // an antivirus can hold the old file for a moment
+        }
+
+        public string ToText() { return new JavaScriptSerializer().Serialize(this); }
+
+        public static Config ParseBackup(string text)
+        {
+            var root = new JavaScriptSerializer().DeserializeObject(text) as Dictionary<string, object>;
+            if (root == null || !root.ContainsKey("Profiles") || !root.ContainsKey("HideRealController")) throw new FormatException();
+            return Parse(text);
+        }
+
+        // Everything but the place of the window.
+        public void Take(Config from)
+        {
+            foreach (var field in GetType().GetFields().Where(f => f.Name != "Window" && f.Name != "Maximized" && !f.IsStatic)) field.SetValue(this, field.GetValue(from));
         }
 
         public static List<Profile> Import(string text)

@@ -1,20 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:g="clr-namespace:G7ProTurbo;assembly=G7ProTurbo">
-  <!-- green = sent to the game, white = pressed by the user, amber = something to do -->
-  <SolidColorBrush x:Key="Bg" Color="#0E1013"/>
-  <SolidColorBrush x:Key="Surface" Color="#16191E"/>
-  <SolidColorBrush x:Key="Raised" Color="#1F2329"/>
-  <SolidColorBrush x:Key="Line" Color="#2A2F37"/>
-  <SolidColorBrush x:Key="LineStrong" Color="#3B424D"/>
-  <SolidColorBrush x:Key="Text" Color="#ECEEF2"/>
-  <SolidColorBrush x:Key="Muted" Color="#9BA3B0"/>
-  <SolidColorBrush x:Key="Green" Color="#3DD68C"/>
-  <SolidColorBrush x:Key="GreenSoft" Color="#1B3A2B"/>
-  <SolidColorBrush x:Key="Rule" Color="#8AB4FF"/>
-  <SolidColorBrush x:Key="Amber" Color="#FFB347"/>
-  <SolidColorBrush x:Key="Red" Color="#FF6B6B"/>
-  <SolidColorBrush x:Key="OnLight" Color="#0C1210"/>
   <FontFamily x:Key="Sans">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -22,7 +8,7 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Rectangle Margin="-3" RadiusX="10" RadiusY="10" StrokeThickness="2" Stroke="#ECEEF2" SnapsToDevicePixels="True"/>
+          <Rectangle Margin="-3" RadiusX="10" RadiusY="10" StrokeThickness="2" Stroke="{StaticResource Text}" SnapsToDevicePixels="True"/>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -73,7 +59,7 @@
           <Grid x:Name="Root" RenderTransformOrigin=".5,.5" Background="Transparent">
             <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8"/>
-            <Border x:Name="Hover" Background="White" Opacity="0" CornerRadius="8"/>
+            <Border x:Name="Hover" Background="{StaticResource Text}" Opacity="0" CornerRadius="8"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
               <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}" Margin="0,0,8,0"/>
               <ContentPresenter x:Name="Label" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
@@ -112,7 +98,7 @@
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
   <Style x:Key="Go" TargetType="Button" BasedOn="{StaticResource Primary}">
-    <Setter Property="Background" Value="{StaticResource Green}"/>
+    <Setter Property="Background" Value="{StaticResource Accent}"/>
   </Style>
   <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource Button}">
     <Setter Property="Background" Value="Transparent"/>
@@ -124,6 +110,30 @@
     <Setter Property="Width" Value="34"/>
     <Setter Property="Height" Value="34"/>
     <Setter Property="Padding" Value="0"/>
+  </Style>
+
+  <!-- A choice shown as a picture, with a ring around the chosen one -->
+  <Style x:Key="Tile" TargetType="RadioButton">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Border x:Name="Ring" CornerRadius="11" BorderThickness="2" BorderBrush="{StaticResource Muted}" Opacity="0"/>
+            <Border x:Name="On" CornerRadius="11" BorderThickness="2" BorderBrush="{StaticResource Text}" Opacity="0"/>
+            <ContentPresenter Margin="4"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value=".6"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style x:Key="Bare label" TargetType="Button">
@@ -146,10 +156,10 @@
             <ContentPresenter VerticalAlignment="Center" Margin="{TemplateBinding Padding}" TextElement.Foreground="{TemplateBinding Foreground}"/>
             <Border x:Name="Track" Grid.Column="1" Width="38" Height="22" CornerRadius="11" Background="{StaticResource LineStrong}" VerticalAlignment="Center">
               <Grid>
-                <Border x:Name="On" Background="{StaticResource Green}" CornerRadius="11" Opacity="0"/>
+                <Border x:Name="On" Background="{StaticResource Accent}" CornerRadius="11" Opacity="0"/>
                 <Grid x:Name="Thumb" Width="16" Height="16" HorizontalAlignment="Left" Margin="3,0,0,0">
                   <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
-                  <Ellipse Fill="{StaticResource Text}"/>
+                  <Ellipse Fill="{StaticResource SwitchKnob}"/>
                   <Ellipse x:Name="Dark" Fill="{StaticResource OnLight}" Opacity="0"/>
                 </Grid>
               </Grid>
@@ -336,8 +346,8 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Muted}"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Box" Property="Background" Value="{StaticResource GreenSoft}"/>
-              <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Green}"/>
+              <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentSoft}"/>
+              <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -351,7 +361,7 @@
     <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
     <Setter Property="Foreground" Value="{StaticResource Text}"/>
     <Setter Property="CaretBrush" Value="{StaticResource Text}"/>
-    <Setter Property="SelectionBrush" Value="{StaticResource Green}"/>
+    <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="Padding" Value="8,6"/>
     <Setter Property="Template">
@@ -406,7 +416,7 @@
           <Grid Background="Transparent" Height="24">
             <Border Height="4" CornerRadius="2" Background="{StaticResource LineStrong}"/>
             <Track x:Name="PART_Track">
-              <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Bare}" Command="Slider.DecreaseLarge" Background="{StaticResource Green}" Height="4"/></Track.DecreaseRepeatButton>
+              <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Bare}" Command="Slider.DecreaseLarge" Background="{StaticResource Accent}" Height="4"/></Track.DecreaseRepeatButton>
               <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Bare}" Command="Slider.IncreaseLarge" Background="Transparent" Height="24"/></Track.IncreaseRepeatButton>
               <Track.Thumb><Thumb Style="{StaticResource Knob}"/></Track.Thumb>
             </Track>

@@ -6,7 +6,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("G7 Pro Turbo")]
 [assembly: AssemblyProduct("G7 Pro Turbo")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
 // Without this, WPF imitates .NET 4.0 and is blurry on a second screen.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 

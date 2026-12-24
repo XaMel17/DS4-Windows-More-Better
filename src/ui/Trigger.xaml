@@ -7,7 +7,7 @@
       <Button x:Name="Copy" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE8C8;"/>
       <TextBlock x:Name="Title" Style="{StaticResource H2}" VerticalAlignment="Center"/>
     </DockPanel>
-    <g:TriggerView x:Name="Live" Height="50" Margin="0,8,0,0" ToolTip="White: your finger. Green: what the game receives."/>
+    <g:TriggerView x:Name="Live" Height="50" Margin="0,8,0,0" ToolTip="Top: your finger. Bottom: what the game receives."/>
     <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
 
     <CheckBox x:Name="Instant" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">

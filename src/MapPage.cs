@@ -26,8 +26,8 @@ namespace G7ProTurbo
 
         internal string Learning { get { return toLearn.FirstOrDefault(); } }
         internal ButtonMap Map { get { return map; } }
-        bool PadFound { get { return host != null ? host.Slot >= 0 : slot >= 0; } }
-        bool StandardMode { get { return productId != 0 && productId != AdvancedMode; } }
+        bool PadFound { get { return Slot >= 0; } }
+        bool StandardMode { get { var pad = Seen; return pad != null && pad.InStandardMode; } }
         bool MapShown { get { return config.ShowMap && !EditorOpen && tabs[0].IsChecked == true; } }
 
         void BuildMap()

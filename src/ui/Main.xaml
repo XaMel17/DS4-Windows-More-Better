@@ -41,7 +41,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
               <Ellipse Width="9" Height="9" Fill="{StaticResource Text}" Margin="0,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="You press"/>
-              <Ellipse Width="9" Height="9" Fill="{StaticResource Green}" Margin="18,1,6,0"/>
+              <Ellipse Width="9" Height="9" Fill="{StaticResource Accent}" Margin="18,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="Sent to the game"/>
               <Ellipse Width="7" Height="7" Fill="{StaticResource Rule}" Margin="18,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="Has a rule"/>
@@ -82,13 +82,28 @@
       </Grid>
     </Border>
 
-    <Border x:Name="SimpleNote" Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,24,12" Padding="16,10,10,10">
+    <StackPanel Grid.Row="1">
+    <Border x:Name="DriverNote" Style="{StaticResource Card}" BorderBrush="{StaticResource Amber}" Margin="0,0,24,16" Padding="16,12,12,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+          <Button x:Name="SkipHidHide" Style="{StaticResource Quiet}" Content="Use simple mode" ToolTip="Your game keeps the real controller and the tool only adds what your rules send."/>
+          <Button x:Name="InstallDrivers" Style="{StaticResource Primary}" Tag="&#xE896;" Margin="6,0,0,0"/>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Amber}" Margin="0,0,12,0"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="DriverNoteText" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DriverNoteHelp" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border x:Name="SimpleNote" Style="{StaticResource Card}" Margin="0,0,24,12" Padding="16,10,10,10">
       <DockPanel>
         <Button x:Name="LeaveSimple" DockPanel.Dock="Right" Style="{StaticResource Button}" Content="Hide it completely" Margin="16,0,0,0"/>
         <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Amber}" Margin="0,0,12,0"/>
         <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="Simple mode: the game reads the real controller directly, so these settings do nothing."/>
       </DockPanel>
     </Border>
+    </StackPanel>
 
     <Grid x:Name="RulesPage" Grid.Row="2">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
@@ -166,15 +181,44 @@
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <DockPanel>
+              <Button x:Name="PadChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" VerticalAlignment="Center" ToolTip="Automatic takes your GameSir first, then the first Xbox controller found."/>
+              <StackPanel>
+                <TextBlock Style="{StaticResource H2}" Text="Controller used"/>
+                <TextBlock x:Name="PadChoiceHelp" Style="{StaticResource Help}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+            <DockPanel>
+              <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
+                <StackPanel x:Name="KindChoice" Orientation="Horizontal">
+                  <RadioButton x:Name="KindXbox" GroupName="PadKind" Style="{StaticResource Segment}" Content="Xbox 360"/>
+                  <RadioButton x:Name="KindPlayStation" GroupName="PadKind" Style="{StaticResource Segment}" Content="PS4"/>
+                </StackPanel>
+              </Border>
+              <TextBlock Style="{StaticResource H2}" Text="Controller seen by games" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock x:Name="KindHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+            <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+            <DockPanel>
               <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
                 <StackPanel x:Name="ModeChoice" Orientation="Horizontal">
                   <RadioButton x:Name="ModeHidden" GroupName="PadMode" Style="{StaticResource Segment}" Content="Completely hidden"/>
                   <RadioButton x:Name="ModeSimple" GroupName="PadMode" Style="{StaticResource Segment}" Content="Simple"/>
                 </StackPanel>
               </Border>
-              <TextBlock Style="{StaticResource H2}" Text="Controller mode" VerticalAlignment="Center"/>
+              <TextBlock Style="{StaticResource H2}" Text="Real controller" VerticalAlignment="Center"/>
             </DockPanel>
             <TextBlock x:Name="ModeHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Colours"/>
+            <WrapPanel x:Name="ThemeList" Margin="-4,8,0,0"/>
+            <DockPanel Margin="-4,10,0,0">
+              <WrapPanel x:Name="AccentList"/>
+              <g:HueStrip x:Name="Hue" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
+            </DockPanel>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,10,18,8">
@@ -203,11 +247,22 @@
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Your settings"/>
+            <TextBlock x:Name="FolderText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <WrapPanel Margin="0,12,0,0">
+              <Button x:Name="BackUp" Style="{StaticResource Button}" Tag="&#xE74E;" Content="Back up…" ToolTip="All your profiles and options in one file" Margin="0,0,8,0"/>
+              <Button x:Name="Restore" Style="{StaticResource Button}" Tag="&#xE777;" Content="Restore…" ToolTip="Replaces every profile and option by those of the file" Margin="0,0,8,0"/>
+              <Button x:Name="OpenFolder" Style="{StaticResource Button}" Tag="&#xE838;" Content="Open folder"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <DockPanel>
-            <Button x:Name="OpenFolder" DockPanel.Dock="Right" Style="{StaticResource Button}" Tag="&#xE838;" Content="Open folder" VerticalAlignment="Center"/>
+            <Button x:Name="CopyReport" DockPanel.Dock="Right" Style="{StaticResource Button}" Tag="&#xE8C8;" Content="Copy the report" VerticalAlignment="Center"/>
             <StackPanel Margin="0,0,16,0">
-              <TextBlock Style="{StaticResource H2}" Text="Your settings"/>
-              <TextBlock x:Name="FolderText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+              <TextBlock Style="{StaticResource H2}" Text="Something wrong?"/>
+              <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="A short report with the controller, the drivers and the mode in use. Nothing personal in it."/>
             </StackPanel>
           </DockPanel>
         </Border>

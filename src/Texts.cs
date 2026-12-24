@@ -76,6 +76,7 @@ namespace G7ProTurbo
         static IEnumerable<DependencyObject> Tree(DependencyObject root)
         {
             yield return root;
+            if (root is ILocalized) yield break; // names its own children
             foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<FrameworkElement>())
                 foreach (var x in Tree(child)) yield return x;
         }

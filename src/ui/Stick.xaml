@@ -8,8 +8,8 @@
       <TextBlock x:Name="Title" Style="{StaticResource H2}" VerticalAlignment="Center"/>
     </DockPanel>
     <UniformGrid Columns="2" Height="142" Margin="0,8,0,0">
-      <g:StickView x:Name="Live" ToolTip="White: your thumb. Green: what the game receives."/>
-      <g:CurveView x:Name="Curve" ToolTip="To the right: your movement. Upwards: what the game receives. Dashed: the original response."/>
+      <g:StickView x:Name="Live" ToolTip="Ring: your thumb. Dot: what the game receives."/>
+      <g:CurveView x:Name="Curve" ToolTip="Drag the three points: dead zone, response, maximum. To the right: your movement. Upwards: what the game receives."/>
     </UniformGrid>
     <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
 

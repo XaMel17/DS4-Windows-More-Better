@@ -95,7 +95,7 @@
                 <TextBlock x:Name="ButtonsHelp" Style="{StaticResource Help}"/>
               </StackPanel>
             </DockPanel>
-            <g:ButtonGrid x:Name="TargetGrid"/>
+            <g:ButtonGrid x:Name="TargetGrid" ForGame="True"/>
           </StackPanel>
 
           <StackPanel x:Name="RateRow" Margin="0,18,0,0">
@@ -105,7 +105,7 @@
             </DockPanel>
             <Slider x:Name="Rate" Margin="0,6,0,0" Minimum="1" Maximum="30" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Presses per second"/>
             <g:TurboWave x:Name="Wave" Height="26" Margin="0,8,0,0"/>
-            <TextBlock Style="{StaticResource Help}" Text="One second of turbo: the button is down where it is green." Margin="0,4,0,0"/>
+            <TextBlock Style="{StaticResource Help}" Text="One second of turbo: the button is down where it is coloured." Margin="0,4,0,0"/>
             <DockPanel Margin="0,14,0,0">
               <TextBlock x:Name="DutyText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
               <TextBlock Text="Length of each press" ToolTip="Make the presses longer if the game misses some."/>

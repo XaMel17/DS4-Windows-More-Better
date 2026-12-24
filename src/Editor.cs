@@ -255,7 +255,7 @@ namespace G7ProTurbo
             ((UIElement)targetGrid.Parent).Visibility = !macro && !block || step ? Visibility.Visible : Visibility.Collapsed;
             var current = macro ? (step ? steps[selected].Buttons : new List<Btn>()) : target;
             targetGrid.Selected = current;
-            buttonsTitle.Text = !macro ? L.T("Buttons to send") : current.Count == 0 ? L.T("Step {0}: pause", selected + 1) : L.T("Step {0}: {1}", selected + 1, Labels.Short(current));
+            buttonsTitle.Text = !macro ? L.T("Buttons to send") : current.Count == 0 ? L.T("Step {0}: pause", selected + 1) : L.T("Step {0}: {1}", selected + 1, Labels.Sent(current));
             buttonsHelp.Text = capture == Capture.Buttons ? L.T("Press the button or buttons, then release…")
                 : macro ? L.T("No button chosen means a pause") : L.T("Just one, or several at the same time");
             buttonsHelp.Foreground = Ui.Brush(capture == Capture.Buttons ? "Amber" : "Muted");

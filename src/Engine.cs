@@ -9,14 +9,14 @@ namespace G7ProTurbo
 {
     public enum Btn
     {
-        A, B, X, Y, LB, RB, LT, RT, L3, R3, Up, Down, Left, Right, View, Menu, Guide,
+        A, B, X, Y, LB, RB, LT, RT, L3, R3, Up, Down, Left, Right, View, Menu, Guide, Touchpad,
         LUp, LDown, LLeft, LRight, RUp, RDown, RLeft, RRight
     }
     public enum RuleMode { Turbo, Macro, Remap, Block }
     public enum TriggerMode { Hold, Toggle, Once }
     public enum Gesture { Press, Long, Double }
 
-    // Same layout as XINPUT_GAMEPAD and XUSB_REPORT.
+    // Same layout as XINPUT_GAMEPAD and XUSB_REPORT. Touchpad only exists on the virtual PS4 controller: it uses the free bit.
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct Pad
     {
@@ -26,15 +26,15 @@ namespace G7ProTurbo
 
         const byte TriggerThreshold = 64;
         const short StickThreshold = 19660;
-        public const int ButtonCount = (int)Btn.Guide + 1;
+        public const int ButtonCount = (int)Btn.Touchpad + 1;
 
         static readonly ushort[] Masks =
         {
             0x1000, 0x2000, 0x4000, 0x8000, 0x0100, 0x0200, 0, 0, 0x0040, 0x0080,
-            0x0001, 0x0002, 0x0004, 0x0008, 0x0020, 0x0010, 0x0400
+            0x0001, 0x0002, 0x0004, 0x0008, 0x0020, 0x0010, 0x0400, 0x0800
         };
 
-        public static bool IsDirection(Btn b) { return b > Btn.Guide; }
+        public static bool IsDirection(Btn b) { return b > Btn.Touchpad; }
 
         public bool IsDown(Btn b)
         {

@@ -12,8 +12,6 @@ namespace G7ProTurbo
 {
     public static class XInput
     {
-        public const int GameSirVid = 0x3537;
-
         [StructLayout(LayoutKind.Sequential)]
         struct State { public uint Packet; public Pad Pad; }
 
@@ -27,26 +25,22 @@ namespace G7ProTurbo
             State s;
             bool ok = GetStateEx((uint)slot, out s) == 0;
             pad = ok ? s.Pad : new Pad();
+            pad.Set(Btn.Touchpad, false); // not an XInput button
             return ok;
         }
 
-        public static bool TryGetId(int slot, out int vid, out int pid)
+        public static List<PadInfo> List()
         {
-            var buf = new byte[64];
-            bool ok = GetCapsEx(1, (uint)slot, 0, buf) == 0;
-            vid = BitConverter.ToUInt16(buf, 20);
-            pid = BitConverter.ToUInt16(buf, 22);
-            return ok;
-        }
-
-        public static int FindGameSir()
-        {
+            var list = new List<PadInfo>();
             for (int i = 0; i < 4; i++)
             {
-                int vid, pid;
-                if (TryGetId(i, out vid, out pid) && vid == GameSirVid) return i;
+                var buf = new byte[64];
+                if (GetCapsEx(1, (uint)i, 0, buf) != 0) continue;
+                var p = new PadInfo { Slot = i, Vid = BitConverter.ToUInt16(buf, 20), Pid = BitConverter.ToUInt16(buf, 22) };
+                if (p.Vid == 0) { p.Vid = Models.Microsoft; p.Pid = 0x02A1; } // wireless Xbox 360 controllers don't say who they are
+                list.Add(p);
             }
-            return -1;
+            return list;
         }
 
         public static void Rumble(int slot, byte large, byte small)
@@ -56,27 +50,57 @@ namespace G7ProTurbo
         }
     }
 
-    public class Pads
-    {
-        public virtual int Find() { return XInput.FindGameSir(); }
-        public virtual bool TryRead(int slot, out Pad pad) { return XInput.TryRead(slot, out pad); }
-        public virtual void Rumble(int slot, byte large, byte small) { XInput.Rumble(slot, large, small); }
-        public virtual int ProductId(int slot) { int vid, pid; return XInput.TryGetId(slot, out vid, out pid) ? pid : 0; }
-    }
-
     public interface IVirtualPad : IDisposable
     {
         void Submit(Pad pad);
         event Action<byte, byte> Rumble;
+        // An Xbox controller takes one of the four XInput slots, a PS4 one doesn't.
+        bool UsesSlot { get; }
+    }
+
+    public enum PadKind { Xbox, PlayStation }
+
+    static class DualShock
+    {
+        const byte Released = 8;
+        // One value per mix of up (1), down (2), left (4) and right (8). Opposite directions cancel out.
+        static readonly byte[] Hats = { Released, 0, 4, Released, 6, 7, 5, 6, 2, 1, 3, 2, Released, 0, 4, Released };
+        static readonly KeyValuePair<Btn, int>[] Bits = new[]
+        {
+            Bit(Btn.X, 4), Bit(Btn.A, 5), Bit(Btn.B, 6), Bit(Btn.Y, 7), Bit(Btn.LB, 8), Bit(Btn.RB, 9),
+            Bit(Btn.View, 12), Bit(Btn.Menu, 13), Bit(Btn.L3, 14), Bit(Btn.R3, 15), Bit(Btn.Guide, 16), Bit(Btn.Touchpad, 17)
+        };
+
+        static KeyValuePair<Btn, int> Bit(Btn b, int place) { return new KeyValuePair<Btn, int>(b, place); }
+
+        // LX, LY, RX, RY, buttons (3 bytes), L2, R2. Vertical axes grow downwards.
+        public static byte[] Report(Pad p)
+        {
+            int buttons = Hats[p.Buttons & 15] | (p.LT > 0 ? 1 << 10 : 0) | (p.RT > 0 ? 1 << 11 : 0);
+            foreach (var b in Bits) if (p.IsDown(b.Key)) buttons |= 1 << b.Value;
+            return new[] { Axis(p.LX), Axis(-p.LY), Axis(p.RX), Axis(-p.RY), (byte)buttons, (byte)(buttons >> 8), (byte)(buttons >> 16), p.LT, p.RT };
+        }
+
+        static byte Axis(int v) { return (byte)Math.Min(255, (v + 32768) >> 8); }
     }
 
     public sealed class VirtualPad : IVirtualPad
     {
-        public const string DownloadPage = "https://github.com/nefarius/ViGEmBus/releases/latest";
         public static bool Installed { get { return FindBus() != null; } }
+        public bool UsesSlot { get { return !playStation; } }
+
+        public static string Version
+        {
+            get
+            {
+                var file = Path.Combine(Environment.SystemDirectory, "drivers", "ViGEmBus.sys");
+                return File.Exists(file) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(file).FileVersion : "installed";
+            }
+        }
+
         static readonly Guid BusInterface = new Guid("96E42B22-F5E9-42F8-B043-ED0F932F014F");
         const uint IoPlugin = 0x2AA004, IoUnplug = 0x2AA008, IoCheckVersion = 0x2AA00C, IoWaitReady = 0x2AA010,
-                   IoSubmit = 0x2AA808, IoNotification = 0x2AE804;
+                   IoSubmit = 0x2AA808, IoNotification = 0x2AE804, IoSubmitPlayStation = 0x2AA80C, IoNotificationPlayStation = 0x2AA810;
         const int ErrorIoPending = 997;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -96,13 +120,15 @@ namespace G7ProTurbo
 
         readonly SafeFileHandle bus;
         readonly int serial;
+        readonly bool playStation;
         volatile bool disposed;
         Thread rumbleThread;
 
         public event Action<byte, byte> Rumble;
 
-        public VirtualPad()
+        public VirtualPad(PadKind kind = PadKind.Xbox)
         {
+            playStation = kind == PadKind.PlayStation;
             var path = FindBus();
             if (path == null) throw new InvalidOperationException(L.T("The ViGEmBus driver is missing. It is needed to create the virtual controller."));
             bus = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
@@ -113,7 +139,7 @@ namespace G7ProTurbo
                 int error = 0;
                 for (int s = 1; s <= 16 && serial == 0; s++)
                 {
-                    error = Call(IoPlugin, Ints(16, s, 0, 0x045E | (0x028E << 16))); // Xbox 360 wired
+                    error = Call(IoPlugin, playStation ? Ints(16, s, 2, 0x054C | (0x05C4 << 16)) : Ints(16, s, 0, 0x045E | (0x028E << 16)));
                     if (error == 0) serial = s;
                 }
                 if (serial == 0) throw new Win32Exception(error, L.T("The virtual controller can't be created"));
@@ -129,6 +155,13 @@ namespace G7ProTurbo
             var b = new byte[20];
             BitConverter.GetBytes(20).CopyTo(b, 0);
             BitConverter.GetBytes(serial).CopyTo(b, 4);
+            if (playStation)
+            {
+                DualShock.Report(p).CopyTo(b, 8);
+                Check(Call(IoSubmitPlayStation, b), "Sending to the virtual controller failed");
+                return;
+            }
+            p.Set(Btn.Touchpad, false);
             BitConverter.GetBytes(p.Buttons).CopyTo(b, 8);
             b[10] = p.LT; b[11] = p.RT;
             BitConverter.GetBytes(p.LX).CopyTo(b, 12);
@@ -142,10 +175,10 @@ namespace G7ProTurbo
         {
             while (!disposed)
             {
-                var b = Ints(12, serial, 0);
-                if (Call(IoNotification, b) != 0) { if (disposed) return; Thread.Sleep(50); continue; }
+                var b = playStation ? Ints(16, serial, 0, 0) : Ints(12, serial, 0);
+                if (Call(playStation ? IoNotificationPlayStation : IoNotification, b) != 0) { if (disposed) return; Thread.Sleep(50); continue; }
                 var h = Rumble;
-                if (h != null && !disposed) h(b[8], b[9]);
+                if (h != null && !disposed) h(b[playStation ? 9 : 8], b[playStation ? 8 : 9]);
             }
         }
 
@@ -231,11 +264,12 @@ namespace G7ProTurbo
         const int HeaderSize = 24;
         const ushort ButtonPage = 0x09, MediaPage = 0x0C;
 
-        class Source { public bool IsGameSir; public byte[] Preparsed; public HashSet<string> Down = new HashSet<string>(); }
+        class Source { public bool Wanted, IsGameSir; public byte[] Preparsed; public HashSet<string> Down = new HashSet<string>(); }
 
         readonly Dictionary<IntPtr, Source> sources = new Dictionary<IntPtr, Source>();
         readonly object gate = new object();
         HashSet<string> down = new HashSet<string>();
+        int vid = Models.GameSir, pid;
 
         public event Action<string> Pressed;
 
@@ -254,6 +288,14 @@ namespace G7ProTurbo
             };
             if (!RegisterRawInputDevices(list, (uint)list.Length, (uint)Marshal.SizeOf(typeof(Registration))))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), L.T("Raw Input is not available"));
+        }
+
+        // Only the keys typed by this controller count, never those of the keyboard.
+        public void Follow(PadInfo pad)
+        {
+            if (pad.Vid == vid && pad.Pid == pid) return;
+            lock (gate) { vid = pad.Vid; pid = pad.Pid; }
+            Clear();
         }
 
         public void Clear()
@@ -287,7 +329,7 @@ namespace G7ProTurbo
             {
                 Source s;
                 if (!sources.TryGetValue(device, out s)) sources[device] = s = Describe(device);
-                if (!s.IsGameSir) return;
+                if (!s.Wanted) return;
                 switch (BitConverter.ToInt32(d, 0))
                 {
                     case 0: ReadMouse(s, BitConverter.ToUInt16(d, HeaderSize + 4), BitConverter.ToUInt16(d, HeaderSize + 6)); break;
@@ -342,7 +384,7 @@ namespace G7ProTurbo
             Array.Copy(d, HeaderSize + 8 + len * (count - 1), report, 0, len);
             s.Down.RemoveWhere(x => x.StartsWith("HID:") || x.StartsWith("MEDIA:"));
             // Buttons 1-10 are the standard ones, already read through XInput.
-            foreach (var u in Usages(s, ButtonPage, report)) if (u > 10) s.Down.Add("HID:" + u);
+            if (s.IsGameSir) foreach (var u in Usages(s, ButtonPage, report)) if (u > 10) s.Down.Add("HID:" + u);
             foreach (var u in Usages(s, MediaPage, report)) if (u > 0) s.Down.Add("MEDIA:" + u);
         }
 
@@ -354,7 +396,7 @@ namespace G7ProTurbo
             return usages.Take(ok ? (int)n : 0);
         }
 
-        static Source Describe(IntPtr device)
+        Source Describe(IntPtr device)
         {
             var s = new Source();
             uint size = 0;
@@ -362,10 +404,13 @@ namespace G7ProTurbo
             if (size == 0) return s;
             var name = new char[size];
             GetRawInputDeviceInfo(device, 0x20000007, name, ref size);
-            s.IsGameSir = new string(name).IndexOf("VID_3537", StringComparison.OrdinalIgnoreCase) >= 0;
+            int v, p;
+            if (!DeviceTree.TryId(new string(name), out v, out p)) return s;
+            s.IsGameSir = v == Models.GameSir;
+            s.Wanted = v == vid && (s.IsGameSir || p == pid);
             size = 0;
             GetRawInputDeviceBytes(device, 0x20000005, null, ref size);
-            if (s.IsGameSir && size > 0)
+            if (s.Wanted && size > 0)
             {
                 s.Preparsed = new byte[size];
                 GetRawInputDeviceBytes(device, 0x20000005, s.Preparsed, ref size);
@@ -376,19 +421,33 @@ namespace G7ProTurbo
 
     public class HidHide
     {
-        public const string DownloadPage = "https://github.com/nefarius/HidHide/releases/latest";
-        const string Cli = @"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
+        const int MaxPorts = 40;
         readonly string journal; // undo commands, on disk in case of a crash
+        internal static bool AllowVirtual; // for the tests
         public HidHide(string journalPath) { journal = journalPath; }
 
+        static string Cli
+        {
+            get
+            {
+                const string usual = @"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe";
+                if (File.Exists(usual)) return usual;
+                var folder = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Nefarius Software Solutions e.U.\HidHide", "Path", null) as string;
+                return folder == null ? usual : Path.Combine(folder, "x64", "HidHideCLI.exe");
+            }
+        }
+
         public static bool Installed { get { return File.Exists(Cli); } }
+        public static string Version { get { return System.Diagnostics.FileVersionInfo.GetVersionInfo(Cli).FileVersion; } }
         public virtual bool HasPendingUndo { get { return File.Exists(journal); } }
 
         // Programs that already have the controller open keep it until it is unplugged.
-        public virtual void Hide(string exePath, string vid = "VID_3537")
+        // Ports used before are hidden too, so changing port later needs nothing.
+        public virtual void Hide(string exePath, PadInfo pad)
         {
-            var ids = Instances(vid);
-            if (ids.Count == 0) throw new InvalidOperationException(L.T("HidHide can't find the G7 Pro."));
+            var ids = Instances(pad);
+            if (ids.Count == 0) throw new InvalidOperationException(L.T("HidHide can't find this controller ({0}). Choose simple mode in Options.", pad.Name));
+            ids = ids.Concat(OtherPorts(ids, pad)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var undo = HasPendingUndo ? File.ReadAllLines(journal).ToList() : new List<string>();
             var todo = new List<string>();
             if (Run("--app-list").IndexOf(exePath, StringComparison.OrdinalIgnoreCase) < 0)
@@ -408,58 +467,79 @@ namespace G7ProTurbo
             }
             if (todo.Count == 0) return;
             File.WriteAllLines(journal, undo);
-            try { foreach (var c in todo) Run(c); }
+            try { Run(string.Join(" ", todo)); }
             catch { Restore(); throw; }
         }
 
-        public virtual bool CoversConnected(string vid = "VID_3537")
+        public virtual bool CoversConnected(PadInfo pad)
         {
-            var ids = Instances(vid);
+            var ids = Instances(pad);
             return ids.Count > 0 && NotHidden(ids).Count == 0;
         }
 
         static List<string> NotHidden(List<string> ids)
         {
             var hidden = Run("--dev-list");
-            return ids.Where(i => hidden.IndexOf(i, StringComparison.OrdinalIgnoreCase) < 0).ToList();
+            return ids.Where(i => hidden.IndexOf("\"" + i + "\"", StringComparison.OrdinalIgnoreCase) < 0).ToList();
         }
 
         public virtual void Restore()
         {
             if (!File.Exists(journal)) return;
-            foreach (var c in File.ReadAllLines(journal).Where(l => l.Trim().Length > 0)) Run(c);
+            var undo = File.ReadAllLines(journal).Where(l => l.Trim().Length > 0).ToList();
+            if (undo.Count > 0) Run(string.Join(" ", undo));
             File.Delete(journal);
         }
 
-        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, uint flags);
-        [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint parent, uint node, uint flags);
-        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_IDW(uint node, char[] buffer, int length, uint flags);
-
         // Depending on the mode, XInput reads the gamepad node or one above it. The keyboard side stays visible.
-        static List<string> Instances(string vid)
+        internal static List<string> Instances(PadInfo pad)
         {
-            var ids = new List<string>();
             var groups = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<List<Dictionary<string, object>>>(Run("--dev-gaming"));
-            foreach (var device in groups.SelectMany(g => ((System.Collections.ArrayList)g["devices"]).Cast<Dictionary<string, object>>()))
+            var chains = groups.SelectMany(g => ((System.Collections.ArrayList)g["devices"]).Cast<Dictionary<string, object>>())
+                .Where(d => (bool)d["gamingDevice"] && (bool)d["present"])
+                .Select(d => Chain((string)d["deviceInstancePath"], (string)d["baseContainerDeviceInstancePath"]))
+                .Where(c => AllowVirtual || !DeviceTree.IsVirtual(c[0])).ToList();
+            return Pick(chains, pad).SelectMany(c => c).Distinct().ToList();
+        }
+
+        // Windows sometimes gives the gamepad node a shared product ID, so the nodes above it are compared too.
+        internal static List<List<string>> Pick(List<List<string>> chains, PadInfo pad)
+        {
+            Func<string, bool, bool> match = (id, exact) => { int v, p; return DeviceTree.TryId(id, out v, out p) && v == pad.Vid && (!exact || p == pad.Pid); };
+            foreach (var exact in new[] { true, false })
             {
-                var id = (string)device["deviceInstancePath"];
-                if (!(bool)device["gamingDevice"] || !(bool)device["present"] || id.IndexOf(vid, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                ids.Add(id);
-                uint node, parent;
-                var name = new char[256];
-                if (CM_Locate_DevNodeW(out node, id, 0) != 0) continue;
-                while (CM_Get_Parent(out parent, node, 0) == 0)
-                {
-                    Array.Clear(name, 0, name.Length);
-                    if (CM_Get_Device_IDW(parent, name, name.Length, 0) != 0) break;
-                    var parentId = new string(name).TrimEnd('\0');
-                    if (parentId.IndexOf(vid, StringComparison.OrdinalIgnoreCase) < 0) break;
-                    ids.Add(parentId);
-                    if (parentId.IndexOf("&MI_", StringComparison.OrdinalIgnoreCase) >= 0) break;
-                    node = parent;
-                }
+                var found = chains.Where(c => c.Any(id => match(id, exact))).ToList();
+                if (found.Count > 0) return found;
             }
-            return ids.Distinct().ToList();
+            var xinput = chains.Where(c => c[0].IndexOf("&IG_", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            return xinput.Count == 1 ? xinput : new List<List<string>>();
+        }
+
+        static List<string> Chain(string id, string container)
+        {
+            var chain = new List<string> { id };
+            int vid, pid, v, p;
+            DeviceTree.TryId(id, out vid, out pid);
+            for (var up = id; !string.Equals(up, container, StringComparison.OrdinalIgnoreCase); )
+            {
+                up = DeviceTree.Parent(up);
+                bool top = string.Equals(up, container, StringComparison.OrdinalIgnoreCase);
+                if (up == null || !DeviceTree.TryId(up, out v, out p) || v != vid && !top) break;
+                chain.Add(up);
+                if (up.IndexOf("&MI_", StringComparison.OrdinalIgnoreCase) >= 0) break;
+            }
+            return chain;
+        }
+
+        static IEnumerable<string> OtherPorts(List<string> ids, PadInfo pad)
+        {
+            if (pad.MayBeVirtual) return new string[0]; // the virtual controller has the same name
+            var kinds = ids.Select(id => id.Substring(0, id.LastIndexOf('\\'))).SelectMany(k =>
+            {
+                int ig = k.IndexOf("&IG_", StringComparison.OrdinalIgnoreCase);
+                return ig < 0 ? new[] { k } : Enumerable.Range(0, 8).Select(n => k.Substring(0, ig) + "&IG_" + n.ToString("00") + k.Substring(ig + 6));
+            });
+            return kinds.Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(k => DeviceTree.Known(k, false)).Take(MaxPorts);
         }
 
         public static string Run(string args)
