@@ -450,8 +450,8 @@ namespace MoreBetter
         public bool HideRealController = true;
         public string Language = L.English;
         public bool StartOnOpen, MinimizeToTray, ShowMap;
-        // Games see a PS4 controller instead of an Xbox 360 one.
-        public bool PlayStation;
+        // Games see a PS4 controller instead of an Xbox 360 one, or a PS5 one when both are set.
+        public bool PlayStation, DualSense;
         // The controller shown by the window when there are several, empty for the first one.
         public string Controller = "";
         public List<PadSetup> Pads = new List<PadSetup>();
@@ -474,6 +474,10 @@ namespace MoreBetter
         // Bluetooth: turned off after this many minutes without a press (0 never), or when the tool stops.
         public int IdleMinutes;
         public bool OffOnStop;
+        // A macro recorded on the controller also has the movements of the sticks.
+        public bool RecordSticks = true;
+        // The loop turns twice per millisecond instead of once in two.
+        public bool FastResponse = true;
         // Gives the gyroscope to emulators.
         public bool MotionServer;
         // Reads the gyroscope of a GameSir controller without Nexus.

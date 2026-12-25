@@ -31,13 +31,18 @@ namespace MoreBetter
 
         bool HasBus { get { return services.HasBus() && !waitingRestart.Contains(Driver.ViGEmBus.Name); } }
         bool CanHide { get { return services.CanHide() && !waitingRestart.Contains(Driver.HidHide.Name); } }
-        bool SendsPlayStation { get { return chosen != null ? chosen.Setup.PlayStation : config.PlayStation; } }
+        // PS5 was clicked, but it isn't ready.
+        bool wantsPs5;
+        PadKind Kind { get { return chosen != null ? chosen.Setup.Kind() : new PadSetup { PlayStation = config.PlayStation, DualSense = config.DualSense }.Kind(); } }
         internal bool Installing { get { return installing != null; } }
 
         void BuildOptions()
         {
-            Get<RadioButton>("KindXbox").Click += async (s, e) => await SetKind(false);
-            Get<RadioButton>("KindPlayStation").Click += async (s, e) => await SetKind(true);
+            Get<RadioButton>("KindXbox").Click += async (s, e) => await SetKind(PadKind.Xbox);
+            Get<RadioButton>("KindPlayStation").Click += async (s, e) => await SetKind(PadKind.PlayStation);
+            Get<RadioButton>("KindDualSense").Click += async (s, e) => await SetKind(PadKind.DualSense);
+            Get<Button>("InstallPs5").Click += async (s, e) => await InstallPs5();
+            Get<Button>("SkipPs5").Click += (s, e) => { wantsPs5 = false; ShowMode(); };
             Get<Button>("InstallDrivers").Click += async (s, e) => await InstallAsync(Needed());
             Get<Button>("SkipHidHide").Click += async (s, e) => { await SetMode(false); ShowMode(); };
             Get<Button>("BackUp").Click += (s, e) => BackUp();
@@ -55,7 +60,8 @@ namespace MoreBetter
         void UseSettings()
         {
             Labels.Given = () => config.Profile.Names;
-            Labels.PlayStation = SendsPlayStation;
+            Labels.Kept = signal => links.Kept(signal);
+            Labels.Seen = Kind;
             L.Use(config.Language);
             Palette.Apply(config.Theme, config.Accent, config.Background);
         }
@@ -68,12 +74,14 @@ namespace MoreBetter
             if (state == RunState.Stopped && !closeWhenReady) await StartAsync();
         }
 
-        internal async Task SetKind(bool playStation)
+        internal async Task SetKind(PadKind kind)
         {
-            if (SendsPlayStation == playStation || Busy) { ShowMode(); return; }
-            Labels.PlayStation = playStation;
-            if (chosen != null) chosen.Setup.PlayStation = playStation;
-            if (!Several) config.PlayStation = playStation; // also for the next controller
+            wantsPs5 = kind == PadKind.DualSense && kind != Kind && (MissingForPs5().Any() || Ps5Waits);
+            if (Kind == kind || Busy || wantsPs5) { ShowMode(); if (wantsPs5) Get<FrameworkElement>("Ps5Box").BringIntoView(); return; }
+            Labels.Seen = kind;
+            bool playStation = kind != PadKind.Xbox, dualSense = kind == PadKind.DualSense;
+            if (chosen != null) { chosen.Setup.PlayStation = playStation; chosen.Setup.DualSense = dualSense; }
+            if (!Several) { config.PlayStation = playStation; config.DualSense = dualSense; } // also for the next controller
             SaveConfig();
             Localize();
             var h = host;
@@ -81,7 +89,6 @@ namespace MoreBetter
             state = RunState.Busy;
             busyText = L.T("Creating the virtual controller.");
             UpdateStatus();
-            var kind = playStation ? PadKind.PlayStation : PadKind.Xbox;
             Exception error = null;
             try { await Task.Run(() => h.Replace(() => services.NewPad(kind))); }
             catch (Exception e) { error = e; }
@@ -94,11 +101,44 @@ namespace MoreBetter
         void ShowKind()
         {
             ShowLight();
-            Get<RadioButton>("KindXbox").IsChecked = !SendsPlayStation;
-            Get<RadioButton>("KindPlayStation").IsChecked = SendsPlayStation;
+            var kind = Kind;
+            Get<RadioButton>("KindXbox").IsChecked = kind == PadKind.Xbox && !wantsPs5;
+            Get<RadioButton>("KindPlayStation").IsChecked = kind == PadKind.PlayStation && !wantsPs5;
+            Get<RadioButton>("KindDualSense").IsChecked = kind == PadKind.DualSense || wantsPs5;
+            ShowPs5();
             Get<TextBlock>("KindTitle").Text = Several ? L.T("{0}: seen by games as", NameOf(chosen)) : L.T("Controller seen by games");
-            Get<TextBlock>("KindHelp").Text = !SendsPlayStation ? L.T("Works with almost every PC game.")
-                : (Labels.HeldPlayStation ? L.T("Games see a DualShock 4, with its gyroscope and touchpad.") : L.T("Games see a DualShock 4 and show its symbols: A becomes ✕, B ○, X ☐, Y △.")) + (Simple ? " " + L.T("In simple mode, they still see your real controller as well: “Completely hidden” works better.") : "");
+            Get<TextBlock>("KindHelp").Visibility = wantsPs5 ? Visibility.Collapsed : Visibility.Visible;
+            Get<TextBlock>("KindHelp").Text = kind == PadKind.Xbox ? L.T("Works with almost every PC game.")
+                : (kind == PadKind.DualSense ? L.T("Games see a DualSense, with its symbols, its light and the effects of its triggers. Still new: choose PS4 if a game doesn't react.")
+                : Labels.HeldPlayStation ? L.T("Games see a DualShock 4, with its gyroscope and touchpad.") : L.T("Games see a DualShock 4 and show its symbols: A becomes ✕, B ○, X ☐, Y △.")) + (Simple ? " " + L.T("In simple mode, they still see your real controller as well: “Completely hidden” works better.") : "");
+        }
+
+        IEnumerable<Driver> MissingForPs5()
+        {
+            if (!services.Viiper.HasServer) yield return Viiper.Server;
+            if (!services.Viiper.HasDriver && !Ps5Waits) yield return Viiper.Plug;
+        }
+
+        bool Ps5Waits { get { return waitingRestart.Contains(Viiper.Plug.Name); } }
+
+        void ShowPs5()
+        {
+            Get<FrameworkElement>("Ps5Box").Visibility = wantsPs5 ? Visibility.Visible : Visibility.Collapsed;
+            if (!wantsPs5) return;
+            var missing = MissingForPs5().ToList();
+            bool now = installing != null && (installing == Viiper.Server || installing == Viiper.Plug), ask = missing.Count > 0 && installing == null;
+            Get<TextBlock>("Ps5Text").Text = now ? installText : missing.Count == 0 ? L.T("Restart Windows, then choose PS5 here.") : L.T("PS5 also needs: {0}", string.Join(" + ", missing.Select(d => d.Name)));
+            Get<TextBlock>("Ps5Help").Text = L.T("VIIPER makes the controller, usbip-win2 plugs it into Windows. This driver is recent: during the installation all USB devices restart, then Windows must restart too. Save your work first. Some games with an anti-cheat may refuse it.")
+                + " " + L.T("The tool downloads the official version ({0} MB) and checks it, then Windows asks for your permission.", missing.Sum(d => d.Megabytes).ToString("0", L.Culture));
+            Get<FrameworkElement>("Ps5Help").Visibility = ask ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("InstallPs5").Visibility = ask ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("SkipPs5").Visibility = now ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        async Task InstallPs5()
+        {
+            await InstallAsync(MissingForPs5());
+            if (wantsPs5 && !Ps5Waits && !MissingForPs5().Any()) await SetKind(PadKind.DualSense);
         }
 
         IEnumerable<Driver> Needed()
@@ -134,6 +174,11 @@ namespace MoreBetter
             driverTexts.Clear();
             DriverRow(list, Driver.ViGEmBus, L.T("Creates the virtual controller that games see."), services.HasBus());
             DriverRow(list, Driver.HidHide, L.T("Hides the real controller. Not needed in simple mode."), services.CanHide());
+            if (services.Viiper.HasServer || Ps5Waits || Kind == PadKind.DualSense)
+            {
+                DriverRow(list, Viiper.Server, L.T("Makes the PS5 controller."), services.Viiper.HasServer);
+                DriverRow(list, Viiper.Plug, L.T("Plugs the PS5 controller into Windows."), services.Viiper.HasDriver);
+            }
             ShowDriverNote();
         }
 
@@ -169,6 +214,7 @@ namespace MoreBetter
             TextBlock row;
             if (driverTexts.TryGetValue(driver.Name, out row)) row.Text = text;
             ShowDriverNote();
+            ShowPs5();
         }
 
         internal async Task InstallAsync(IEnumerable<Driver> wanted)
@@ -184,6 +230,7 @@ namespace MoreBetter
                 installing = d;
                 installText = L.T("Downloading {0}: {1}%", d.Name, 0);
                 BuildDrivers();
+                ShowPs5();
                 try
                 {
                     bool restart = await Task.Run(() => services.Installer.Install(d, (step, part) => Dispatcher.BeginInvoke(new Action(() => ShowInstall(d, step, part)))));
@@ -337,7 +384,7 @@ namespace MoreBetter
             foreach (var t in lightTiles)
             {
                 t.Value.IsChecked = light == t.Key;
-                var about = t.Key == LightShow.Battery ? L.T("Battery level, from red to green") : t.Key == LightShow.Rainbow ? L.T("All colours in turn") : t.Key == LightShow.Game ? L.T("Colour chosen by the game, when it sees a PS4 controller")
+                var about = t.Key == LightShow.Battery ? L.T("Battery level, from red to green") : t.Key == LightShow.Rainbow ? L.T("All colours in turn") : t.Key == LightShow.Game ? L.T("Colour chosen by the game, when it sees a PS4 or PS5 controller")
                     : t.Key.Length == 0 ? L.T("Leave the light as it is") : t.Key == "#000000" ? L.T("Light off") : L.T("Colour {0}", t.Key);
                 t.Value.ToolTip = about;
                 AutomationProperties.SetName(t.Value, about);
@@ -411,7 +458,7 @@ namespace MoreBetter
             lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", state: " + state);
             foreach (var s in seats)
             {
-                var line = "Seat " + (s.Port + 1) + ": " + s.Pad.Id + ", slot " + s.Slot + ", games see: " + (s.Setup.PlayStation ? "PS4" : "Xbox 360") + (s.Pad.Wireless ? ", Bluetooth" : "") + (s.Setup.Off ? ", not used" : "") + ", battery: " + s.Battery + (s.Charging ? ", charging" : "");
+                var line = "Seat " + (s.Port + 1) + ": " + s.Pad.Id + ", slot " + s.Slot + ", games see: " + Labels.NameOf(s.Setup.Kind()) + (s.Pad.Wireless ? ", Bluetooth" : "") + (s.Setup.Off ? ", not used" : "") + ", battery: " + s.Battery + (s.Charging ? ", charging" : "");
                 if (s.Host != null) line += ", unplugged since start: " + s.Host.Reconnections + ", replug done: " + (!wantHidden || s.Replugged);
                 if (s.Host != null && wantHidden && s.Slot >= 0)
                 {

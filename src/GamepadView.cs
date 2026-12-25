@@ -114,7 +114,7 @@ namespace MoreBetter
         // L4 and R4 are under the controller, so they are drawn below it.
         const string Paddle = "M 134,257 L 149,259 C 152,259.5 154,261 154,264 L 154,280 C 154,284 151,286 147,286 L 132,286 C 127,286 125,283 126,279 L 129,261 C 129.6,258 131,256.6 134,257 Z";
 
-        internal static readonly string[] RearNames = { "L4", "R4", "L5", "R5" };
+        internal static readonly string[] RearNames = RearMap.Names;
         // Any other button that is not usual, in the order they were found.
         internal static readonly string[] MoreNames = { "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8" };
         static readonly RearPart[] RearParts =

@@ -43,6 +43,8 @@ namespace MoreBetter
                 NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
                 Covered = x => false;
+                Viiper = new FakeViiper();
+                GameScreen = () => new System.Drawing.Rectangle(-20000, 0, 1920, 1080);
                 Alone = true;
                 AskProgram = w => Program;
                 Launch = (path, once) => Launched.Add(path + (once ? " once" : ""));
@@ -50,14 +52,40 @@ namespace MoreBetter
                 SetWithWindows = on => Opens = on;
                 NewServer = () => new MotionServer(0);
                 MouseSide = Side;
+                Replug = units => MoreBetter.MouseSide.Cancelled;
+                CableInterval = unit => 0;
+                Speed = Quick;
                 Updater = Page;
                 Nearby = Air;
             }
 
             public readonly FakeUpdater Page = new FakeUpdater();
             public readonly FakeNearby Air = new FakeNearby();
+            public readonly FakeSpeed Quick = new FakeSpeed();
 
             public readonly FakeSide Side = new FakeSide();
+        }
+
+        // And no driver for the USB ports.
+        class FakeSpeed : UsbSpeed
+        {
+            public volatile string On, Blocked;
+            public volatile int Answer, Turns;
+            public Exception Breaks;
+            public bool Works = true;
+            public List<string> Guards = new List<string>();
+            public override bool Possible { get { return Works; } }
+            public override bool IsOn(string device) { return On == device; }
+            public override List<string> Stuck() { var b = Blocked; return b == null ? new List<string>() : new List<string> { b }; }
+            public override List<string> AntiCheats() { return Guards; }
+            public override int Turn(string device, bool on)
+            {
+                Turns++;
+                Thread.Sleep(300);
+                if (Breaks != null) throw Breaks;
+                if (Answer == 0) { On = on ? device : null; if (!on && Blocked == device) Blocked = null; }
+                return Answer;
+            }
         }
 
         // And no Bluetooth.
@@ -568,7 +596,7 @@ namespace MoreBetter
             var w = new MainWindow(services) { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
             w.StartInTray();
             w.Show();
-            Check(WaitFor(() => outs.Count == 1 && !w.IsVisible, 9000) && w.StatusSummary.Contains("nplug"), "opened with Windows: hidden next to the clock, and started");
+            Check(WaitFor(() => outs.Count == 1 && !w.IsVisible && w.StatusSummary.Contains("nplug"), 9000), "opened with Windows: hidden next to the clock, and started");
             w.ShowInTaskbar = false;
             w.ShowAgain();
             Pump(300);
@@ -622,11 +650,13 @@ namespace MoreBetter
             w.Editor.Unfocused();
             Click(Find<RadioButton>(ed, "ModeRecoil"));
             Pump(50);
-            Check(Find<TextBlock>(ed, "SourceName").Text == "RT" && Find<Button>(ed, "Save").IsEnabled && Find<RadioButton>(ed, "PushMedium").IsChecked == true, "recoil: ready to save in one click");
-            Check(seen("Strength") && seen("AimOnly") && seen("LiveAdjust") && seen("RecoilNote") && !seen("GestureBox") && !seen("FineRow") && !seen("StepList") && !seen("Record") && !seen("PushRow"), "only what matters is shown");
+            Check(Find<TextBlock>(ed, "SourceName").Text == "RT" && Find<Button>(ed, "Save").IsEnabled && Find<RadioButton>(ed, "PushMedium").IsChecked == true && Find<Slider>(ed, "Strength").Value == 25, "recoil: ready to save in one click");
+            Check(seen("Strength") && seen("AimOnly") && seen("LiveAdjust") && !seen("GestureBox") && !seen("FineRow") && !seen("StepList") && !seen("Record") && !seen("PushRow"), "only what matters is shown");
             Shoot(w, Path.Combine(folder, "1-recoil.png"));
+            Click(Find<RadioButton>(ed, "PushLight"));
+            bool weak = Find<Slider>(ed, "Strength").Value == 15;
             Click(Find<RadioButton>(ed, "PushStrong"));
-            bool strong = Find<Slider>(ed, "Strength").Value == 25 && Find<TextBlock>(ed, "StrengthText").Text == "25%";
+            bool strong = weak && Find<Slider>(ed, "Strength").Value == 40 && Find<TextBlock>(ed, "StrengthText").Text == "40%";
             Find<Slider>(ed, "Strength").Value = 21;
             Check(strong && Find<RadioButton>(ed, "PushStrong").IsChecked == false, "three levels, or a precise value");
             Click(Find<CheckBox>(ed, "AimOnly"));
@@ -794,14 +824,14 @@ namespace MoreBetter
             Check(!seen("GyroRow") && Find<TextBlock>(page, "GyroHelp").Text.Contains("Tilt"), "steering wheel: done by the controller itself");
 
             Click(Find<RadioButton>(page, "GyroGame"));
-            var ignored = w.SetKind(true);
+            var ignored = w.SetKind(PadKind.PlayStation);
             Check(WaitFor(() => !w.Busy && outs.Last().Kind == PadKind.PlayStation), "games see a PS4 controller");
             turn(200, 40, false);
             var sent = outs.Last().Motion;
             Check(sent != null && outs.Last().Yaw < -500 && BitConverter.ToInt16(sent, 20) == 8192, "the G7 Pro turns: the game gets the gyroscope of a PS4 controller, " + outs.Last().Yaw);
             Pump(200);
             Check(BitConverter.ToInt16(outs.Last().Motion, 14) == 0, "and still when it stops");
-            ignored = w.SetKind(false);
+            ignored = w.SetKind(PadKind.Xbox);
             WaitFor(() => !w.Busy && outs.Last().Kind == PadKind.Xbox);
             Click(Find<Button>(page, "Keep"));
             Check(WaitFor(() => !side.Mine && Find<TextBlock>(page, "KeepTitle").Text.StartsWith("The movements also")), "given back to Windows");

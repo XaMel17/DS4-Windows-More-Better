@@ -15,7 +15,8 @@ namespace MoreBetter
     public class PadSetup
     {
         public string Id = "", Profile = "";
-        public bool Off, PlayStation;
+        public bool Off, PlayStation, DualSense;
+        public PadKind Kind() { return !PlayStation ? PadKind.Xbox : DualSense ? PadKind.DualSense : PadKind.PlayStation; }
         // Rear buttons recognised by the user: L4 => KEY:97.
         public Dictionary<string, string> Rear = new Dictionary<string, string>();
     }
@@ -30,6 +31,8 @@ namespace MoreBetter
         public bool Gone, Refused;
         // Unplugged since it was hidden, so no program still has it open.
         public bool Replugged;
+        // HidHide is being asked about it.
+        public bool Checking;
         // One of two Joy-Con came or left. Windows may not have known it when the other one was hidden from games.
         public bool HalfChanged, HalfSeen;
         public int SeenReconnections;
@@ -69,7 +72,6 @@ namespace MoreBetter
         internal int ChosenSlot { get { return Slot; } }
 
         Profile ProfileOf(Seat s) { return s == chosen ? config.Profile : config.Profiles.FirstOrDefault(p => p.Name == s.Setup.Profile) ?? config.Profile; }
-        static PadKind KindOf(Seat s) { return s.Setup.PlayStation ? PadKind.PlayStation : PadKind.Xbox; }
         string NameOf(Seat s)
         {
             var twins = seats.Where(o => o.Pad.Name == s.Pad.Name).ToList();
@@ -83,7 +85,7 @@ namespace MoreBetter
         {
             var found = config.Pads.FirstOrDefault(p => p.Id == pad.Model);
             if (found != null) return found;
-            var setup = new PadSetup { Id = pad.IsVague ? "" : pad.Model, Profile = config.Profile.Name, PlayStation = config.PlayStation };
+            var setup = new PadSetup { Id = pad.IsVague ? "" : pad.Model, Profile = config.Profile.Name, PlayStation = config.PlayStation, DualSense = config.DualSense };
             if (!pad.IsVague) config.Pads.Add(setup);
             return setup;
         }
@@ -93,7 +95,7 @@ namespace MoreBetter
             s.Setup = setup;
             var h = s.Host;
             if (s == chosen) Open(s);
-            else if (h != null) h.SetProfile(ProfileOf(s), config.Profiles);
+            else if (h != null) h.SetProfile(ProfileOf(s), config.Profiles, RearOf(s));
         }
 
         // Every 400 ms: who is there, who left, who came back in another mode.
@@ -107,7 +109,7 @@ namespace MoreBetter
                 PadInfo found;
                 if (s.Host != null)
                 {
-                    if (s.Host.Slot >= 0 && (s.Host.Current.IsVague || s.Host.Current.IsJoyCon)) s.Host.Recognise(list);
+                    if (s.Host.Slot >= 0 && (s.Host.Current.IsVague || s.Host.Current.IsJoyCon || s.Host.Current.Devices.Length == 0)) s.Host.Recognise(list);
                     found = s.Host.Slot >= 0 ? s.Host.Current : null;
                 }
                 else
@@ -218,11 +220,12 @@ namespace MoreBetter
         {
             int i = config.Profiles.FindIndex(p => p.Name == s.Setup.Profile);
             if (i >= 0) config.Current = i; else s.Setup.Profile = config.Profile.Name;
-            Labels.PlayStation = s.Setup.PlayStation;
+            Labels.Seen = s.Setup.Kind();
+            wantsPs5 = false;
             shownLight = null;
             if (!Hold(s.Slot >= 0 ? s.Pad : null)) { OpenProfile(); ShowMode(); }
             var h = s.Host;
-            if (h != null) h.SetProfile(config.Profile, config.Profiles);
+            if (h != null) h.SetProfile(config.Profile, config.Profiles, RearOf(s));
             UpdateStatus();
         }
 
@@ -241,9 +244,10 @@ namespace MoreBetter
             s.SeenReconnections = 0;
             made.Asked += r => Dispatcher.BeginInvoke(new Action(() => Do(s, r)));
             made.Adjusted += (r, n) => Dispatcher.BeginInvoke(new Action(() => RecoilAdjusted(r, n)));
+            made.Turned += (r, n) => Dispatcher.BeginInvoke(new Action(() => TurnWheel(made, r, n)));
             made.Server = server;
             made.Wear = s.Wear;
-            made.SetProfile(ProfileOf(s), config.Profiles);
+            made.SetProfile(ProfileOf(s), config.Profiles, RearOf(s));
         }
 
         // One more controller while the tool is running.
@@ -254,7 +258,7 @@ namespace MoreBetter
             var pad = s.Pad;
             var profile = ProfileOf(s);
             var all = config.Profiles.ToList();
-            var kind = KindOf(s);
+            var kind = s.Setup.Kind();
             var before = Hosts.ToList();
             Host made = null;
             Exception error = null;
@@ -265,8 +269,8 @@ namespace MoreBetter
                     if (hide) lock (hidGate)
                     {
                         if (!wantHidden) return null;
-                        covered = hidHide.CoversConnected(pad);
-                        if (!covered) hidHide.Hide(exe, pad);
+                        covered = hidHide.CoversConnected(pad) == true;
+                        if (!covered && HideAll(new List<PadInfo> { pad }).Count > 0) throw new InvalidOperationException(NotSeen(new[] { pad }));
                     }
                     return Make(pad, profile, all, kind, s.Port, !hide, before);
                 });
@@ -274,7 +278,7 @@ namespace MoreBetter
             catch (Exception e) { error = e; }
             joining = false;
             if (made != null && (state != RunState.Running || !seats.Contains(s) || s.Setup.Off)) { await Task.Run((Action)made.Dispose); made = null; }
-            if (error != null) { s.Refused = true; Toast(Of(s, error.Message), isProblem: true); }
+            if (error != null) { s.Refused = true; Toast(error.Message, isProblem: true); }
             if (made == null) return;
             s.Replugged = covered;
             Seated(s, made);
@@ -287,6 +291,7 @@ namespace MoreBetter
             var h = s.Host;
             s.Host = null;
             if (h == null) return;
+            if (wheelOf == h) HideWheel();
             await Task.Run((Action)h.Dispose);
             if (server != null) server.Leave(s.Port);
         }
@@ -302,8 +307,13 @@ namespace MoreBetter
             if (state == RunState.Running)
             {
                 if (!used && Hosts.Count() == 1) await StopAsync();
-                else if (!used && wantHidden) await Restart(); // it must be visible again, the others stay hidden
-                else if (!used) await Leave(s);
+                else if (!used)
+                {
+                    var others = seats.Where(x => x != s && x.Host != null).Select(x => x.Pad).ToArray();
+                    await Leave(s);
+                    try { if (wantHidden) await Task.Run(() => { lock (hidGate) hidHide.Show(s.Pad, others); }); }
+                    catch (Exception e) { Toast(L.T("The real controller could not be shown again: {0}", e.Message), isProblem: true); }
+                }
             }
             nextSlow = 0;
             shownPads = "";
@@ -355,7 +365,7 @@ namespace MoreBetter
             var about = new List<string> { s.Gone ? L.T("unplugged") : s.Pad.Wireless ? "Bluetooth" : "USB" };
             if (s.Battery >= 0) about.Add(L.T("battery {0}%", s.Battery));
             about.Add(s.Setup.Off ? L.T("left alone") : L.T("profile “{0}”", s.Setup.Profile));
-            if (!s.Setup.Off) about.Add(L.T("games see {0}", s.Setup.PlayStation ? "PS4" : "Xbox 360"));
+            if (!s.Setup.Off) about.Add(L.T("games see {0}", Labels.NameOf(s.Setup.Kind())));
             texts.Children.Add(new TextBlock { Text = string.Join(", ", about), Style = Ui.Res<Style>("Help") });
             used.Content = texts;
             used.Click += async (o, e) => await SetUsed(s.Slot, used.IsChecked == true);

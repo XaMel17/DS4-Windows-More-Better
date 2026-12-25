@@ -22,6 +22,7 @@ namespace MoreBetter
         bool Charging { get; }
         int RestingMs { get; }
         byte[] Motion { get; }
+        Beat Beat { get; } // null when it only answers questions
         bool TryRead(out Pad now);
         void Shake(byte large, byte small);
         bool TurnOff();
@@ -310,6 +311,8 @@ namespace MoreBetter
 
         public bool Connected { get { return ready && !ended && unchecked(Environment.TickCount - heardAt) < SilenceMs; } }
         public byte[] Motion { get { lock (gate) return motion; } }
+        readonly Beat beat = new Beat();
+        public Beat Beat { get { return beat; } }
 
         public bool TryRead(out Pad now)
         {
@@ -380,6 +383,7 @@ namespace MoreBetter
             battery = SwitchReport.Battery(report, out cable);
             charging = cable;
             heardAt = Environment.TickCount;
+            beat.Note();
         }
 
         void Talk()
@@ -521,6 +525,7 @@ namespace MoreBetter
         public bool Charging { get { return Left.Charging && Right.Charging; } }
         public int RestingMs { get { return Math.Min(Left.RestingMs, Right.RestingMs); } }
         public byte[] Motion { get { return Right.Motion; } }
+        public Beat Beat { get { return Right.Beat; } }
 
         public bool TryRead(out Pad now)
         {
@@ -583,6 +588,7 @@ namespace MoreBetter
         public bool Charging { get { return charging; } }
         public int RestingMs { get { return 0; } }
         public byte[] Motion { get { return null; } }
+        public Beat Beat { get { return null; } }
         public bool TurnOff() { return false; }
 
         readonly object gate = new object();

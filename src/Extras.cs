@@ -88,6 +88,7 @@ namespace MoreBetter
             Get<Button>("ShowReadings").Click += (s, e) => { readings.Visibility = readings.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; NameReadings(); };
             BuildUpdates();
             BuildJoin();
+            BuildPace();
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
             notices = Option("Notices", on => { config.Notices = on; SaveConfig(); });
             batteryAlert = Option("BatteryAlert", on => { config.BatteryAlert = on; SaveConfig(); });
@@ -177,6 +178,7 @@ namespace MoreBetter
         void ShowExtras()
         {
             offOnStop.IsChecked = config.OffOnStop;
+            UsePace();
             notices.IsChecked = config.Notices;
             batteryAlert.IsChecked = config.BatteryAlert;
             lightPerProfile.IsChecked = config.LightPerProfile;
@@ -300,7 +302,7 @@ namespace MoreBetter
         {
             if (s == chosen) { SwitchProfile(p, null); return; }
             s.Setup.Profile = p.Name;
-            if (s.Host != null) s.Host.SetProfile(p, config.Profiles);
+            if (s.Host != null) s.Host.SetProfile(p, config.Profiles, RearOf(s));
             SaveConfig();
             ShowPads();
             if (p.Program.Length > 0) Launch(p.Program, true);

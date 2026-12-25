@@ -13,14 +13,14 @@ namespace MoreBetter
     {
         enum Capture { None, Source, Buttons, Record, Key }
 
-        static readonly int[] Pushes = { 8, 15, 25 }, Powers = { 70, 100, 140 };
+        static readonly int[] Pushes = { 15, 25, 40 }, Powers = { 70, 100, 140 };
         const int UsualGameDead = 15;
 
         public readonly FrameworkElement Root = (FrameworkElement)Ui.Load("Editor.xaml");
         public event Action<Rule> Saved;
         public event Action Closed;
 
-        readonly Func<Pad> readPad;
+        readonly Func<Pad> readPad, readSent;
         readonly Func<IEnumerable<string>> rearSignals;
         readonly Func<ICollection<string>> rearDown;
         readonly Func<Rule, bool> usedElsewhere;
@@ -30,12 +30,15 @@ namespace MoreBetter
         // Given by the window: names of the profiles, and the program chosen by the user or null.
         public Func<IEnumerable<string>> Profiles = () => new string[0];
         public Func<string> AskProgram = () => null;
+        public bool RecordSticks { get { return recordSticks.IsChecked == true; } set { recordSticks.IsChecked = value; } }
+        public event Action SticksChosen;
 
         readonly Button typeKey, actionChoice, argumentChoice, fineTuning;
         readonly WrapPanel pcRow;
         readonly RadioButton[] levels;
         readonly Slider strength, gameDeadBar;
-        readonly CheckBox aimOnly, liveAdjust;
+        readonly CheckBox aimOnly, liveAdjust, recordSticks;
+        readonly StickPad leftAt, rightAt;
         readonly List<Btn> typed = new List<Btn>();
         int power = 100, gameDead;
         bool fine;
@@ -58,6 +61,12 @@ namespace MoreBetter
         string source, opened;
         List<Btn> target = new List<Btn>();
         List<Step> macro = new List<Step>(), pushes = new List<Step>();
+        List<Slice> slices = new List<Slice>();
+        int slice;
+        readonly WheelView wheel;
+        readonly TextBox sliceName;
+        readonly RadioButton wheelLeft, wheelRight;
+        WheelHand hand = new WheelHand();
         List<Step> steps { get { return Recoiling ? pushes : macro; } set { if (Recoiling) pushes = value; else macro = value; } }
         int selected = -1;
 
@@ -65,6 +74,9 @@ namespace MoreBetter
         DateTime captureStart, captureEnd;
         Pad previous;
         readonly HashSet<Btn> seen = new HashSet<Btn>();
+        // While the buttons of a macro step are detected: how far each stick went.
+        StickAt leftSeen, rightSeen;
+        bool leftReady, rightReady;
         readonly List<string> heard = new List<string>();
         Recorder recorder;
         RecoilRecorder pulling;
@@ -87,9 +99,11 @@ namespace MoreBetter
             return x;
         }
 
-        public Editor(Func<Pad> readPad, Func<IEnumerable<string>> rearSignals, Func<ICollection<string>> rearDown, Func<Rule, bool> usedElsewhere, Func<bool> simple, Say toast)
+        // readSent: the sticks as the game gets them, with the settings of the profile.
+        public Editor(Func<Pad> readPad, Func<Pad> readSent, Func<IEnumerable<string>> rearSignals, Func<ICollection<string>> rearDown, Func<Rule, bool> usedElsewhere, Func<bool> simple, Say toast)
         {
             this.readPad = readPad;
+            this.readSent = readSent;
             this.rearSignals = rearSignals;
             this.rearDown = rearDown;
             this.usedElsewhere = usedElsewhere;
@@ -102,7 +116,7 @@ namespace MoreBetter
             macroHelp = Get<TextBlock>("MacroHelp"); summary = Get<TextBlock>("Summary"); rateText = Get<TextBlock>("RateText");
             nameBox = Get<TextBox>("NameBox"); sourceBox = Get<Border>("SourceBox");
             triggers = new[] { Get<RadioButton>("TriggerHold"), Get<RadioButton>("TriggerToggle"), Get<RadioButton>("TriggerOnce") };
-            modes = new[] { Get<RadioButton>("ModeTurbo"), Get<RadioButton>("ModeMacro"), Get<RadioButton>("ModeRemap"), Get<RadioButton>("ModeBlock"), Get<RadioButton>("ModeRecoil"), Get<RadioButton>("ModeAction") };
+            modes = new[] { Get<RadioButton>("ModeTurbo"), Get<RadioButton>("ModeMacro"), Get<RadioButton>("ModeRemap"), Get<RadioButton>("ModeBlock"), Get<RadioButton>("ModeRecoil"), Get<RadioButton>("ModeAction"), Get<RadioButton>("ModeWheel") };
             gestures = new[] { Get<RadioButton>("GesturePress"), Get<RadioButton>("GestureLong"), Get<RadioButton>("GestureDouble") };
             triggerRow = Get<FrameworkElement>("TriggerRow"); duty = Get<Slider>("Duty"); dutyText = Get<TextBlock>("DutyText");
             pushRow = Get<FrameworkElement>("PushRow"); down = Get<Slider>("Down"); side = Get<Slider>("Side");
@@ -119,6 +133,21 @@ namespace MoreBetter
             pcRow = Get<WrapPanel>("PcRow"); strength = Get<Slider>("Strength"); gameDeadBar = Get<Slider>("GameDead");
             aimOnly = Get<CheckBox>("AimOnly"); liveAdjust = Get<CheckBox>("LiveAdjust");
             levels = new[] { Get<RadioButton>("PushLight"), Get<RadioButton>("PushMedium"), Get<RadioButton>("PushStrong") };
+
+            recordSticks = Get<CheckBox>("RecordSticks"); leftAt = Get<StickPad>("LeftAt"); rightAt = Get<StickPad>("RightAt");
+            recordSticks.Click += (s, e) => { Stop(); if (SticksChosen != null) SticksChosen(); Refresh(); };
+            leftAt.Moved += at => MoveStick(s => s.Left = at);
+            rightAt.Moved += at => MoveStick(s => s.Right = at);
+
+            wheel = Get<WheelView>("Wheel"); sliceName = Get<TextBox>("SliceName"); wheelLeft = Get<RadioButton>("WheelLeft"); wheelRight = Get<RadioButton>("WheelRight");
+            wheel.Picked += i => { Stop(); PickSlice(i); };
+            sliceName.TextChanged += (s, e) => { if (filling) return; slices[slice].Name = sliceName.Text.Trim(); Refresh(); };
+            Get<Button>("SliceAdd").Click += (s, e) => { Stop(); slices.Insert(slice + 1, new Slice()); PickSlice(slice + 1); };
+            Get<Button>("SliceBack").Click += (s, e) => MoveSlice(-1);
+            Get<Button>("SliceOn").Click += (s, e) => MoveSlice(1);
+            Get<Button>("SliceDelete").Click += (s, e) => { Stop(); slices.RemoveAt(slice); PickSlice(Math.Min(slice, slices.Count - 1)); };
+            wheelLeft.Click += (s, e) => Refresh();
+            wheelRight.Click += (s, e) => Refresh();
 
             Get<Button>("Back").Click += (s, e) => Leave();
             Get<Button>("Cancel").Click += (s, e) => Leave();
@@ -147,11 +176,12 @@ namespace MoreBetter
             foreach (var m in modes) m.Checked += (s, e) =>
             {
                 if (filling) return;
-                Stop();
-                if (Mode == RuleMode.Macro && steps.Count == 0 && target.Count > 0) steps.Add(new Step { Buttons = target.ToList(), Ms = 50 });
+                Drop();
+                if (Mode == RuleMode.Macro && steps.Count == 0 && target.Count > 0) steps.Add(new Step { Buttons = target.ToList(), Ms = 50 }.Tidy());
                 if (Recoiling && steps.Count == 0) { steps.Add(new Step { Down = Pushes[1], Ms = 300 }); gameDead = UsualGameDead; power = 100; }
-                if (Recoiling && source == null) SetSource("PAD:RT");
+                if (Wheeling) StartWheel();
                 selected = steps.Count > 0 ? 0 : -1;
+                if (Recoiling && source == null) SetSource("PAD:RT");
                 if (Mode != RuleMode.Macro && triggers[(int)TriggerMode.Once].IsChecked == true) triggers[(int)TriggerMode.Hold].IsChecked = true;
                 Rebuild();
             };
@@ -180,6 +210,53 @@ namespace MoreBetter
         }
 
         bool Single { get { return pushes.Count <= 1; } }
+
+        bool Wheeling { get { return Mode == RuleMode.Wheel; } }
+
+        // Four empty choices, with the button that was already there.
+        void StartWheel()
+        {
+            hand = new WheelHand();
+            if (slices.Count == 0) { slices = Enumerable.Range(0, 4).Select(i => new Slice()).ToList(); slices[0].Buttons = target.ToList(); }
+            slice = Math.Max(0, Math.Min(slice, slices.Count - 1));
+            ShowSlice();
+        }
+
+        void PickSlice(int i)
+        {
+            slice = i;
+            ShowSlice();
+            Refresh();
+        }
+
+        void ShowSlice()
+        {
+            bool before = filling;
+            filling = true;
+            sliceName.Text = slices[slice].Name;
+            filling = before;
+        }
+
+        // Around the wheel, the last one comes before the first.
+        void MoveSlice(int by)
+        {
+            Stop();
+            var s = slices[slice];
+            int to = (slice + by + slices.Count) % slices.Count;
+            slices.RemoveAt(slice);
+            slices.Insert(to, s);
+            PickSlice(to);
+        }
+
+        void ShowWheel()
+        {
+            wheel.Show(slices, hand.At, slice);
+            Get<TextBlock>("SliceTitle").Text = L.T("Choice {0} of {1}", slice + 1, slices.Count);
+            Get<Button>("SliceAdd").IsEnabled = slices.Count < WheelText.MaxSlices;
+            var delete = Get<Button>("SliceDelete");
+            delete.IsEnabled = slices.Count > WheelText.MinSlices;
+            delete.ToolTip = delete.IsEnabled ? null : L.T("The wheel needs at least two choices.");
+        }
 
         void SetStrength(int v)
         {
@@ -340,19 +417,22 @@ namespace MoreBetter
             enabled = rule.Enabled;
             source = string.IsNullOrEmpty(rule.Source) ? null : rule.Source;
             try { target = string.IsNullOrEmpty(rule.Target) ? new List<Btn>() : MacroText.ParseButtons(rule.Target); } catch (FormatException) { target = new List<Btn>(); }
-            try { macro = MacroText.Parse(rule.Macro); } catch (FormatException) { macro = new List<Step>(); }
+            try { macro = MacroText.Parse(rule.Macro).Select(s => s.Tidy()).ToList(); } catch (FormatException) { macro = new List<Step>(); }
             try { pushes = RecoilText.Parse(rule.Recoil); } catch (FormatException) { pushes = new List<Step>(); }
+            try { slices = WheelText.Parse(rule.Wheel); } catch (FormatException) { slices = new List<Slice>(); }
+            slice = 0;
+            (rule.WheelLeft ? wheelLeft : wheelRight).IsChecked = true;
             power = rule.Power; gameDead = rule.GameDead; action = rule.Action; argument = rule.Argument; hold = rule.While;
             liveAdjust.IsChecked = rule.Live;
             fine = pushes.Count > 1;
             modes[(int)rule.Mode].IsChecked = true;
+            if (Wheeling) StartWheel();
             selected = steps.Count > 0 ? 0 : -1;
             triggers[(int)rule.Trigger].IsChecked = true;
             gestures[(int)rule.Gesture].IsChecked = true;
             duty.Value = Math.Max(Rule.MinDuty, Math.Min(Rule.MaxDuty, rule.Duty));
             rate.Value = double.IsNaN(rule.RateHz) ? 12 : Math.Max(Rule.MinRate, Math.Min(Rule.MaxRate, Math.Round(rule.RateHz)));
-            string name;
-            nameBox.Text = source != null && Labels.Names.TryGetValue(source, out name) ? name : "";
+            nameBox.Text = Labels.NameOf(source) ?? "";
             ShowSourceList(false);
             filling = false;
             Rebuild();
@@ -361,16 +441,17 @@ namespace MoreBetter
             if (source == null) Begin(Capture.Source);
         }
 
-        string Content() { var r = Build(); return r.Source + r.Mode + r.Trigger + r.Gesture + r.Target + r.RateHz + "/" + r.Duty + r.Macro + r.Recoil + "/" + r.Power + "/" + r.GameDead + r.Live + r.Action + r.Argument + r.While + nameBox.Text.Trim(); }
+        string Content() { var r = Build(); return r.Source + r.Mode + r.Trigger + r.Gesture + r.Target + r.RateHz + "/" + r.Duty + r.Macro + r.Recoil + "/" + r.Power + "/" + r.GameDead + r.Live + r.Action + r.Argument + r.While + r.Wheel + r.WheelLeft + nameBox.Text.Trim(); }
 
         Rule Build()
         {
             return new Rule
             {
                 Enabled = enabled, Source = source ?? "", Mode = Mode, RateHz = rate.Value, Duty = (int)duty.Value,
-                Trigger = Mode == RuleMode.Block || Mode == RuleMode.Action ? TriggerMode.Hold : Trigger, Gesture = Mode == RuleMode.Block ? Gesture.Press : Gesture,
+                Trigger = Mode == RuleMode.Block || Mode == RuleMode.Action || Wheeling ? TriggerMode.Hold : Trigger, Gesture = Mode == RuleMode.Block ? Gesture.Press : Gesture,
                 Target = MacroText.Join(target), Macro = MacroText.Format(macro), Recoil = RecoilText.Format(pushes),
-                Power = Single ? 100 : power, GameDead = gameDead, Live = liveAdjust.IsChecked == true, Action = action, Argument = argument, While = hold
+                Power = Single ? 100 : power, GameDead = gameDead, Live = liveAdjust.IsChecked == true, Action = action, Argument = argument, While = hold,
+                Wheel = WheelText.Format(slices), WheelLeft = wheelLeft.IsChecked == true
             };
         }
 
@@ -399,20 +480,38 @@ namespace MoreBetter
             StopPreview();
             if (!save.IsEnabled) return;
             var name = nameBox.Text.Trim();
-            if (IsRear) { if (name.Length > 0) Labels.Names[source] = name; else Labels.Names.Remove(source); }
+            if (IsRear) { var button = Labels.Kept(source); if (name.Length > 0) Labels.Names[button] = name; else Labels.Names.Remove(button); }
             Saved(Build());
         }
 
         void Rebuild()
         {
             stepList.Children.Clear();
-            if (Mode == RuleMode.Macro || Recoiling) for (int i = 0; i < steps.Count; i++) stepList.Children.Add(StepRow(i));
+            Grow(60);
             Refresh();
+        }
+
+        // The rows of a long recording come little by little, so that the window keeps answering.
+        bool growing;
+        void Grow(int rows)
+        {
+            if (Mode != RuleMode.Macro && !Recoiling) return;
+            for (int left = rows; left > 0 && stepList.Children.Count < steps.Count; left--) stepList.Children.Add(StepRow(stepList.Children.Count));
+            if (growing || stepList.Children.Count >= steps.Count) return;
+            growing = true;
+            Root.Dispatcher.BeginInvoke(new Action(() => { growing = false; Grow(6); }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        // After a step was added, moved or deleted.
+        void Renumber()
+        {
+            for (int n = 0; n < stepList.Children.Count; n++) ((Row)stepList.Children[n]).Number(n, steps.Count);
+            Select(selected);
         }
 
         void Refresh()
         {
-            bool recoil = Recoiling, listed = Mode == RuleMode.Macro || recoil, special = Mode == RuleMode.Action, block = Mode == RuleMode.Block, rear = IsRear;
+            bool recoil = Recoiling, listed = Mode == RuleMode.Macro || recoil, special = Mode == RuleMode.Action, block = Mode == RuleMode.Block, rear = IsRear, round = Wheeling;
             var parts = Rule.Parts(source);
             bool stick = parts.Length == 1 && Labels.IsPad(source) && Pad.IsDirection(MacroText.ParseButtons(source.Substring(4))[0]);
             var name = nameBox.Text.Trim();
@@ -444,13 +543,15 @@ namespace MoreBetter
             detect(detectButtons, capture == Capture.Buttons);
 
             triggerRow.Visibility = block ? Visibility.Collapsed : Visibility.Visible;
-            preview.Visibility = block || special ? Visibility.Collapsed : Visibility.Visible;
+            preview.Visibility = block || special || round ? Visibility.Collapsed : Visibility.Visible;
             Get<FrameworkElement>("GestureBox").Visibility = recoil && Gesture == Gesture.Press ? Visibility.Collapsed : Visibility.Visible;
-            Get<FrameworkElement>("TriggerBox").Visibility = special ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("TriggerBox").Visibility = special || round ? Visibility.Collapsed : Visibility.Visible;
             Get<FrameworkElement>("ActionRow").Visibility = special ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("RecoilRow").Visibility = recoil ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("FineRow").Visibility = recoil && fine ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("WheelRow").Visibility = round ? Visibility.Visible : Visibility.Collapsed;
             if (special) ShowAction();
+            if (round) ShowWheel();
             if (recoil) ShowStrength(parts);
             triggers[(int)TriggerMode.Once].Visibility = Mode == RuleMode.Macro ? Visibility.Visible : Visibility.Collapsed;
             rateRow.Visibility = Mode == RuleMode.Turbo ? Visibility.Visible : Visibility.Collapsed;
@@ -460,7 +561,7 @@ namespace MoreBetter
             dutyText.Text = Math.Round(10 * duty.Value / rate.Value) + " ms";
 
             macroRow.Visibility = stepList.Visibility = listed && (!recoil || fine) ? Visibility.Visible : Visibility.Collapsed;
-            Get<FrameworkElement>("AddPause").Visibility = recoil ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("AddPause").Visibility = recordSticks.Visibility = recoil ? Visibility.Collapsed : Visibility.Visible;
             addStep.Content = recoil ? L.T("Step") : L.T("Press");
             line.Recoil = recoil;
             record.Content = capture == Capture.Record ? L.T("Finish") : steps.Count > 0 ? L.T("Record again") : L.T("Record with the controller");
@@ -471,7 +572,7 @@ namespace MoreBetter
             if (capture != Capture.Record)
                 macroHelp.Text = recoil ? (steps.Count > 1 ? L.T("{0}. The last one stays until you let go. Click a step to edit it.", Labels.Steps(steps.Count))
                         : L.T("The same push for as long as you hold the button. Add steps to change it over time, or record your own movement."))
-                    : steps.Count == 0 ? L.T("Play your sequence on the controller, or add the steps one by one. The sticks are not recorded.")
+                    : steps.Count == 0 ? L.T("Play your sequence on the controller, or add the steps one by one.")
                     : L.T("{0}, {1} in total. Click a step to edit it.", Labels.Steps(steps.Count), Labels.Duration(steps.Sum(s => s.Ms)));
 
             bool chosen = listed && selected >= 0 && capture != Capture.Record, step = chosen && !recoil;
@@ -479,26 +580,56 @@ namespace MoreBetter
             Get<FrameworkElement>("DownRow").Visibility = Single ? Visibility.Collapsed : Visibility.Visible;
             if (chosen && recoil) ShowPush(steps[selected]);
             ((UIElement)targetGrid.Parent).Visibility = !listed && !block && !special || step ? Visibility.Visible : Visibility.Collapsed;
-            var current = listed ? (step ? steps[selected].Buttons : new List<Btn>()) : target;
+            var current = listed && !step ? new List<Btn>() : Current;
+            Get<FrameworkElement>("StickRow").Visibility = step ? Visibility.Visible : Visibility.Collapsed;
+            if (step && capture != Capture.Buttons) ShowSticks(steps[selected].Left, steps[selected].Right);
+            targetGrid.NoSticks = Mode == RuleMode.Macro;
             targetGrid.Selected = current;
             ShowKeys(current);
-            buttonsTitle.Text = !listed ? L.T("Buttons to send") : current.Count == 0 ? L.T("Step {0}: pause", selected + 1) : L.T("Step {0}: {1}", selected + 1, Labels.Sent(current));
-            buttonsHelp.Text = capture == Capture.Buttons ? L.T("Press the button or buttons, then release…")
-                : listed ? L.T("No button chosen means a pause") : L.T("Just one, or several at the same time");
+            buttonsTitle.Text = round ? L.T("“{0}” sends", slices[slice].Name.Length > 0 ? slices[slice].Name : L.T("Choice {0}", slice + 1)) : !listed ? L.T("Buttons to send") : !step || steps[selected].IsPause ? L.T("Step {0}: pause", selected + 1) : L.T("Step {0}: {1}", selected + 1, Labels.Sent(steps[selected]));
+            buttonsHelp.Text = capture == Capture.Buttons ? (listed ? L.T("Press buttons or push a stick, then let go…") : L.T("Press the button or buttons, then release…"))
+                : listed ? L.T("Nothing chosen means a pause") : L.T("Just one, or several at the same time");
             buttonsHelp.Foreground = Ui.Brush(capture == Capture.Buttons ? "Amber" : "Muted");
 
             var rule = Build();
             var missing = source == null ? L.T("Choose the trigger button first.")
-                : !listed && !block && !special && target.Count == 0 ? L.T("Choose at least one button to send.")
+                : !listed && !block && !special && !round && target.Count == 0 ? L.T("Choose at least one button to send.")
                 : Mode == RuleMode.Macro && steps.Count == 0 ? L.T("Record a macro or add a step.")
-                : Mode == RuleMode.Macro && steps.All(s => s.Buttons.Count == 0) ? L.T("The macro only contains pauses.")
+                : Mode == RuleMode.Macro && steps.All(s => s.IsPause) ? L.T("The macro only contains pauses.")
                 : rule.Validate();
             save.IsEnabled = missing == null && capture == Capture.None;
-            preview.IsEnabled = missing == null || (source == null && (recoil ? pushes.Any(s => s.Down != 0 || s.Side != 0) : listed ? steps.Any(s => s.Buttons.Count > 0) : target.Count > 0));
+            preview.IsEnabled = missing == null || (source == null && (recoil ? pushes.Any(s => s.Down != 0 || s.Side != 0) : listed ? steps.Any(s => !s.IsPause) : target.Count > 0));
             preview.Content = previewEngine != null ? L.T("Stop") : L.T("Preview");
             preview.Tag = previewEngine != null ? "\uE71A" : "\uE768";
             summary.Text = missing ?? Labels.Summary(rule, Labels.With(SourceLabel(name), hold));
             summary.Foreground = Ui.Brush(missing == null ? "Text" : "Muted");
+        }
+
+        void ShowSticks(StickAt left, StickAt right)
+        {
+            leftAt.At = left;
+            rightAt.At = right;
+            Get<TextBlock>("LeftAtText").Text = left.AtRest ? L.T("free") : Labels.Way(left);
+            Get<TextBlock>("RightAtText").Text = right.AtRest ? L.T("free") : Labels.Way(right);
+        }
+
+        void MoveStick(Action<Step> move)
+        {
+            Stop();
+            if (Mode != RuleMode.Macro || selected < 0) return;
+            move(steps[selected]);
+            Redraw();
+        }
+
+        // Only the chosen step changed.
+        void Redraw()
+        {
+            if (selected < stepList.Children.Count)
+            {
+                stepList.Children.RemoveAt(selected);
+                stepList.Children.Insert(selected, StepRow(selected));
+            }
+            Refresh();
         }
 
         void ShowPush(Step s)
@@ -533,23 +664,46 @@ namespace MoreBetter
             }
         }
 
-        FrameworkElement StepRow(int i)
+        class Row : Border
         {
-            var step = steps[i];
+            public TextBlock Place;
+            public TextBox Length;
+            public Button Up, Down;
+
+            public void Number(int i, int count)
+            {
+                Place.Text = (i + 1).ToString();
+                Up.IsEnabled = i > 0;
+                Down.IsEnabled = i < count - 1;
+                AutomationProperties.SetName(Length, L.T("Length of step {0}", i + 1));
+            }
+        }
+
+        void Delete(int i)
+        {
+            Stop();
+            steps.RemoveAt(i);
+            selected = Math.Min(selected > i ? selected - 1 : selected, steps.Count - 1);
+            if (Recoiling || steps.Count == 0) { Rebuild(); return; }
+            stepList.Children.RemoveAt(i);
+            Renumber();
+        }
+
+        Row StepRow(int at)
+        {
+            var step = steps[at];
+            Func<int> i = () => steps.IndexOf(step);
             var row = new DockPanel { LastChildFill = true };
             var tools = new StackPanel { Orientation = Orientation.Horizontal };
-            var up = Ui.IconButton("\uE70E", L.T("Move up"), () => Move(i, -1));
-            var down = Ui.IconButton("\uE70D", L.T("Move down"), () => Move(i, 1));
-            up.IsEnabled = i > 0;
-            down.IsEnabled = i < steps.Count - 1;
+            var up = Ui.IconButton("\uE70E", L.T("Move up"), () => Move(i(), -1));
+            var down = Ui.IconButton("\uE70D", L.T("Move down"), () => Move(i(), 1));
             tools.Children.Add(up);
             tools.Children.Add(down);
-            tools.Children.Add(Ui.IconButton("\uE8C8", L.T("Duplicate"), () => { Stop(); selected = i; Insert(step.Copy()); }));
-            tools.Children.Add(Ui.IconButton("\uE74D", L.T("Delete"), () => { Stop(); steps.RemoveAt(i); selected = Math.Min(selected > i ? selected - 1 : selected, steps.Count - 1); Rebuild(); }));
+            tools.Children.Add(Ui.IconButton("\uE8C8", L.T("Duplicate"), () => { Stop(); selected = i(); Insert(step.Copy()); }));
+            tools.Children.Add(Ui.IconButton("\uE74D", L.T("Delete"), () => Delete(i())));
             DockPanel.SetDock(tools, Dock.Right);
 
             var ms = new TextBox { Style = Ui.Res<Style>("Input"), Width = 64, Text = step.Ms.ToString(), TextAlignment = TextAlignment.Right, MaxLength = 5, ToolTip = L.T("Length in milliseconds. Up and down arrows: 10 ms more or less.") };
-            AutomationProperties.SetName(ms, L.T("Length of step {0}", i + 1));
             Action commit = () =>
             {
                 int v;
@@ -557,7 +711,7 @@ namespace MoreBetter
                 ms.Text = step.Ms.ToString();
             };
             ms.PreviewTextInput += (s, e) => e.Handled = !e.Text.All(char.IsDigit);
-            ms.GotKeyboardFocus += (s, e) => { if (selected != i) Select(i); ms.SelectAll(); };
+            ms.GotKeyboardFocus += (s, e) => { if (selected != i()) Select(i()); ms.SelectAll(); };
             ms.LostKeyboardFocus += (s, e) => commit();
             ms.PreviewKeyDown += (s, e) =>
             {
@@ -567,25 +721,26 @@ namespace MoreBetter
                 ms.SelectAll();
                 e.Handled = true;
             };
-            bool lasting = Recoiling && i == steps.Count - 1;
+            bool lasting = Recoiling && at == steps.Count - 1;
             var length = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 0) };
             if (!lasting) length.Children.Add(ms);
             length.Children.Add(new TextBlock { Text = lasting ? L.T("until you let go") : "ms", Foreground = Ui.Brush("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
             DockPanel.SetDock(length, Dock.Right);
 
-            var number = new TextBlock { Text = (i + 1).ToString(), Width = 28, Foreground = Ui.Brush("Muted"), VerticalAlignment = VerticalAlignment.Center };
+            var number = new TextBlock { Width = 28, Foreground = Ui.Brush("Muted"), VerticalAlignment = VerticalAlignment.Center };
             var chips = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
             if (Recoiling) chips.Children.Add(new TextBlock { Text = Labels.Push(step), Margin = new Thickness(0, 7, 0, 7) });
-            else if (step.Buttons.Count == 0) chips.Children.Add(new TextBlock { Text = L.T("Pause"), Foreground = Ui.Brush("Muted"), Margin = new Thickness(0, 7, 0, 7) });
-            else Ui.AddChips(chips, step.Buttons);
+            else if (step.IsPause) chips.Children.Add(new TextBlock { Text = L.T("Pause"), Foreground = Ui.Brush("Muted"), Margin = new Thickness(0, 7, 0, 7) });
+            else Ui.AddChips(chips, step);
             row.Children.Add(tools);
             row.Children.Add(length);
             row.Children.Add(number);
             row.Children.Add(chips);
 
-            var box = new Border { Child = row, Padding = new Thickness(12, 4, 4, 4), Margin = new Thickness(0, 0, 0, 4), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
-            Paint(box, i == selected);
-            box.MouseLeftButtonDown += (s, e) => { Stop(); Select(i); };
+            var box = new Row { Place = number, Length = ms, Up = up, Down = down, Child = row, Padding = new Thickness(12, 4, 4, 4), Margin = new Thickness(0, 0, 0, 4), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+            box.Number(at, steps.Count);
+            Paint(box, at == selected);
+            box.MouseLeftButtonDown += (s, e) => { Stop(); if (i() >= 0) Select(i()); };
             return box;
         }
 
@@ -640,23 +795,24 @@ namespace MoreBetter
         {
             Stop();
             source = s;
-            string name;
             filling = true;
-            nameBox.Text = s != null && Labels.Names.TryGetValue(s, out name) ? name : "";
+            nameBox.Text = Labels.NameOf(s) ?? "";
             filling = false;
             Refresh();
         }
 
         // What the chosen step, or the whole rule, sends.
-        List<Btn> Current { get { return Mode != RuleMode.Macro ? target : selected >= 0 ? steps[selected].Buttons : new List<Btn>(); } }
+        List<Btn> Current { get { return Wheeling ? slices[slice].Buttons : Mode != RuleMode.Macro ? target : selected >= 0 ? steps[selected].Buttons : new List<Btn>(); } }
 
         void SetButtons(IEnumerable<Btn> chosen)
         {
             var buttons = Pc.Sort(chosen);
+            if (Wheeling) { slices[slice].Buttons = buttons; Refresh(); return; }
             if (Mode != RuleMode.Macro) { target = buttons; Refresh(); return; }
             if (selected < 0) return;
             steps[selected].Buttons = buttons;
-            Rebuild();
+            steps[selected].Tidy();
+            Redraw();
         }
 
         bool Insert(Step step)
@@ -665,7 +821,9 @@ namespace MoreBetter
             if (steps.Count >= most) { toast(Recoiling ? L.T("A recoil rule can have {0} steps at most.", most) : L.T("A macro can have {0} steps at most.", most), isProblem: true); return false; }
             selected = selected < 0 ? steps.Count : selected + 1;
             steps.Insert(selected, step);
-            Rebuild();
+            if (Recoiling || selected > stepList.Children.Count) { Rebuild(); return true; }
+            stepList.Children.Insert(selected, StepRow(selected));
+            Renumber();
             return true;
         }
 
@@ -676,7 +834,10 @@ namespace MoreBetter
             steps.RemoveAt(i);
             steps.Insert(i + by, s);
             selected = i + by;
-            Rebuild();
+            if (Recoiling || Math.Max(i, selected) >= stepList.Children.Count) { Rebuild(); return; }
+            stepList.Children.RemoveAt(i);
+            stepList.Children.Insert(selected, StepRow(selected));
+            Renumber();
         }
 
         void Replace(List<Step> list)
@@ -714,7 +875,7 @@ namespace MoreBetter
             Stop();
             try
             {
-                var list = Recoiling ? RecoilText.Parse(text) : MacroText.Parse(text);
+                var list = Recoiling ? RecoilText.Parse(text) : MacroText.Parse(text).Select(s => s.Tidy()).ToList();
                 if (list.Count == 0) { toast(L.T("The clipboard doesn't contain a macro."), isProblem: true); return; }
                 Use(list);
             }
@@ -743,13 +904,19 @@ namespace MoreBetter
             seen.Clear();
             heard.Clear();
             typed.Clear();
+            leftSeen = rightSeen = new StickAt();
+            leftReady = rightReady = false;
             if (c == Capture.Source) sourceHelp.Text = L.T("Press a button, front or rear. Or several at once for a combination.");
             if (c == Capture.Record && Recoiling)
             {
                 pulling = new RecoilRecorder();
                 macroHelp.Text = L.T("Ready: in your game, hold {0} and pull the right stick to keep your aim still, then let go. Come back here to see the result.", SourceLabel(nameBox.Text.Trim()));
             }
-            else if (c == Capture.Record) { recorder = new Recorder(readPad); macroHelp.Text = L.T("Ready: recording starts with your first press."); }
+            else if (c == Capture.Record)
+            {
+                recorder = new Recorder(readSent, RecordSticks);
+                macroHelp.Text = RecordSticks ? L.T("Ready: recording starts when you press a button or push a stick.") : L.T("Ready: recording starts with your first press.");
+            }
             Refresh();
             if (c == Capture.Record) line.Show(new List<Step>(), -1);
         }
@@ -770,6 +937,21 @@ namespace MoreBetter
                 if (started) toast(L.T("The right stick did not move: nothing was recorded."), isProblem: true);
             }
             Refresh();
+        }
+
+        // The kind of rule has just changed: nothing can be shown before what it needs is ready.
+        // A recording is only kept where there was none.
+        void Drop()
+        {
+            if (capture == Capture.None) return;
+            capture = Capture.None;
+            captureEnd = DateTime.UtcNow;
+            var pressed = recorder != null ? recorder.Finish() : new List<Step>();
+            var pulled = pulling != null ? pulling.Finish() : new List<Step>();
+            if (macro.Count == 0) macro = pressed;
+            if (pushes.Count == 0 && pulled.Count > 0) { pushes = Past(pulled, gameDead); power = 100; fine = true; }
+            recorder = null;
+            pulling = null;
         }
 
         // The recorded stick includes the part that the game ignores, which is added again when playing.
@@ -818,8 +1000,27 @@ namespace MoreBetter
             else if (capture == Capture.Buttons)
             {
                 // Buttons already down only count once released and pressed again.
-                foreach (var b in held.Except(previous.HeldWithSticks())) seen.Add(b);
-                if (seen.Count > 0)
+                bool macros = Mode == RuleMode.Macro, pushing = false;
+                foreach (var b in held.Except(previous.HeldWithSticks())) if (!macros || !StickAt.IsDirection(b)) seen.Add(b);
+                if (macros)
+                {
+                    var sent = readSent();
+                    pushing = Follow(StickAt.Read(sent.LX, sent.LY), ref leftSeen, ref leftReady) | Follow(StickAt.Read(sent.RX, sent.RY), ref rightSeen, ref rightReady);
+                    ShowSticks(leftSeen.Neat(), rightSeen.Neat());
+                }
+                if (macros && (seen.Count > 0 || !leftSeen.AtRest || !rightSeen.AtRest))
+                {
+                    var found = new Step { Buttons = seen.OrderBy(b => b).ToList(), Left = leftSeen.Neat(), Right = rightSeen.Neat() };
+                    buttonsHelp.Text = L.T("{0}: release to confirm", Labels.Short(found));
+                    if (pushing || held.Any(seen.Contains)) { }
+                    else
+                    {
+                        Stop();
+                        if (selected >= 0) { steps[selected].Left = found.Left; steps[selected].Right = found.Right; }
+                        SetButtons(found.Buttons.Concat(Current.Where(Pc.Is)));
+                    }
+                }
+                else if (seen.Count > 0)
                 {
                     buttonsHelp.Text = L.T("{0}: release to confirm", Labels.Short(seen.OrderBy(b => b)));
                     if (!held.Any(seen.Contains)) { var result = seen.OrderBy(b => b).ToList(); Stop(); SetButtons(result.Concat(Current.Where(Pc.Is))); }
@@ -836,8 +1037,23 @@ namespace MoreBetter
                 }
                 if (recorder.Full) { Stop(); toast(L.T("Recording stopped: {0} steps at most.", MacroText.MaxSteps), isProblem: true); }
             }
+            if (Wheeling && capture == Capture.None)
+            {
+                int before = hand.At;
+                if (wheelLeft.IsChecked == true) hand.Move(timeMs, now.LX, now.LY, slices.Count); else hand.Move(timeMs, now.RX, now.RY, slices.Count);
+                if (hand.At != before) ShowWheel();
+            }
             previous = now;
             return PreviewTick(timeMs);
+        }
+
+        // Keeps the farthest position, or the last one along the edge. True while the stick is pushed.
+        static bool Follow(StickAt at, ref StickAt far, ref bool ready)
+        {
+            const int pushed = 30, close = 5;
+            if (at.Tilt < pushed) { ready = true; return false; }
+            if (ready && at.Tilt >= far.Tilt - close) far = at;
+            return ready;
         }
 
         void Pull(Pad now, double timeMs)

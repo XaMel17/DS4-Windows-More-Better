@@ -193,7 +193,7 @@ namespace MoreBetter
             hold.Content = Ui.WithArrow(held.Count == 1 ? Labels.Long(held[0]) : string.Join(gyro.Every ? " + " : " " + L.T("or") + " ", held.Select(Labels.Short)));
             more.Content = open ? L.T("Fewer settings") : L.T("More settings");
             more.Tag = open ? "\uE70E" : "\uE70D";
-            Get<TextBlock>("GyroHelp").Text = gyro.Use == GyroUse.Game ? (Labels.PlayStation ? L.T("Sent as it is: the game sees the gyroscope of a PS4 controller.") : L.T("Only reaches the game when it sees a PS4 controller (Options)."))
+            Get<TextBlock>("GyroHelp").Text = gyro.Use == GyroUse.Game ? (Labels.PlayStation ? L.T("Sent as it is: the game sees the gyroscope of a PlayStation controller.") : L.T("Only reaches the game when it sees a PS4 controller (Options)."))
                 : alone ? (wheel ? L.T("In GameSir Nexus, open Motion, then Tilt, and choose Output: Left stick. The game receives it through the tool.")
                     : L.T("The controller moves the mouse by itself, with the speed and the button chosen in Nexus. Keep the movements for the tool to choose them here."))
                 : gyro.Use == GyroUse.Mouse ? L.T("Turn the controller to move the mouse. Precise, in games that accept a mouse and a controller together.")

@@ -208,7 +208,7 @@ namespace MoreBetter
             get { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + GyroService.Id)) return k != null; }
         }
 
-        static bool IsAdministrator { get { using (var me = WindowsIdentity.GetCurrent()) return new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator); } }
+        internal static bool IsAdministrator { get { using (var me = WindowsIdentity.GetCurrent()) return new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator); } }
 
         // Returns 0 or a Windows error.
         internal static int Run(bool add)
@@ -230,7 +230,7 @@ namespace MoreBetter
             catch (UnauthorizedAccessException e) { return Code(e); }
         }
 
-        static int Code(Exception e) { int code = Marshal.GetHRForException(e) & 0xFFFF; return code == 0 ? 1 : code; }
+        internal static int Code(Exception e) { int code = Marshal.GetHRForException(e) & 0xFFFF; return code == 0 ? 1 : code; }
 
         static int Clear()
         {
@@ -250,7 +250,7 @@ namespace MoreBetter
             return 0;
         }
 
-        static int Control(string args)
+        internal static int Control(string args)
         {
             var sc = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"), args) { UseShellExecute = false, CreateNoWindow = true };
             using (var p = Process.Start(sc)) { p.WaitForExit(); return p.ExitCode; }

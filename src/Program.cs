@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -6,7 +7,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("DS4 Windows More Better")]
 [assembly: AssemblyProduct("DS4 Windows More Better")]
-[assembly: AssemblyVersion("6.3.0.0")]
+[assembly: AssemblyVersion("7.3.1.0")]
 // Without this, WPF imitates .NET 4.0 and is blurry on a second screen.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
@@ -19,6 +20,8 @@ namespace MoreBetter
         {
             bool hidden = args.Length == 1 && args[0] == WithWindows.Argument;
             if (args.Length == 2 && (args[0] == MouseSide.Keep || args[0] == MouseSide.GiveBack)) return MouseSide.Set(args[1], args[0] == MouseSide.Keep);
+            if (args.Length >= 2 && args[0] == UsbPort.Again) return UsbPort.Run(args.Skip(1));
+            if (args.Length >= 2 && (args[0] == SpeedSetup.On || args[0] == SpeedSetup.Off)) return SpeedSetup.Run(args);
             if (args.Length == 1 && args[0] == GyroService.Argument) return GyroService.Run();
             if (args.Length == 1 && (args[0] == GyroSetup.Add || args[0] == GyroSetup.Remove)) return GyroSetup.Run(args[0] == GyroSetup.Add);
             if (args.Length >= 2 && args[0] == Updater.After) { Updater.WaitFor(args[1]); Updater.Resumes = args.Length > 2; args = new string[0]; }
@@ -40,6 +43,7 @@ namespace MoreBetter
                 try { Services.Adopt(folder, oldFolder, here, System.IO.Path.GetDirectoryName(here)); }
                 catch (Exception e) { if (!(e is System.IO.IOException || e is UnauthorizedAccessException)) throw; }
                 L.Use(ReadLanguage(folder));
+                Pace.KeepClock();
                 var window = new MainWindow(new Services(folder));
                 if (hidden) window.StartInTray();
                 return window;

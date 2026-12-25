@@ -37,14 +37,16 @@ namespace MoreBetter
             return end < 4 ? path : path.Substring(4, end - 4).Replace('#', '\\');
         }
 
-        public static HashSet<string> Paths()
+        public static HashSet<string> Paths() { return Paths(Kind); }
+
+        // Ways in of one kind, of all the devices or of one.
+        public static HashSet<string> Paths(Guid kind, string device = null)
         {
-            var kind = Kind;
             int length;
             var none = new HashSet<string>();
-            if (CM_Get_Device_Interface_List_SizeW(out length, ref kind, null, 0) != 0 || length <= 1) return none;
+            if (CM_Get_Device_Interface_List_SizeW(out length, ref kind, device, 0) != 0 || length <= 1) return none;
             var buffer = new char[length];
-            if (CM_Get_Device_Interface_ListW(ref kind, null, buffer, length, 0) != 0) return none;
+            if (CM_Get_Device_Interface_ListW(ref kind, device, buffer, length, 0) != 0) return none;
             return new HashSet<string>(new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries));
         }
     }

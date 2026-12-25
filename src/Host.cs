@@ -7,7 +7,7 @@ using System.Threading;
 
 namespace MoreBetter
 {
-    // Real controller -> settings -> rules -> virtual controller, about once per millisecond.
+    // Real controller -> settings -> rules -> virtual controller, about twice per millisecond.
     public sealed class Host : IDisposable
     {
         [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
@@ -22,6 +22,7 @@ namespace MoreBetter
         readonly Func<ICollection<string>> extras;
         readonly object padGate = new object();
         IVirtualPad pad;
+        Func<IVirtualPad> create;
         bool padChanged;
         readonly Thread thread;
         readonly bool addOnly;
@@ -32,6 +33,7 @@ namespace MoreBetter
         volatile Engine engine;
         volatile Profile profile, layer; // layer: another profile while a button is held
         Rule layerRule;
+        volatile RearMap rear = RearMap.Empty;
         Dictionary<string, Profile> others = new Dictionary<string, Profile>();
         byte lastLarge, lastSmall;
         volatile int shakenAt;
@@ -62,11 +64,21 @@ namespace MoreBetter
         // Raised by the loop: a special action was asked, or the strength of a recoil was changed by so many steps.
         public event Action<Rule> Asked;
         public event Action<Rule, int> Adjusted;
+        // The radial menu to show, or null, and the choice aimed at.
+        public event Action<Rule, int> Turned;
         public volatile MotionServer Server;
+        // The next time the real one leaves, the virtual one takes its place: many games only listen to the first controller.
+        public volatile bool TakesPlace;
         // Asked by the window, done by the loop.
         public void Centre() { centre = true; }
         volatile bool centre;
         public Profile Layer { get { return layer; } }
+        // Messages of the controller per second, 0 when not known yet, and what this loop adds to its delay.
+        public double Rate { get { var b = heard; return b != null ? b.Rate : moves.Best; } }
+        public double Delay { get { return late.Average; } }
+        readonly Beat moves = new Beat();
+        readonly Lateness late = new Lateness();
+        volatile Beat heard;
         // Corrections of the two sticks, or null.
         public volatile StickWear[] Wear;
         public bool GyroOff { get { return aim.GyroOff; } }
@@ -99,10 +111,12 @@ namespace MoreBetter
             var first = tiedTo ?? pads.Choose(seen);
             if (first != null && !Take(first)) current = first;
             before = seen.Select(p => p.Slot).ToList();
+            create = createPad;
             try { pad = createPad(); }
             catch { pads.Release(this); throw; }
             pad.Rumble += Shake;
-            thread = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "pad loop" };
+            pad.Resist += Resist;
+            thread = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "pad loop" };
             thread.Start();
         }
 
@@ -120,21 +134,23 @@ namespace MoreBetter
 
         // The slot of the virtual controller is known, or it doesn't use any.
         public bool Settled { get { lock (padGate) return !padChanged && (mine >= 0 || !pad.UsesSlot); } }
-        public PadKind Kind { get { lock (padGate) return pad.UsesSlot ? PadKind.Xbox : PadKind.PlayStation; } }
 
         public void Remember(IEnumerable<Profile> all) { if (all != null) others = all.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First()); }
 
-        public void SetProfile(Profile p, IEnumerable<Profile> all = null)
+        public void SetProfile(Profile p, IEnumerable<Profile> all = null, RearMap map = null)
         {
             lock (profileGate)
             {
                 Remember(all);
-                engine = new Engine(p.Rules, engine);
+                if (map != null) rear = map;
+                engine = Play(p.Rules);
                 profile = p;
                 layer = null;
                 layerRule = null;
             }
         }
+
+        Engine Play(IEnumerable<Rule> rules, Rule always = null) { return new Engine(rules, engine, new RearLinks(rear, rules, null, always)); }
 
         // The button that brought the other profile stays a rule there, so that letting it go is noticed.
         void Enter(Rule rule)
@@ -143,8 +159,8 @@ namespace MoreBetter
             {
                 Profile next;
                 if (layer != null || !profile.Rules.Contains(rule) || !others.TryGetValue(rule.Argument, out next) || next == profile) return;
-                var key = Rule.Key(rule.Source);
-                engine = new Engine(next.Rules.Where(r => Rule.Key(r.Source) != key).Concat(new[] { rule }), engine);
+                var key = rear.Plain(rule.Source);
+                engine = Play(next.Rules.Where(r => rear.Plain(r.Source) != key).Concat(new[] { rule }).ToList(), rule);
                 layer = next;
                 layerRule = rule;
             }
@@ -155,7 +171,7 @@ namespace MoreBetter
             lock (profileGate)
             {
                 if (layerRule != rule) return;
-                engine = new Engine(profile.Rules, engine);
+                engine = Play(profile.Rules);
                 layer = null;
                 layerRule = null;
             }
@@ -196,6 +212,12 @@ namespace MoreBetter
             if (s >= 0 && !addOnly) pads.Rumble(s, lastLarge, lastSmall);
         }
 
+        void Resist(byte[] left, byte[] right)
+        {
+            int s = slot;
+            if (s >= 0 && !addOnly) pads.Resist(s, left, right);
+        }
+
         // Felt in the hands when the strength of a recoil changes.
         void Pulse(double now)
         {
@@ -213,11 +235,13 @@ namespace MoreBetter
         }
 
         // The game changes controller, the real one is not touched.
-        public void Replace(Func<IVirtualPad> create)
+        public void Replace(Func<IVirtualPad> how)
         {
             var seen = pads.List().Select(p => p.Slot).ToList();
-            var next = create();
+            var next = how();
+            create = how;
             next.Rumble += Shake;
+            next.Resist += Resist;
             IVirtualPad old;
             lock (padGate)
             {
@@ -227,7 +251,9 @@ namespace MoreBetter
                 padChanged = true;
             }
             old.Rumble -= Shake;
+            old.Resist -= Resist;
             old.Dispose();
+            Resist(null, null);
         }
 
         // A virtual Xbox controller takes a slot too: it must never be taken for a real one.
@@ -255,12 +281,22 @@ namespace MoreBetter
             var seen = pads.List();
             strangers.RemoveWhere(s => seen.All(p => p.Slot != s));
             var old = current;
-            var next = pads.Choose(seen.Where(p => p.SameModel(old) || !strangers.Contains(p.Slot) && (!tied || MayBeMine(p, old))), this);
+            // Of two that are the same model, the same one.
+            var itself = seen.Where(p => p.Unit.Length > 0 && old != null && p.Unit == old.Unit).ToList();
+            var next = pads.Choose(itself.Count > 0 ? itself : seen.Where(p => p.SameModel(old) || !strangers.Contains(p.Slot) && (!tied || MayBeMine(p, old))), this);
             return next != null && Take(next);
         }
 
         // A GameSir controller that changes mode comes back without a name for a moment.
         static bool MayBeMine(PadInfo p, PadInfo old) { return old == null || p.IsVague && (old.IsGameSir || old.Vid == Models.Microsoft) || old.IsVague && (p.IsGameSir || p.Vid == Models.Microsoft && !p.MayBeVirtual); }
+
+        void MoveTo(int free)
+        {
+            if (!TakesPlace || free >= mine || !pad.UsesSlot) return;
+            TakesPlace = false;
+            try { Replace(create); }
+            catch (Exception) { } // it stays where it was
+        }
 
         void DropOwn()
         {
@@ -271,10 +307,11 @@ namespace MoreBetter
         void Loop()
         {
             timeBeginPeriod(1);
+            var pace = new Pace();
             try
             {
                 var clock = Stopwatch.StartNew();
-                Pad last = new Pad(), lastSeen = new Pad();
+                Pad last = new Pad(), lastSeen = new Pad(), lastRead = new Pad();
                 byte[] lastMotion = null;
                 var shaper = new Shaper();
                 var steady = new Steady();
@@ -282,6 +319,8 @@ namespace MoreBetter
                 var keys = new HashSet<Btn>();
                 double nextScan = 0;
                 bool wasConnected = slot >= 0, waitRelease = false;
+                Rule open = null;
+                int aimed = -1;
                 while (!stop)
                 {
                     double now = clock.Elapsed.TotalMilliseconds;
@@ -291,14 +330,20 @@ namespace MoreBetter
                         nextScan = now + ScanMs;
                         if (Reconnect()) { if (wasConnected) NoteReconnection(); wasConnected = true; }
                     }
+                    heard = slot >= 0 ? pads.BeatOf(slot) : null;
+                    long message = heard != null ? heard.At : 0;
                     if (slot >= 0 && !pads.TryRead(slot, out input))
                     {
+                        int left = slot;
                         slot = -1;
+                        moves.Forget();
                         pads.Release(this);
                         nextScan = now + ScanMs;
+                        MoveTo(left);
                         strangers.Clear();
                         strangers.UnionWith(pads.List().Select(p => p.Slot));
                     }
+                    if (!input.SameAs(lastRead)) { lastRead = input; moves.Note(); }
                     if (!addOnly && slot >= 0) mender.Fix(Wear, ref input);
                     if (now < ownUntil && now >= nextOwn && pad.UsesSlot) FindOwn(now);
                     var signals = extras();
@@ -306,6 +351,8 @@ namespace MoreBetter
                     else if (waitRelease && signals.Count == 0 && input.Held().Count == 0) waitRelease = false;
                     var used = layer ?? profile;
                     var rules = engine;
+                    var sticks = input;
+                    if (!addOnly) rules.Hold(ref input);
                     var motion = slot >= 0 ? pads.Motion(slot) : null;
                     input.Buttons = steady.Tick(now, used.Debounce, input.Buttons);
                     senses.Read(now, ref input, motion, pads.Corrected(slot));
@@ -313,7 +360,7 @@ namespace MoreBetter
                     aim.MouseMoves = pads.MovesPointer(slot);
                     var shaped = addOnly ? input : shaper.Shape(input, used, now, rules);
                     aim.Tick(now, senses, input, used, ref shaped);
-                    var next = rules.Tick(now, waitRelease ? new Pad() : addOnly ? input : shaped, waitRelease ? NoExtras : signals, addOnly);
+                    var next = rules.Tick(now, waitRelease ? new Pad() : addOnly ? input : shaped, waitRelease ? NoExtras : signals, addOnly, waitRelease ? new Pad() : sticks);
                     if (waitRelease) { next = new Pad(); hands.Release(); }
                     else
                     {
@@ -331,6 +378,7 @@ namespace MoreBetter
                     }
                     foreach (var n in rules.Notches) { Pulse(now); if (Adjusted != null) Adjusted(n.Key, n.Value); }
                     if (rules.Started.Count + rules.Ended.Count > 0) Obey(now, rules);
+                    if (rules.Open != open || rules.Aimed != aimed) { open = rules.Open; aimed = rules.Aimed; if (Turned != null) Turned(open, aimed); }
                     WatchVibration(now, used);
                     var server = Server;
                     if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion, port);
@@ -343,6 +391,7 @@ namespace MoreBetter
                         lastMotion = motion;
                         padChanged = false;
                     }
+                    late.Turn(now, clock.Elapsed.TotalMilliseconds, message);
                     last = next;
                     var seen = addOnly ? input.Plus(next) : next;
                     if (!seen.SameAs(lastSeen))
@@ -351,18 +400,21 @@ namespace MoreBetter
                         lock (sent) output = seen;
                     }
                     if (seen.Buttons != 0 || seen.LT != 0 || seen.RT != 0) lock (sent) sent.UnionWith(seen.Held());
-                    Thread.Sleep(1);
+                    pace.Wait(heard);
                 }
             }
             catch (Exception e) { Failure = e; }
-            finally { hands.Release(); timeEndPeriod(1); }
+            finally { hands.Release(); pace.Dispose(); timeEndPeriod(1); }
         }
 
         public void Dispose()
         {
             stop = true;
             thread.Join(2000);
+            pad.Rumble -= Shake;
+            pad.Resist -= Resist;
             if (slot >= 0) pads.Rumble(slot, 0, 0);
+            Resist(null, null);
             pad.Dispose();
             DropOwn();
             lock (seat) pads.Release(this);

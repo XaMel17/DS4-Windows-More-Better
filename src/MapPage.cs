@@ -20,9 +20,10 @@ namespace MoreBetter
         readonly List<string> toLearn = new List<string>();
         readonly HashSet<string> learned = new HashSet<string>();
 
-        // Numpad 1 to 4 is the order given in the README. Anything else is learned with Detect.
-        static readonly string[] UsualKeys = { "KEY:97", "KEY:98", "KEY:99", "KEY:100" };
         Dictionary<string, string> rear = new Dictionary<string, string>();
+        // For the controller and the profile shown.
+        RearMap rearMap = RearMap.Empty;
+        RearLinks links = new RearLinks(RearMap.Empty, new Rule[0]);
 
         // Read straight from the controller, a rear button counts as the key it would type, so that the rules stay the same.
         volatile Dictionary<string, string> directNames = new Dictionary<string, string>();
@@ -130,7 +131,7 @@ namespace MoreBetter
             var rules = RulesOf(signal).Where(r => r.Enabled).OrderBy(r => Rule.Parts(r.Source).Length + (r.While.Length > 0 ? 1 : 0)).ToList();
             if (rules.Count == 0) return null;
             var text = Labels.Action(rules[0]);
-            var others = Rule.Parts(rules[0].Source).Concat(Rule.Parts(rules[0].While)).Where(p => p != signal).Select(p => Labels.Source(p)).ToList();
+            var others = Rule.Parts(rules[0].Source).Concat(Rule.Parts(rules[0].While)).Where(p => p != signal && links.Mine(p) != signal).Select(p => Labels.Source(p)).ToList();
             return (others.Count > 0 ? L.T("With {0}: {1}", string.Join(" + ", others), text) : char.ToUpper(text[0]) + text.Substring(1)) + (rules.Count > 1 ? "  +" + (rules.Count - 1) : "");
         }
 
@@ -149,8 +150,17 @@ namespace MoreBetter
         static Dictionary<string, string> Complete(Dictionary<string, string> known)
         {
             var all = new Dictionary<string, string>(known);
-            foreach (var name in GamepadView.RearNames.Where(n => !all.ContainsKey(n))) all[name] = UsualKeys.First(k => !all.ContainsValue(k));
+            foreach (var name in GamepadView.RearNames.Where(n => !all.ContainsKey(n))) all[name] = RearMap.UsualKeys.First(k => !all.ContainsValue(k));
             return all;
+        }
+
+        // The G7 Pro has its four buttons in any case. Any other controller is believed to type the usual keys until it is taught.
+        RearMap RearOf(Seat s)
+        {
+            if (s == null) return RearMap.Empty;
+            var own = Taught(s);
+            if (own.Count == 0 || Models.IsG7Pro(s.Pad.Pid)) own = Complete(own);
+            return new RearMap(own, config.Pads.Where(p => p != s.Setup).Select(p => p.Rear).Concat(new[] { config.Rear, Models.KnownRear }));
         }
 
         void FindRear()
@@ -158,14 +168,18 @@ namespace MoreBetter
             rear = new Dictionary<string, string>(Taught(chosen));
             var seen = RearIn(config.Profiles).ToList();
             bool tells = chosen != null && Models.OwnRear(chosen.Pad).Count > 0; // the keys are those of another controller
-            for (int i = 0; i < UsualKeys.Length && !tells; i++)
-                if (!rear.ContainsKey(GamepadView.RearNames[i]) && !rear.ContainsValue(UsualKeys[i]) && seen.Contains(UsualKeys[i])) rear[GamepadView.RearNames[i]] = UsualKeys[i];
+            for (int i = 0; i < RearMap.UsualKeys.Length && !tells; i++)
+                if (!rear.ContainsKey(GamepadView.RearNames[i]) && !rear.ContainsValue(RearMap.UsualKeys[i]) && seen.Contains(RearMap.UsualKeys[i])) rear[GamepadView.RearNames[i]] = RearMap.UsualKeys[i];
             var moving = GyroSeat;
             var all = Complete(moving == null || moving == chosen ? rear : Taught(moving));
             if (pads.Direct.Live && moving == chosen) rear = new Dictionary<string, string>(all);
             all[Telemetry.Share] = Telemetry.ShareSignal;
             directNames = all;
-            Labels.Rear = rear.ToDictionary(r => r.Value, r => r.Key);
+            rearMap = RearOf(chosen);
+            links = new RearLinks(rearMap, config.Profile.Rules, config.Profile.Names.Keys);
+            var names = rear.ToDictionary(r => r.Value, r => r.Key);
+            foreach (var s in seen) { var name = rearMap.NameAway(s); if (name != null && !names.ContainsKey(s)) names[s] = name; }
+            Labels.Rear = names;
         }
 
         void FillMap()
@@ -287,6 +301,7 @@ namespace MoreBetter
             toLearn.Clear();
             BuildRules();
             SaveConfig();
+            foreach (var x in seats.Where(x => x.Host != null)) x.Host.SetProfile(ProfileOf(x), config.Profiles, RearOf(x));
             if (next.Count > 0)
             {
                 finder.Again(clock.Elapsed.TotalMilliseconds);

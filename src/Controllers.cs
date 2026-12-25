@@ -16,6 +16,12 @@ namespace MoreBetter
         public bool Charging;
         // A controller of another maker that calls itself a PS4 one, and keeps its paddles to itself.
         public bool Poses;
+        // The devices of Windows it is read through, two for a pair of Joy-Con. None when they are not known.
+        public string[] Devices = new string[0];
+        // The whole controller those belong to, or "".
+        public string Unit = "";
+        // Made by a program. Null when it is not known.
+        public bool? Made;
 
         public string Id { get { return Vid.ToString("X4") + ":" + Pid.ToString("X4"); } }
         public string Name { get { return Models.Name(Vid, Pid); } }
@@ -34,8 +40,8 @@ namespace MoreBetter
         public bool IsHalf { get { return IsNintendo && (Pid == Models.LeftJoyCon || Pid == Models.RightJoyCon); } }
         public bool IsDualSense { get { return Vid == Models.Sony && Models.IsDualSense(Pid); } }
         public bool IsElite2 { get { return Vid == Models.Microsoft && (Pid == 0x0B00 || Pid == 0x0B05 || Pid == 0x0B22); } }
-        // The virtual controllers of this tool copy the ID of these two.
-        public bool SharesId { get { return MayBeVirtual || Vid == Models.Sony && Pid == Models.DualShock4; } }
+        // The virtual controllers of this tool copy the ID of these.
+        public bool SharesId { get { return MayBeVirtual || Vid == Models.Sony && (Pid == Models.DualShock4 || Pid == Models.DualSense && Viiper.There); } }
         // GameSir controllers change product ID with their mode.
         public bool SameModel(PadInfo o) { return o != null && Vid == o.Vid && (Pid == o.Pid || IsGameSir && Models.MayBeSame(Pid, o.Pid) || IsJoyCon && o.IsJoyCon); }
         // One of the devices that this controller is made of.
@@ -50,7 +56,7 @@ namespace MoreBetter
 
     static class Models
     {
-        public const int GameSir = 0x3537, Microsoft = 0x045E, Sony = 0x054C, Xbox360 = 0x028E, AnyXboxOne = 0x02FF, DualShock4 = 0x05C4, DualShock3 = 0x0268;
+        public const int GameSir = 0x3537, Microsoft = 0x045E, Sony = 0x054C, Xbox360 = 0x028E, AnyXboxOne = 0x02FF, DualShock4 = 0x05C4, DualShock3 = 0x0268, DualSense = 0x0CE6;
         public const int TarantulaPro = 0x1050; // on its cable
         public const int Nintendo = 0x057E, SwitchPro = 0x2009, LeftJoyCon = 0x2006, RightJoyCon = 0x2007, JoyCons = 0x200E;
         // The driver that lets Windows use PS3 controllers.
@@ -129,9 +135,17 @@ namespace MoreBetter
             return !Names.TryGetValue(GameSir << 16 | a, out x) || !Names.TryGetValue(GameSir << 16 | b, out y) || x == y;
         }
 
+        // And here true only when they are known to be the same one.
+        public static bool AreSame(int a, int b)
+        {
+            string x, y;
+            return a == b || Names.TryGetValue(GameSir << 16 | a, out x) && Names.TryGetValue(GameSir << 16 | b, out y) && x == y;
+        }
+
         static readonly Dictionary<string, string> Paddles = new Dictionary<string, string> { { "L4", "BIT:MI_01&COL04:6:13:0" }, { "R4", "BIT:MI_01&COL04:6:13:1" } }, None = new Dictionary<string, string>();
         // Rear buttons that need no search, because this controller tells about them.
         public static Dictionary<string, string> OwnRear(PadInfo p) { return p.IsGameSir && p.Pid == TarantulaPro ? Paddles : None; }
+        public static Dictionary<string, string> KnownRear { get { return Paddles; } }
         // Said even when that controller is away.
         public static string OwnRearName(string signal) { return Paddles.Where(r => r.Value == signal).Select(r => r.Key).FirstOrDefault(); }
 
@@ -139,7 +153,7 @@ namespace MoreBetter
         public static bool IsPlayStation(int vid, int pid) { return vid == Sony && Knows(vid, pid) || PlayStationLike.ContainsKey(vid << 16 | pid); }
         public static bool IsNintendo(int vid, int pid) { return vid == Nintendo && Knows(vid, pid); }
         public static bool IsReadHere(int vid, int pid) { return IsPlayStation(vid, pid) || IsNintendo(vid, pid); }
-        public static bool IsDualSense(int pid) { return pid == 0x0CE6 || pid == 0x0DF2; }
+        public static bool IsDualSense(int pid) { return pid == DualSense || pid == 0x0DF2; }
         public static bool IsG7Pro(int pid) { return G7Pro.Contains(pid); }
 
         public static string Name(int vid, int pid)
@@ -197,6 +211,8 @@ namespace MoreBetter
 
         public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).ToList(); }
         public virtual bool TryRead(int slot, out Pad pad) { return slot < HidPads.FirstSlot ? XInput.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
+        // The messages of a controller that the tool reads by itself, null for the others.
+        public virtual Beat BeatOf(int slot) { return slot < HidPads.FirstSlot ? null : sony.BeatOf(slot); }
         // Gyroscope and touchpad, as a PS4 controller sends them.
         public virtual byte[] Motion(int slot) { return HasGyro(slot) ? Direct.Block() ?? FromMouse.Block() : slot < HidPads.FirstSlot ? null : sony.Motion(slot); }
         // The gyroscope of the GameSir controllers: read from the controller, or sent as a mouse.
@@ -208,6 +224,8 @@ namespace MoreBetter
         public virtual void Rumble(int slot, byte large, byte small) { if (slot < HidPads.FirstSlot) XInput.Rumble(slot, large, small); else sony.Shake(slot, large, small); }
         // Resistance of the triggers of a PS5 controller.
         public virtual void Feel(int slot, TriggerSettings left, TriggerSettings right) { if (slot >= HidPads.FirstSlot) sony.Feel(slot, left, right); }
+        // The same, asked by a game that sees a PS5 controller. The choice of the user comes first.
+        public virtual void Resist(int slot, byte[] left, byte[] right) { if (slot >= HidPads.FirstSlot) sony.Resist(slot, left, right); }
         // Only over Bluetooth, for PS4 and PS5 controllers.
         public virtual bool TurnOff(int slot) { return slot >= HidPads.FirstSlot && sony.TurnOff(slot); }
         // Time since the last press or movement, for the controllers that can be turned off.
@@ -219,8 +237,8 @@ namespace MoreBetter
 
         public List<PadInfo> Real(IEnumerable<PadInfo> from)
         {
-            var list = from.Where(p => !IsOwn(p.Slot)).ToList();
-            if (list.Any(p => p.MayBeVirtual) && !HasRealXbox360()) list.RemoveAll(p => p.MayBeVirtual);
+            var list = from.Where(p => !IsOwn(p.Slot) && p.Made != true).ToList();
+            if (list.Any(p => p.MayBeVirtual && !p.Made.HasValue) && !HasRealXbox360()) list.RemoveAll(p => p.MayBeVirtual && !p.Made.HasValue);
             return list;
         }
 
@@ -236,6 +254,8 @@ namespace MoreBetter
         [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint parent, uint node, uint flags);
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_IDW(uint node, char[] buffer, int length, uint flags);
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_List_SizeW(out int length, string filter, uint flags);
+        [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid Kind; public uint Id; }
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_DevNode_PropertyW(uint node, ref PropertyKey key, out uint type, [Out] char[] text, ref int bytes, uint flags);
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_ListW(string filter, char[] buffer, int length, uint flags);
 
         // USB writes VID_045E&PID_0B12, Bluetooth VID&02045E_PID&0B13.
@@ -255,6 +275,17 @@ namespace MoreBetter
             var name = new char[256];
             if (CM_Locate_DevNodeW(out node, id, 0) != 0 || CM_Get_Parent(out parent, node, 0) != 0 || CM_Get_Device_IDW(parent, name, name.Length, 0) != 0) return null;
             return new string(name).TrimEnd('\0');
+        }
+
+        // The same, also for a device that is no longer there: Windows remembers where it was.
+        public static string LastParent(string id)
+        {
+            uint node, type;
+            var key = new PropertyKey { Kind = new Guid("4340A6C5-93FA-4706-972C-7B648008A5A7"), Id = 8 };
+            var text = new char[256];
+            int bytes = text.Length * 2;
+            if (CM_Locate_DevNodeW(out node, id, 1) != 0 || CM_Get_DevNode_PropertyW(node, ref key, out type, text, ref bytes, 0) != 0) return null;
+            return new string(text).TrimEnd('\0');
         }
 
         // The highest device of the same maker: all the sides of one controller share it.

@@ -10,6 +10,9 @@ namespace MoreBetter
         public static Func<Dictionary<string, string>> Given = () => new Dictionary<string, string>();
         public static Dictionary<string, string> Names { get { return Given(); } }
         public static Dictionary<string, string> Rear = new Dictionary<string, string>();
+        // The same button, as the profile shown writes it.
+        public static Func<string, string> Kept = signal => signal;
+        public static string NameOf(string signal) { string name; return signal != null && (Names.TryGetValue(signal, out name) || Names.TryGetValue(Kept(signal), out name)) ? name : null; }
 
         static readonly Dictionary<int, string> Media = new Dictionary<int, string>
         {
@@ -28,8 +31,10 @@ namespace MoreBetter
         static readonly string[] PlayStationNames = { "\u2715", "\u25CB", "\u2610", "\u25B3", "L1", "R1", "L2", "R2", "L3", "R3", "\u2191", "\u2193", "\u2190", "\u2192", "Share", "Options", "PS", "Touchpad" };
         static readonly string[] PlayStationLong = { "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "L3 (left stick click)", "R3 (right stick click)", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Share", "Options", "PS", "Touchpad click" };
 
-        // True when games see a PS4 controller.
-        public static bool PlayStation;
+        // True when games see a PS4 or PS5 controller, and a PS5 one.
+        public static bool PlayStation, DualSense;
+        public static PadKind Seen { set { PlayStation = value != PadKind.Xbox; DualSense = value == PadKind.DualSense; } }
+        public static string NameOf(PadKind kind) { return kind == PadKind.DualSense ? "PS5" : kind == PadKind.PlayStation ? "PS4" : "Xbox 360"; }
 
         // The controller in your hands.
         public static bool HeldPlayStation, HeldDualSense, HeldNintendo, HeldMotion;
@@ -49,9 +54,28 @@ namespace MoreBetter
         }
 
         // Name on the controller seen by the game. The one in your hands keeps its own names.
-        public static string Sent(Btn b) { return ShortOf(b, PlayStation); }
+        public static string Sent(Btn b) { return DualSense && b == Btn.View ? "Create" : ShortOf(b, PlayStation); }
         public static string Sent(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Sent)); }
-        public static string LongSent(Btn b) { return LongOf(b, PlayStation); }
+        // The macro step in a few characters: "A + LS \u2197 80%".
+        public static string Sent(Step s) { return Named(s, Sent); }
+        public static string Short(Step s) { return Named(s, Short); }
+        static string Named(Step s, Func<Btn, string> name)
+        {
+            var words = s.Buttons.Select(name).ToList();
+            if (!s.Left.AtRest) words.Add("LS " + Way(s.Left));
+            if (!s.Right.AtRest) words.Add("RS " + Way(s.Right));
+            return words.Count == 0 ? L.T("Pause") : string.Join(" + ", words);
+        }
+
+        const string Arrows = "\u2192\u2198\u2193\u2199\u2190\u2196\u2191\u2197";
+        // Closest of the eight directions, and how far when it is not all the way.
+        public static string Way(StickAt at)
+        {
+            int eighth = (int)Math.Round(Math.Atan2(at.Down, at.Side) / (Math.PI / 4));
+            return Arrows[(eighth + 8) % 8] + (at.Tilt < 100 ? " " + L.T("{0}%", at.Tilt) : "");
+        }
+
+        public static string LongSent(Btn b) { return DualSense && b == Btn.View ? "Create" : LongOf(b, PlayStation); }
 
         // Buttons that only trigger rules, from LTFull on. {0} is the button they come from.
         static readonly Btn[] From = { Btn.LT, Btn.RT };
@@ -114,7 +138,7 @@ namespace MoreBetter
             string name;
             var parts = Rule.Parts(s);
             if (parts.Length > 1) return string.Join(" + ", parts.Select(Source));
-            return s != null && (Names.TryGetValue(s, out name) || Rear.TryGetValue(s, out name)) ? name : Models.OwnRearName(s) ?? Signal(s);
+            return NameOf(s) ?? (s != null && Rear.TryGetValue(s, out name) ? name : Models.OwnRearName(s) ?? Signal(s));
         }
 
         public static string With(string source, string hold) { return hold.Length == 0 ? source : L.T("{0} with {1} held", source, Source(hold)); }
@@ -159,6 +183,8 @@ namespace MoreBetter
             return words.Count == 0 ? L.T("no push") : string.Join(", ", words);
         }
 
+        public static string Push(StickAt at) { return Push(new Step { Side = at.Side, Down = at.Down }); }
+
         public static string Steps(int n) { return n == 1 ? L.T("1 step") : L.T("{0} steps", n); }
 
         public static string Rate(double hz) { return hz.ToString("0.#", L.Culture); }
@@ -174,6 +200,7 @@ namespace MoreBetter
             if (r.Mode == RuleMode.Block) return L.T("disabled");
             if (r.Mode == RuleMode.Macro) return L.T("macro");
             if (r.Mode == RuleMode.Recoil) return L.T("recoil");
+            if (r.Mode == RuleMode.Wheel) return L.T("radial menu");
             if (r.Mode == RuleMode.Action) return capital ? Special(r) : Lower(Special(r));
             var target = Sent(MacroText.ParseButtons(r.Target));
             return r.Mode == RuleMode.Turbo ? L.T("turbo {0}", target) : L.T("sends {0}", target);
@@ -220,6 +247,11 @@ namespace MoreBetter
                 words.Add(L.T("special action"));
                 return Capital(string.Join(", ", words));
             }
+            if (r.Mode == RuleMode.Wheel)
+            {
+                words.Add(string.Join(", ", WheelText.Parse(r.Wheel).Select(s => s.Title)));
+                return Capital(string.Join(": ", words));
+            }
             if (r.Mode == RuleMode.Macro)
             {
                 var steps = MacroText.Parse(r.Macro);
@@ -244,6 +276,7 @@ namespace MoreBetter
             Btn b;
             var front = Rule.Parts(r.Source).Where(p => Rule.TryButton(p, out b) && !Pad.IsDirection(b)).Select(ButtonOf).ToList();
             if (r.Mode == RuleMode.Recoil) return L.T("In simple mode the game sees two right sticks and may ignore this one. “Completely hidden” works better.");
+            if (r.Mode == RuleMode.Wheel) return L.T("Simple mode: the stick that chooses also moves the view in the game.");
             if (front.Count == 0) return null;
             bool useless = r.Mode == RuleMode.Block || (r.Mode == RuleMode.Turbo || r.Mode == RuleMode.Remap) && r.Gesture == Gesture.Press && r.Validate() == null && MacroText.ParseButtons(r.Target).All(front.Contains);
             return useless ? L.T("No effect in simple mode: the game still receives {0}.", Short(front)) : L.T("Simple mode: the game also receives {0}.", Short(front));
@@ -265,7 +298,8 @@ namespace MoreBetter
                 start = isLong ? L.T("A long press of {0}:", source) : isDouble ? L.T("A double press of {0}:", source) : r.Action == Act.Hold ? L.T("While you hold {0}:", source) : L.T("A press of {0}:", source);
                 return start + " " + (r.Action == Act.Hold ? L.T("profile “{0}”, then back to this one.", Argument(r)) : Lower(Special(r)) + ".");
             }
-            if (r.Mode == RuleMode.Recoil)
+            if (r.Mode == RuleMode.Wheel) end = L.T(r.WheelLeft ? "a wheel shows up. Push the left stick towards a choice, then let go." : "a wheel shows up. Push the right stick towards a choice, then let go.");
+            else if (r.Mode == RuleMode.Recoil)
             {
                 var steps = RecoilText.Parse(r.Recoil);
                 end = steps.Count == 1 ? L.T("the right stick is pushed: {0}.", Push(steps[0])) : L.T("the right stick is pushed in {0} steps, then keeps the last one.", steps.Count);

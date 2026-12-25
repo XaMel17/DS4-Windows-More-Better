@@ -31,9 +31,13 @@ namespace MoreBetter
     // --service report.txt    what the gyroscope service does, without installing it
     // --several report.txt    several simulated controllers at the same time
     // --paddles report.txt    buttons of unknown controllers, with simulated messages
+    // --ps5 report.txt        PS5 controller seen by games, with a simulated VIIPER
+    // --wheel report.txt      radial menu, with simulated devices
+    // --pace report.txt       response time, measured with simulated devices
     // --model report.txt      the controller in three dimensions, as pictures
     // --listen report.txt     writes what a real GameSir controller on a cable says
     // --edges report.txt      sticks pushed all the way to each side
+    // --sticks report.txt     macros that move the sticks, recorded, edited and played
     // --drift report.txt      worn sticks measured and corrected, with simulated ones
     // --driftwords report.txt every step of the measurement in every language
     // --hands report.txt      types F24 and moves the mouse by a few pixels, for real
@@ -65,6 +69,7 @@ namespace MoreBetter
                     case "--hide": Hide(); break;
                     case "--start": StartUp(); break;
                     case "--start-again": return Program.Run("MoreBetter-test", () => { throw new InvalidOperationException("only one window expected"); });
+                    case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
                     case "--open": return Program.Open("MoreBetter-open", args[1]);
                     case "--look": Look(Path.GetDirectoryName(args[1])); break;
@@ -72,6 +77,9 @@ namespace MoreBetter
                     case "--service": ServiceAlone(); break;
                     case "--several": SeveralPads(Path.GetDirectoryName(args[1])); break;
                     case "--paddles": Paddles(Path.GetDirectoryName(args[1])); break;
+                    case "--ps5": Ps5(Path.GetDirectoryName(args[1])); break;
+                    case "--wheel": Wheels(Path.GetDirectoryName(args[1])); break;
+                    case "--pace": Quick(Path.GetDirectoryName(args[1])); break;
                     case "--model": Models3D(Path.GetDirectoryName(args[1])); break;
                     case "--hands": RealHands(); break;
                     case "--gyro": RealGyro(); break;
@@ -249,6 +257,7 @@ namespace MoreBetter
         static void Logic()
         {
             SonyFormats();
+            StickMacros();
             RecoilLogic();
             SimpleRecoil();
             SpecialActions();
@@ -542,7 +551,7 @@ namespace MoreBetter
             protected override bool HasRealXbox360() { return Real360; }
             public int Vid = Models.GameSir;
             public List<PadInfo> Others = new List<PadInfo>();
-            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).ToList(); }
+            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Unit = Unit, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).ToList(); }
             List<PadInfo> OthersNow() { lock (Others) return Others.ToList(); }
             public readonly Dictionary<int, Pad> Held = new Dictionary<int, Pad>(); // what the others press
             public override bool TryRead(int slot, out Pad pad)
@@ -552,6 +561,9 @@ namespace MoreBetter
                 return Present;
             }
             public bool Wireless;
+            public string Unit = "";
+            public Beat Heart;
+            public override Beat BeatOf(int slot) { return Heart; }
             public byte[] Gyro;
             public FakePads() { Direct = new FakeDirect(); }
             public readonly Dictionary<int, string> Units = new Dictionary<int, string>(); // the number of each controller
@@ -565,6 +577,8 @@ namespace MoreBetter
             public volatile bool Cable;
             public string Resistance = "";
             public override void Feel(int slot, TriggerSettings left, TriggerSettings right) { Resistance = left.Feel + " " + right.Feel; }
+            public volatile string Hardened = "";
+            public override void Resist(int slot, byte[] left, byte[] right) { Hardened = (left == null ? "-" : left.Length + "") + " " + (right == null ? "-" : right.Length + ""); }
             public Color? Light;
             public override void SetLight(int slot, Color? color) { Light = color; }
             public override int RestingMs(int slot) { return Resting; }
@@ -578,6 +592,8 @@ namespace MoreBetter
             public volatile bool Broken;
             public bool Disposed;
             public event Action<byte, byte> Rumble;
+            public event Action<byte[], byte[]> Resist;
+            public void Harden(byte[] left, byte[] right) { if (Resist != null) Resist(left, right); }
             public PadKind Kind;
             public Color? Light { get; set; }
             public bool UsesSlot { get { return Kind == PadKind.Xbox; } }
@@ -601,9 +617,19 @@ namespace MoreBetter
             public FakeHidHide() : base("unused") { }
             public override bool HasPendingUndo { get { return Hidden; } }
             public PadInfo Last;
-            public override void Hide(string exePath, PadInfo pad) { Thread.Sleep(50); Hides++; Last = pad; Hidden = true; lock (All) All.Add(pad); }
+            public volatile int Blind; // the product it doesn't see, for now
+            public override List<PadInfo> Hide(string exePath, params PadInfo[] pads)
+            {
+                Thread.Sleep(50);
+                var seen = pads.Where(p => p.Pid != Blind).ToList();
+                if (seen.Count == 0) return pads.ToList();
+                Hides++; Last = seen.Last(); Hidden = true;
+                lock (All) All.AddRange(seen);
+                return pads.Except(seen).ToList();
+            }
             public readonly List<PadInfo> All = new List<PadInfo>(); // hidden now
-            public override bool CoversConnected(PadInfo pad) { lock (All) return Covered && All.Any(p => p.SameModel(pad)); }
+            public override bool? CoversConnected(PadInfo pad) { lock (All) return pad.Pid == Blind ? (bool?)null : Covered && All.Any(p => p.SameModel(pad)); }
+            public override void Show(PadInfo pad, params PadInfo[] others) { lock (All) All.RemoveAll(p => p.SameModel(pad)); }
             public override void Restore() { Restores++; Hidden = false; lock (All) All.Clear(); }
         }
 
@@ -742,8 +768,11 @@ namespace MoreBetter
             Click(Find<RadioButton>(ed, "TriggerOnce"));
             Click(Find<Button>(ed, "Record"));
             Pump(150);
+            var press = Stopwatch.StartNew();
             pads.Now = With(Btn.A); Pump(120);
-            pads.Now = new Pad(); Pump(90);
+            pads.Now = new Pad();
+            double pressed = press.ElapsedMilliseconds; // longer than asked on a busy computer
+            Pump(90);
             pads.Now = With(Btn.B); Thread.Sleep(5); pads.Now = With(Btn.B, Btn.X); Pump(150);
             Shoot(w, Path.Combine(folder, "6-recording.png"));
             pads.Now = new Pad(); Pump(60);
@@ -788,7 +817,7 @@ namespace MoreBetter
             Click(Find<Button>(ed, "Save"));
             Pump(60);
             var rec = steps();
-            Check(w.Rules.Count == 2 && rec[0].Buttons.SequenceEqual(new[] { Btn.A }) && Math.Abs(rec[0].Ms - 120) < 40 && rec[3].Buttons.SequenceEqual(new[] { Btn.B, Btn.X }), "macro recorded: " + MacroText.Format(rec));
+            Check(w.Rules.Count == 2 && rec[0].Buttons.SequenceEqual(new[] { Btn.A }) && Math.Abs(rec[0].Ms - pressed) < 40 && rec[3].Buttons.SequenceEqual(new[] { Btn.B, Btn.X }), "macro recorded: " + MacroText.Format(rec) + ", A held " + pressed + " ms");
             pads.Now = With(Btn.R3); Pump(900); pads.Now = new Pad(); Pump(60);
             Check(outs[0].Presses(Btn.A) == 1 && outs[0].Presses(Btn.X) == 1 && outs[0].Presses(Btn.R3) == 0, "the macro plays once in the game");
             Shoot(w, Path.Combine(folder, "8-rules.png"));
@@ -1358,7 +1387,7 @@ namespace MoreBetter
 
             w.Edit(w.Rules[2]);
             Pump(50);
-            Check(Find<RadioButton>(ed, "ModeRecoil").IsChecked == true && Find<StackPanel>(ed, "PushRow").IsVisible && Find<TextBlock>(ed, "RecoilNote").IsVisible && !Find<Button>(ed, "AddPause").IsVisible && !Find<ButtonGrid>(ed, "TargetGrid").IsVisible, "recoil rule opened, with the warning about bans");
+            Check(Find<RadioButton>(ed, "ModeRecoil").IsChecked == true && Find<StackPanel>(ed, "PushRow").IsVisible && !Find<Button>(ed, "AddPause").IsVisible && !Find<ButtonGrid>(ed, "TargetGrid").IsVisible, "recoil rule opened");
             Check(Find<TextBlock>(ed, "SourceHelp").Text == "The game still receives this button." && w.Editor.SummaryText.Contains("3 steps"), "says that the shot is kept: " + w.Editor.SummaryText);
             Shoot(w, Path.Combine(folder, "4-recoil.png"));
             var steps = Find<StackPanel>(ed, "StepList");
@@ -1710,7 +1739,7 @@ namespace MoreBetter
             Check(w.ToastMessage.StartsWith("This file doesn't contain the settings") && w.Config.Profiles.Count == 1, "a profile alone is not a backup: refused, nothing lost");
 
             w.SetLanguage(L.French);
-            w.SetKind(true).Wait(1);
+            w.SetKind(PadKind.PlayStation).Wait(1);
             WaitFor(() => !w.Busy);
             w.Width = 1020; w.Height = 600;
             foreach (int y in new[] { 0, 420, 2000 })
@@ -1757,8 +1786,11 @@ namespace MoreBetter
                 new List<string> { @"HID\VID_045E&PID_02FF&IG_00\3", @"USB\VID_045E&PID_0B12\4" },
                 new List<string> { @"HID\VID_054C&PID_0CE6&MI_03\5" }
             };
-            Check(HidHide.Pick(chains, g7).Single() == chains[0] && HidHide.Pick(chains, series).Single() == chains[1] && HidHide.Pick(chains, at(0, 0x045E, 0x02EA)).Single() == chains[1], "hiding: only the controller in use, found through its parent when Windows renames it");
-            Check(HidHide.Pick(chains, hori).Count == 0 && HidHide.Pick(chains.Skip(1).ToList(), hori).Single() == chains[1], "hiding: an unknown one only when there is no doubt");
+            Check(HidHide.Pick(chains, g7).Single() == chains[0] && HidHide.Pick(chains, series).Single() == chains[1], "hiding: only the controller in use, found through its parent when Windows renames it");
+            Check(HidHide.Pick(chains, at(0, 0x045E, 0x02EA)).Count == 0 && HidHide.Pick(chains, at(0, 0x3537, 0x1050)).Count == 0, "hiding: never another controller of the same maker");
+            var nameless = new List<List<string>> { new List<string> { @"HID\VID_045E&PID_02FF&IG_00\3", @"USB\VID_0F0D&PID_9999\4" }, chains[2] };
+            Check(HidHide.Pick(chains, hori).Count == 0 && HidHide.Pick(chains.Skip(1).ToList(), hori).Count == 0 && HidHide.Pick(nameless, hori).Single() == nameless[0], "hiding: an unknown one only when there is no doubt");
+            Together();
 
             pads = new FakePads { Real360 = true };
             pads.Others.Add(at(3, 0x045E, 0x0B12));
@@ -1830,7 +1862,7 @@ namespace MoreBetter
             public int Code;
             public string Ran;
             public bool Locked;
-            protected override int Run(string path)
+            protected override int Run(string path, string arguments)
             {
                 Ran = File.ReadAllText(path);
                 try { File.WriteAllText(path, "x"); } catch (IOException) { Locked = true; }
@@ -2295,7 +2327,7 @@ namespace MoreBetter
                 used = Used();
                 pad = new VirtualPad();
                 Check(WaitNew(used) >= 0, "after replugging: the tool sees it");
-                Check(hh.CoversConnected(info), "the replugged controller is still hidden");
+                Check(hh.CoversConnected(info) == true, "the replugged controller is still hidden");
                 Thread.Sleep(3000);
                 Check(!seen().Contains(id), "after replugging: the game already open no longer sees it");
                 report.Add("log of the game:\r\n" + File.ReadAllText(CopyOf(log)));

@@ -9,7 +9,9 @@ namespace MoreBetter
 {
     public class Driver
     {
-        public string Name, File, Address, Sha256, Page;
+        public string Name, File, Address, Sha256, Page, Arguments = "/exenoui /qn /norestart";
+        // A program that needs no installation is only put there.
+        public string Kept;
         public int Bytes;
         public double Megabytes { get { return Bytes / 1048576.0; } }
 
@@ -52,7 +54,13 @@ namespace MoreBetter
                     say(InstallStep.Check, 1);
                     if (Hash(held) != d.Sha256) throw new InvalidDataException(L.T("the downloaded file is not the official one"));
                     say(InstallStep.Install, 1);
-                    int code = Run(path);
+                    if (d.Kept != null)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(d.Kept));
+                        File.Copy(path, d.Kept, true);
+                        return false;
+                    }
+                    int code = Run(path, d.Arguments);
                     if (code == Cancelled || code == UserExit) throw new OperationCanceledException();
                     if (code != 0 && code != NeedsRestart && code != Restarting) throw new InvalidOperationException(L.T("the installer stopped with error {0}", code));
                     return code != 0;
@@ -65,11 +73,11 @@ namespace MoreBetter
             }
         }
 
-        protected virtual int Run(string path)
+        protected virtual int Run(string path, string arguments)
         {
             try
             {
-                using (var p = Process.Start(new ProcessStartInfo(path, "/exenoui /qn /norestart") { UseShellExecute = true, Verb = "runas" }))
+                using (var p = Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = true, Verb = "runas" }))
                 {
                     p.WaitForExit();
                     return p.ExitCode;

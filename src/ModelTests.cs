@@ -337,7 +337,7 @@ namespace MoreBetter
                             if (host.Slot >= 0 && host.Reconnections != reconnections)
                             {
                                 reconnections = host.Reconnections;
-                                if (!hide.CoversConnected(host.Current)) { report.Add("      hidden in this mode for the first time"); hide.Hide(exe, host.Current); }
+                                if (hide.CoversConnected(host.Current) == false) { report.Add("      hidden in this mode for the first time"); hide.Hide(exe, host.Current); }
                             }
                             return host.Slot >= 0 ? host.Current : null;
                         }, clock, "hidden");

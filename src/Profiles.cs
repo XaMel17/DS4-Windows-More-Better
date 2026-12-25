@@ -194,7 +194,7 @@ namespace MoreBetter
         }
 
         // Controllers that are not shown, after their profile changed under them.
-        void Follow() { foreach (var s in seats.Where(x => x != chosen && x.Host != null)) s.Host.SetProfile(ProfileOf(s), config.Profiles); ShowPads(); }
+        void Follow() { foreach (var s in seats.Where(x => x != chosen && x.Host != null)) s.Host.SetProfile(ProfileOf(s), config.Profiles, RearOf(s)); ShowPads(); }
 
         void Export(Profile p)
         {

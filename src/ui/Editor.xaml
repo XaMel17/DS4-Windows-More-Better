@@ -70,12 +70,13 @@
           </DockPanel>
           <Border Style="{StaticResource SegmentBox}" Margin="0,12,0,0">
             <WrapPanel>
-              <RadioButton x:Name="ModeTurbo" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE945;" Content="Turbo" ToolTip="Repeats a button very quickly."/>
-              <RadioButton x:Name="ModeMacro" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8EE;" Content="Macro" ToolTip="Plays a recorded series of presses."/>
-              <RadioButton x:Name="ModeRecoil" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE74B;" Content="Recoil" ToolTip="Pushes the right stick while you hold the button, to make up for the recoil of a weapon."/>
-              <RadioButton x:Name="ModeRemap" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE8AB;" Content="Other button" ToolTip="The button becomes another one, a stick direction, a keyboard key or a mouse button."/>
-              <RadioButton x:Name="ModeBlock" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE711;" Content="Nothing" ToolTip="Disables the button: the game no longer receives it."/>
-              <RadioButton x:Name="ModeAction" GroupName="Mode" Style="{StaticResource Segment}" Tag="&#xE713;" Content="Special" ToolTip="Changes the profile, starts a program, shows the battery and more."/>
+              <RadioButton x:Name="ModeTurbo" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" Tag="&#xE945;" Content="Turbo" ToolTip="Repeats a button very quickly."/>
+              <RadioButton x:Name="ModeMacro" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" Tag="&#xE8EE;" Content="Macro" ToolTip="Plays a recorded series of presses."/>
+              <RadioButton x:Name="ModeRecoil" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" Tag="&#xE74B;" Content="Recoil" ToolTip="Pushes the right stick while you hold the button, to make up for the recoil of a weapon."/>
+              <RadioButton x:Name="ModeRemap" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" Tag="&#xE8AB;" Content="Other button" ToolTip="The button becomes another one, a stick direction, a keyboard key or a mouse button."/>
+              <RadioButton x:Name="ModeWheel" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" g:Look.Icon="M8,1 A7,7 0 1 1 7.99,1 M8,5.4 A2.6,2.6 0 1 1 7.99,5.4 M8,1 L8,5.4 M8,10.6 L8,15 M1,8 L5.4,8 M10.6,8 L15,8" Content="Radial menu" ToolTip="A wheel shows up while you hold the button, and the stick chooses."/>
+              <RadioButton x:Name="ModeBlock" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" Tag="&#xE711;" Content="Nothing" ToolTip="Disables the button: the game no longer receives it."/>
+              <RadioButton x:Name="ModeAction" GroupName="Mode" Style="{StaticResource Segment}" Padding="10,7" Tag="&#xE713;" Content="Special" ToolTip="Changes the profile, starts a program, shows the battery and more."/>
             </WrapPanel>
           </Border>
 
@@ -85,6 +86,36 @@
               <Button x:Name="ArgumentChoice" Style="{StaticResource Button}" MinWidth="160" Margin="0,0,0,8"/>
             </WrapPanel>
             <TextBlock x:Name="ActionHelp" Style="{StaticResource Help}"/>
+          </StackPanel>
+
+          <StackPanel x:Name="WheelRow" Margin="0,18,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <g:WheelView x:Name="Wheel" Width="272" Height="272"/>
+              <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="SliceBack" Style="{StaticResource IconButton}" Tag="&#xE76B;" ToolTip="Move it to the left on the wheel"/>
+                    <Button x:Name="SliceOn" Style="{StaticResource IconButton}" Tag="&#xE76C;" ToolTip="Move it to the right on the wheel"/>
+                  </StackPanel>
+                  <TextBlock x:Name="SliceTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBox x:Name="SliceName" Style="{StaticResource Input}" MaxLength="24" Margin="0,8,0,0" Tag="Name, for example Medkit"/>
+                <WrapPanel Margin="-14,6,0,0">
+                  <Button x:Name="SliceAdd" Style="{StaticResource Quiet}" Tag="&#xE710;" Content="Add a choice"/>
+                  <Button x:Name="SliceDelete" Style="{StaticResource Quiet}" Tag="&#xE74D;" Content="Delete this choice" ToolTipService.ShowOnDisabled="True"/>
+                </WrapPanel>
+                <TextBlock Text="Choose with" Margin="0,14,0,6"/>
+                <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="WheelRight" GroupName="WheelStick" Style="{StaticResource Segment}" Content="Right stick"/>
+                    <RadioButton x:Name="WheelLeft" GroupName="WheelStick" Style="{StaticResource Segment}" Content="Left stick"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource Help}" Margin="0,12,0,0" Text="Click a choice to change it, or try with your stick. Back to the middle: nothing is sent."/>
+            <TextBlock Style="{StaticResource Help}" Margin="0,2,0,0" Text="The wheel is drawn over the game. It doesn't show in exclusive full screen: choose borderless window in the game."/>
           </StackPanel>
 
           <StackPanel x:Name="RecoilRow" Margin="0,18,0,0">
@@ -107,7 +138,6 @@
             <CheckBox x:Name="LiveAdjust" Style="{StaticResource Switch}" Padding="0,8,12,8">
               <StackPanel><TextBlock Text="Adjust while playing"/><TextBlock Style="{StaticResource Help}" Text="While you shoot, D-pad up makes it stronger and D-pad down weaker. It is saved."/></StackPanel>
             </CheckBox>
-            <TextBlock x:Name="RecoilNote" Style="{StaticResource Help}" Margin="0,8,0,0" Foreground="{StaticResource Amber}" Text="Many online games ban this kind of help: check their rules first."/>
             <Button x:Name="FineTuning" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,10,0,0"/>
           </StackPanel>
 
@@ -134,6 +164,9 @@
             </DockPanel>
             <g:Timeline x:Name="Line" Height="44" Margin="0,14,0,0"/>
             <TextBlock x:Name="MacroHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+            <CheckBox x:Name="RecordSticks" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
+              <StackPanel><TextBlock Text="Record the sticks too"/><TextBlock Style="{StaticResource Help}" Text="Their direction and how far you push them. A stick you don't touch stays free while the macro plays."/></StackPanel>
+            </CheckBox>
           </StackPanel>
 
           <StackPanel x:Name="PushRow" Margin="0,14,0,0">
@@ -160,6 +193,25 @@
               </StackPanel>
             </DockPanel>
             <g:ButtonGrid x:Name="TargetGrid" ForGame="True"/>
+            <StackPanel x:Name="StickRow" Margin="0,10,0,6">
+              <TextBlock Style="{StaticResource Help}" Text="Sticks: drag the dot to choose the direction and how far. Back in the middle, the stick stays free." Margin="0,0,0,8"/>
+              <WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,28,0">
+                  <g:StickPad x:Name="LeftAt" Width="104" Height="104" Focusable="True" FocusVisualStyle="{x:Null}" Cursor="Hand" AutomationProperties.Name="Left stick"/>
+                  <StackPanel VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="86">
+                    <TextBlock Text="Left stick"/>
+                    <TextBlock x:Name="LeftAtText" Style="{StaticResource Help}"/>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <g:StickPad x:Name="RightAt" Width="104" Height="104" Focusable="True" FocusVisualStyle="{x:Null}" Cursor="Hand" AutomationProperties.Name="Right stick"/>
+                  <StackPanel VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="86">
+                    <TextBlock Text="Right stick"/>
+                    <TextBlock x:Name="RightAtText" Style="{StaticResource Help}"/>
+                  </StackPanel>
+                </StackPanel>
+              </WrapPanel>
+            </StackPanel>
             <TextBlock Style="{StaticResource Help}" Text="Keyboard and mouse" Margin="0,8,0,4"/>
             <WrapPanel x:Name="PcRow">
               <Button x:Name="TypeKey" Style="{StaticResource Button}" Padding="12,6" Margin="0,2,6,2" Tag="&#xE765;"/>

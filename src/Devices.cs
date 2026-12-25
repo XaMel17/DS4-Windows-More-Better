@@ -34,6 +34,7 @@ namespace MoreBetter
         public static List<PadInfo> List()
         {
             var list = new List<PadInfo>();
+            Dictionary<int, string> places = null;
             for (int i = 0; i < 4; i++)
             {
                 var buf = new byte[64];
@@ -41,10 +42,25 @@ namespace MoreBetter
                 var p = new PadInfo { Slot = i, Vid = BitConverter.ToUInt16(buf, 20), Pid = BitConverter.ToUInt16(buf, 22) };
                 if (p.Vid == 0) { p.Vid = Models.Microsoft; p.Pid = 0x02A1; } // wireless Xbox 360 controllers don't say who they are
                 p.Battery = Battery(i);
+                Place(p, places = places ?? Places.Now());
                 list.Add(p);
             }
             Name(list.Where(p => p.IsVague).ToList());
             return list;
+        }
+
+        // The device in this place says who it is, even when Windows only calls it "an Xbox One controller".
+        static void Place(PadInfo p, Dictionary<int, string> places)
+        {
+            string device;
+            int vid, pid;
+            if (!places.TryGetValue(p.Slot, out device)) return;
+            p.Devices = new[] { device };
+            p.Unit = DeviceTree.Unit(device);
+            p.Made = DeviceTree.IsVirtual(device);
+            if (!p.IsVague || !DeviceTree.TryId(p.Unit, out vid, out pid)) return;
+            p.Vid = vid;
+            p.Pid = pid;
         }
 
         static int realId, nameAgain;
@@ -82,11 +98,13 @@ namespace MoreBetter
         event Action<byte, byte> Rumble;
         // An Xbox controller takes one of the four XInput slots, a PS4 one doesn't.
         bool UsesSlot { get; }
-        // Light bar colour chosen by the game, PS4 only.
+        // Light bar colour chosen by the game, PS4 and PS5 only.
         System.Windows.Media.Color? Light { get; }
+        // Effects of the left and right triggers chosen by the game, PS5 only. Null for one it never touched.
+        event Action<byte[], byte[]> Resist;
     }
 
-    public enum PadKind { Xbox, PlayStation }
+    public enum PadKind { Xbox, PlayStation, DualSense }
 
     static class DualShock
     {
@@ -114,7 +132,7 @@ namespace MoreBetter
 
     public sealed class VirtualPad : IVirtualPad
     {
-        public static bool Installed { get { return FindBus() != null; } }
+        public static bool Installed { get { return FindInterface(BusInterface) != null; } }
         public bool UsesSlot { get { return !playStation; } }
 
         public static string Version
@@ -155,11 +173,12 @@ namespace MoreBetter
         Thread rumbleThread;
 
         public event Action<byte, byte> Rumble;
+        public event Action<byte[], byte[]> Resist { add { } remove { } }
 
         public VirtualPad(PadKind kind = PadKind.Xbox)
         {
             playStation = kind == PadKind.PlayStation;
-            var path = FindBus();
+            var path = FindInterface(BusInterface);
             if (path == null) throw new InvalidOperationException(L.T("The ViGEmBus driver is missing. It is needed to create the virtual controller."));
             bus = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
             if (bus.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), L.T("ViGEmBus can't be opened"));
@@ -269,9 +288,8 @@ namespace MoreBetter
             return values.SelectMany(BitConverter.GetBytes).ToArray();
         }
 
-        static string FindBus()
+        internal static string FindInterface(Guid g)
         {
-            Guid g = BusInterface;
             IntPtr set = SetupDiGetClassDevs(ref g, null, IntPtr.Zero, 0x12);
             try
             {
@@ -364,18 +382,20 @@ namespace MoreBetter
         {
             lock (gate)
             {
-                if (now.Length == pads.Count && now.Zip(pads, (a, b) => a.Slot == b.Slot && a.Vid == b.Vid && a.Pid == b.Pid).All(same => same)) return;
-                pads = now.Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid }).ToList();
+                if (now.Length == pads.Count && now.Zip(pads, (a, b) => a.Slot == b.Slot && a.Vid == b.Vid && a.Pid == b.Pid && a.Unit == b.Unit).All(same => same)) return;
+                pads = now.Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Unit = p.Unit }).ToList();
                 foreach (var unit in units.Where(u => pads.All(p => p.Slot != u.Value)).Select(u => u.Key).ToList()) units.Remove(unit);
                 foreach (var s in sources.Values.Where(s => s.Vid != 0)) { s.Owner = OwnerOf(s); if (s.Owner == Nobody) s.Down.Clear(); }
                 Gather();
             }
         }
 
-        // Same product, or the same model in another mode, or the only GameSir controller there is.
+        // Same device, or same product, or the same model in another mode, or the only GameSir controller there is.
         int OwnerOf(Source s)
         {
             int slot;
+            var known = s.Unit == null || Models.IsReadHere(s.Vid, s.Pid) ? null : pads.FirstOrDefault(p => p.Unit.Length > 0 && string.Equals(p.Unit, s.Unit, StringComparison.OrdinalIgnoreCase));
+            if (known != null) return known.Slot;
             if (s.Unit != null && units.TryGetValue(s.Unit, out slot)) return slot;
             if (Models.IsReadHere(s.Vid, s.Pid)) return Nobody;
             var same = pads.Where(p => p.Vid == s.Vid && p.Pid == s.Pid).ToList();
@@ -413,7 +433,14 @@ namespace MoreBetter
         }
 
         // The USB device in this slot, once it is known which of two twins it is.
-        public string UnitOf(int slot) { lock (gate) return units.Where(u => u.Value == slot).Select(u => u.Key).FirstOrDefault(); }
+        public string UnitOf(int slot)
+        {
+            lock (gate)
+            {
+                var pad = pads.FirstOrDefault(p => p.Slot == slot && p.Unit.Length > 0);
+                return pad != null ? pad.Unit : units.Where(u => u.Value == slot).Select(u => u.Key).FirstOrDefault();
+            }
+        }
 
         void Gather()
         {
@@ -577,13 +604,11 @@ namespace MoreBetter
     {
         const int MaxPorts = 40;
         readonly string journal; // undo commands, on disk in case of a crash
-        readonly string modes; // devices already hidden for a GameSir controller, which changes device with its mode
         internal static bool AllowVirtual; // for the tests
 
         public HidHide(string journalPath)
         {
             journal = journalPath;
-            modes = Path.Combine(Path.GetDirectoryName(journalPath) ?? "", "modes.txt");
         }
 
         static string Cli
@@ -602,46 +627,68 @@ namespace MoreBetter
         public virtual bool HasPendingUndo { get { return File.Exists(journal); } }
 
         // Programs that already have the controller open keep it until it is unplugged.
-        // Ports used before are hidden too, so changing port later needs nothing.
-        public virtual void Hide(string exePath, PadInfo pad)
+        // Ports and modes used before are hidden too, so changing later needs nothing.
+        // Returns the controllers that HidHide doesn't see, which may only be changing mode.
+        public virtual List<PadInfo> Hide(string exePath, params PadInfo[] pads)
         {
-            var ids = Instances(pad);
-            if (ids.Count == 0) throw new InvalidOperationException(L.T("HidHide can't find this controller ({0}). Choose simple mode in Options.", pad.Name));
-            ids = ids.Concat(OtherPorts(ids, pad)).Concat(OtherModes(ids, pad)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var undo = HasPendingUndo ? File.ReadAllLines(journal).ToList() : new List<string>();
+            var chains = Chains();
+            var found = pads.Select(p => Pick(chains, p)).ToList();
+            var missing = pads.Where((p, i) => found[i].Count == 0).ToList();
+            if (missing.Count == pads.Length) return missing;
+            var mine = found.SelectMany(f => f).SelectMany(c => c).ToList();
+            // A controller that is there and was not asked for stays visible.
+            var others = chains.Where(c => !mine.Contains(c[0])).SelectMany(c => c).Except(mine);
+            var ids = mine.Concat(pads.SelectMany((p, i) => Before(p, found[i]))).Except(others, StringComparer.OrdinalIgnoreCase).ToList();
+            bool already = HasPendingUndo;
+            var undo = already ? File.ReadAllLines(journal).ToList() : new List<string>();
             var todo = new List<string>();
-            var allowed = Run("--app-list");
+            var now = Run("--app-list --dev-list --cloak-state");
             foreach (var program in new[] { exePath, GyroSetup.Exe }.Where(File.Exists))
             {
-                if (allowed.IndexOf(program, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (now.IndexOf(program, StringComparison.OrdinalIgnoreCase) >= 0) continue;
                 todo.Add("--app-reg \"" + program + "\"");
                 undo.Add("--app-unreg \"" + program + "\"");
             }
-            foreach (var id in NotHidden(ids))
+            foreach (var id in NotHidden(ids, now))
             {
                 todo.Add("--dev-hide \"" + id + "\"");
                 undo.Add("--dev-unhide \"" + id + "\"");
             }
-            if (!Run("--cloak-state").Contains("--cloak-on"))
+            if (!now.Contains("--cloak-on"))
             {
                 todo.Add("--cloak-on");
                 undo.Insert(0, "--cloak-off");
             }
-            if (todo.Count == 0) return;
+            if (todo.Count == 0) return missing;
             File.WriteAllLines(journal, undo);
             try { Run(string.Join(" ", todo)); }
-            catch { Restore(); throw; }
+            catch { if (!already) Restore(); throw; } // the controllers hidden before stay hidden
+            return missing;
         }
 
-        public virtual bool CoversConnected(PadInfo pad)
+        // Visible again, while the others stay hidden.
+        public virtual void Show(PadInfo pad, params PadInfo[] others)
+        {
+            if (!HasPendingUndo) return;
+            var chains = Chains();
+            Func<PadInfo, IEnumerable<string>> all = p => { var found = Pick(chains, p); return found.SelectMany(c => c).Concat(Before(p, found)); };
+            var ids = all(pad).Except(others.SelectMany(all), StringComparer.OrdinalIgnoreCase).Select(i => "--dev-unhide \"" + i + "\"").ToList();
+            var undo = File.ReadAllLines(journal);
+            var todo = undo.Intersect(ids, StringComparer.OrdinalIgnoreCase).ToList();
+            if (todo.Count == 0) return;
+            Run(string.Join(" ", todo));
+            File.WriteAllLines(journal, undo.Except(todo));
+        }
+
+        // Null when HidHide doesn't see it.
+        public virtual bool? CoversConnected(PadInfo pad)
         {
             var ids = Instances(pad);
-            return ids.Count > 0 && NotHidden(ids).Count == 0;
+            return ids.Count == 0 ? (bool?)null : NotHidden(ids, Run("--dev-list")).Count == 0;
         }
 
-        static List<string> NotHidden(List<string> ids)
+        static List<string> NotHidden(List<string> ids, string hidden)
         {
-            var hidden = Run("--dev-list");
             return ids.Where(i => hidden.IndexOf("\"" + i + "\"", StringComparison.OrdinalIgnoreCase) < 0).ToList();
         }
 
@@ -654,28 +701,41 @@ namespace MoreBetter
         }
 
         // Depending on the mode, XInput reads the gamepad node or one above it. The keyboard side stays visible.
-        internal static List<string> Instances(PadInfo pad)
+        internal static List<string> Instances(PadInfo pad) { return Pick(Chains(), pad).SelectMany(c => c).Distinct().ToList(); }
+
+        // Each gamepad there is, from its node to the whole controller.
+        static List<List<string>> Chains()
         {
             var groups = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<List<Dictionary<string, object>>>(Run("--dev-gaming"));
-            var chains = groups.SelectMany(g => ((System.Collections.ArrayList)g["devices"]).Cast<Dictionary<string, object>>())
+            return groups.SelectMany(g => ((System.Collections.ArrayList)g["devices"]).Cast<Dictionary<string, object>>())
                 .Where(d => (bool)d["gamingDevice"] && (bool)d["present"])
                 .Select(d => Chain((string)d["deviceInstancePath"], (string)d["baseContainerDeviceInstancePath"]))
                 .Where(c => AllowVirtual || !DeviceTree.IsVirtual(c[0])).ToList();
-            return Pick(chains, pad).SelectMany(c => c).Distinct().ToList();
         }
 
-        // Windows sometimes gives the gamepad node a shared product ID, so the nodes above it are compared too.
-        internal static List<List<string>> Pick(List<List<string>> chains, PadInfo pad)
+        internal static List<List<string>> Pick(List<List<string>> chains, PadInfo pad) { return Pick(chains, pad, DeviceTree.Unit); }
+
+        // The device it is read through leaves no doubt. Without it, the IDs are compared, and those of the nodes above:
+        // Windows sometimes gives the gamepad node a shared product ID. Never another controller of the same maker.
+        internal static List<List<string>> Pick(List<List<string>> chains, PadInfo pad, Func<string, string> unitOf)
         {
-            Func<string, bool, bool> match = (id, exact) => { int v, p; return DeviceTree.TryId(id, out v, out p) && (exact ? pad.Holds(v, p) : v == pad.Vid); };
+            if (pad.Devices.Length > 0)
+            {
+                var units = pad.Devices.Select(unitOf).ToList();
+                return chains.Where(c => c.Intersect(pad.Devices, StringComparer.OrdinalIgnoreCase).Any() || units.Contains(unitOf(c[0]), StringComparer.OrdinalIgnoreCase)).ToList();
+            }
+            Func<string, bool, bool> match = (id, exact) => { int v, p; return DeviceTree.TryId(id, out v, out p) && (exact ? pad.Holds(v, p) : pad.SameModel(new PadInfo { Vid = v, Pid = p })); };
             foreach (var exact in new[] { true, false })
             {
                 var found = chains.Where(c => c.Any(id => match(id, exact))).ToList();
                 if (found.Count > 0) return found;
             }
             var xinput = chains.Where(c => c[0].IndexOf("&IG_", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-            return xinput.Count == 1 ? xinput : new List<List<string>>();
+            return xinput.Count == 1 && !Named(xinput[0]) ? xinput : new List<List<string>>();
         }
+
+        // A controller that is known by its name can't be the unknown one.
+        static bool Named(List<string> chain) { int v, p; return chain.Any(id => DeviceTree.TryId(id, out v, out p) && (v << 16 | p) != (Models.Microsoft << 16 | Models.AnyXboxOne) && Models.Knows(v, p)); }
 
         static List<string> Chain(string id, string container)
         {
@@ -693,29 +753,44 @@ namespace MoreBetter
             return chain;
         }
 
-        static IEnumerable<string> OtherPorts(List<string> ids, PadInfo pad)
+        // The same controller on the other ports, and in the other modes, where Windows has seen it.
+        static IEnumerable<string> Before(PadInfo pad, List<List<string>> found)
         {
-            if (pad.SharesId) return new string[0]; // it would hide the virtual controller too
-            var kinds = ids.Select(id => id.Substring(0, id.LastIndexOf('\\'))).SelectMany(k =>
-            {
-                // The other Joy-Con may be connected later.
-                if (pad.IsJoyCon) return new[] { k, k.Replace("2006", "2007"), k.Replace("2007", "2006") };
-                int ig = k.IndexOf("&IG_", StringComparison.OrdinalIgnoreCase);
-                return ig < 0 ? new[] { k } : Enumerable.Range(0, 8).Select(n => k.Substring(0, ig) + "&IG_" + n.ToString("00") + k.Substring(ig + 6));
-            });
+            if (pad.SharesId || found.Count == 0) return new string[0]; // it would hide the virtual controller too
+            if (pad.UsesSlot) return DeviceTree.Known("HID", false).Where(id => id.IndexOf("&IG_", StringComparison.OrdinalIgnoreCase) >= 0).SelectMany(id => Before(id, pad, DeviceTree.LastParent)).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxPorts);
+            // The other Joy-Con may be connected later.
+            var kinds = found.SelectMany(c => c).Select(id => id.Substring(0, id.LastIndexOf('\\'))).SelectMany(k => pad.IsJoyCon ? new[] { k, k.Replace("2006", "2007"), k.Replace("2007", "2006") } : new[] { k });
             return kinds.Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(k => DeviceTree.Known(k, false)).Take(MaxPorts);
         }
 
-        List<string> OtherModes(List<string> ids, PadInfo pad)
+        // From a gamepad node up to the whole controller, when it is this model. Nothing otherwise.
+        internal static List<string> Before(string id, PadInfo pad, Func<string, string> parent)
         {
-            if (!pad.IsGameSir) return new List<string>();
-            var before = File.Exists(modes) ? File.ReadAllLines(modes).Where(l => l.Length > 0 && l.IndexOf('"') < 0).ToList() : new List<string>();
-            var all = ids.Concat(before).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxPorts).ToList();
-            if (all.Count > before.Count) File.WriteAllLines(modes, all);
-            return all;
+            int v, p;
+            var line = new List<string>();
+            bool mine = false, side = false;
+            for (; id != null && line.Count < 6 && DeviceTree.TryId(id, out v, out p); id = parent(id))
+            {
+                bool same = v == pad.Vid && (p == pad.Pid || pad.IsGameSir && Models.AreSame(pad.Pid, p));
+                if (!same && !(v == Models.Microsoft && p == Models.AnyXboxOne)) return new List<string>();
+                mine |= same;
+                if (!side) line.Add(id);
+                side |= line.Count > 1 && id.IndexOf("&MI_", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            return mine ? line : new List<string>();
         }
 
+        const int Tries = 4, TryAgainMs = 200;
+
+        // It only answers one program at a time.
         public static string Run(string args)
+        {
+            for (int i = 1; ; i++)
+                try { return Once(args); }
+                catch (InvalidOperationException) { if (i == Tries) throw; Thread.Sleep(TryAgainMs); }
+        }
+
+        static string Once(string args)
         {
             var psi = new ProcessStartInfo(Cli, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
             using (var p = Process.Start(psi))

@@ -191,7 +191,7 @@ namespace MoreBetter
         byte[] motion;
         byte large, small;
         Color? light;
-        byte[] left, right;
+        byte[] left, right, gameLeft, gameRight;
         volatile int battery = -1, activeAt = Environment.TickCount;
         volatile bool charging;
 
@@ -222,6 +222,8 @@ namespace MoreBetter
         }
 
         public byte[] Motion { get { lock (gate) return motion; } }
+        readonly Beat beat = new Beat();
+        public Beat Beat { get { return beat; } }
 
         public void Shake(byte newLarge, byte newSmall)
         {
@@ -238,6 +240,12 @@ namespace MoreBetter
         public void SetFeel(byte[] newLeft, byte[] newRight)
         {
             lock (gate) { left = newLeft; right = newRight; }
+            wake.Set();
+        }
+
+        public void SetGameFeel(byte[] newLeft, byte[] newRight)
+        {
+            lock (gate) { gameLeft = newLeft; gameRight = newRight; }
             wake.Set();
         }
 
@@ -292,6 +300,7 @@ namespace MoreBetter
                     pad = now;
                     motion = all;
                 }
+                beat.Note();
                 bool cable;
                 battery = SonyReport.Battery(report, dualSense, Bluetooth, out cable);
                 charging = cable;
@@ -321,7 +330,7 @@ namespace MoreBetter
                     byte l, s;
                     Color? c;
                     byte[] a, b;
-                    lock (gate) { l = last ? (byte)0 : large; s = last ? (byte)0 : small; c = light; a = left; b = right; }
+                    lock (gate) { l = last ? (byte)0 : large; s = last ? (byte)0 : small; c = light; a = left ?? gameLeft; b = right ?? gameRight; }
                     // Null leaves a trigger alone, unless it was given an effect here.
                     a = last || a == null ? (lastLeft == null ? null : off) : a;
                     b = last || b == null ? (lastRight == null ? null : off) : b;
@@ -438,6 +447,8 @@ namespace MoreBetter
             p.SetFeel(l.Feel == TriggerFeel.None ? null : SonyReport.Effect(l.Feel, l.Force), r.Feel == TriggerFeel.None ? null : SonyReport.Effect(r.Feel, r.Force));
         }
 
+        public void Resist(int slot, byte[] left, byte[] right) { var p = At(slot) as SonyPad; if (p != null) p.SetGameFeel(left, right); }
+
         public bool TurnOff(int slot) { var p = At(slot); return p != null && p.TurnOff(); }
         public int RestingMs(int slot) { var p = At(slot); return p == null || !p.Bluetooth ? 0 : p.RestingMs; }
 
@@ -449,7 +460,13 @@ namespace MoreBetter
                 if (unchecked(now - scannedAt) >= ScanMs) { scannedAt = now; Scan(now); }
                 shown = JoyPair.Join(open, Apart).ToArray();
             }
-            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging, Poses = p is SonyPad && ((SonyPad)p).Poses }).ToList();
+            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging, Poses = p is SonyPad && ((SonyPad)p).Poses, Devices = DevicesOf(p), Unit = DeviceTree.Unit(Hid.DeviceOf(p.Path)) }).ToList();
+        }
+
+        static string[] DevicesOf(IHidPad p)
+        {
+            var pair = p as JoyPair;
+            return (pair == null ? new[] { p.Path } : new[] { pair.Left.Path, pair.Right.Path }).Select(Hid.DeviceOf).ToArray();
         }
 
         public string[] UnitsOf(int slot)
@@ -464,6 +481,7 @@ namespace MoreBetter
         IHidPad At(int slot) { return shown.FirstOrDefault(p => p.Slot == slot); }
         public bool TryRead(int slot, out Pad pad) { var p = At(slot); if (p != null) return p.TryRead(out pad); pad = new Pad(); return false; }
         public byte[] Motion(int slot) { var p = At(slot); return p == null ? null : p.Motion; }
+        public Beat BeatOf(int slot) { var p = At(slot); return p == null ? null : p.Beat; }
         public void Shake(int slot, byte large, byte small) { var p = At(slot); if (p != null) p.Shake(large, small); }
 
         void Scan(int now)

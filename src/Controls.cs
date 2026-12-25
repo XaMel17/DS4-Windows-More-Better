@@ -86,6 +86,28 @@ namespace MoreBetter
             foreach (var b in buttons) panel.Children.Add(Chip(Labels.Sent(b), SentTint(b)));
         }
 
+        public static void AddChips(Panel panel, Step step)
+        {
+            AddChips(panel, step.Buttons);
+            AddStick(panel, "LS", step.Left);
+            AddStick(panel, "RS", step.Right);
+        }
+
+        static void AddStick(Panel panel, string name, StickAt at)
+        {
+            if (at.AtRest) return;
+            var chip = Chip(name, Neutral);
+            var words = (TextBlock)chip.Child;
+            chip.Child = null;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            row.Children.Add(words);
+            row.Children.Add(new StickPad { Small = true, At = at, Width = 18, Height = 18, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = L.T("{0}%", at.Tilt), Foreground = Brush("Muted"), Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            chip.Child = row;
+            chip.ToolTip = Labels.Push(at);
+            panel.Children.Add(chip);
+        }
+
         static readonly Dictionary<Tuple<string, double, Brush, bool>, FormattedText> texts = new Dictionary<Tuple<string, double, Brush, bool>, FormattedText>();
 
         // Measuring text is slow, so each one is kept.
@@ -150,6 +172,9 @@ namespace MoreBetter
         // Shows the names of the controller seen by the game.
         public bool ForGame { get { return forGame; } set { forGame = value; Relabel(); } }
         bool forGame;
+        // For a macro, which has a better way to choose a direction.
+        public bool NoSticks { set { if (noSticks == value) return; noSticks = value; ShowTouchpad(); } }
+        bool noSticks;
 
         public ButtonGrid()
         {
@@ -187,7 +212,7 @@ namespace MoreBetter
         bool Exists(Btn b)
         {
             if (b == Btn.Touchpad) return ForGame ? Labels.PlayStation : Labels.HeldPlayStation;
-            if (!Pad.IsExtra(b)) return true;
+            if (!Pad.IsExtra(b)) return !noSticks || !StickAt.IsDirection(b);
             if (ForGame) return false;
             return b <= Btn.RRing || (b <= Btn.BackRight ? Labels.HeldDualSense : b < Btn.TiltUp ? Labels.HeldPlayStation : b < Btn.Capture ? Labels.HeldMotion : b == Btn.Capture ? Labels.HeldNintendo : Labels.HeldShape == PadShape.JoyCons);
         }
@@ -482,7 +507,7 @@ namespace MoreBetter
 
     public class Timeline : FrameworkElement
     {
-        const double MinWidthPx = 5;
+        const double MinWidthPx = 5, Mark = 16;
         List<Step> steps = new List<Step>();
         int selected = -1, hover = -1;
         double playhead = -1;
@@ -501,11 +526,12 @@ namespace MoreBetter
 
         List<Rect> Blocks()
         {
-            double room = Math.Max(0, ActualWidth - 8 - steps.Count * MinWidthPx), total = Math.Max(1, steps.Sum(s => (double)s.Ms)), x = 4;
+            double least = Math.Min(MinWidthPx, Math.Max(0, ActualWidth - 8) / Math.Max(1, steps.Count));
+            double room = Math.Max(0, ActualWidth - 8 - steps.Count * least), total = Math.Max(1, steps.Sum(s => (double)s.Ms)), x = 4;
             var list = new List<Rect>();
             foreach (var s in steps)
             {
-                double w = MinWidthPx + room * s.Ms / total;
+                double w = least + room * s.Ms / total;
                 list.Add(new Rect(x, 4, w, Math.Max(0, ActualHeight - 8)));
                 x += w;
             }
@@ -520,7 +546,7 @@ namespace MoreBetter
             if (i == hover) return;
             hover = i;
             Cursor = i >= 0 ? Cursors.Hand : null;
-            ToolTip = i >= 0 ? (Recoil ? Labels.Push(steps[i]) : steps[i].Buttons.Count == 0 ? L.T("Pause") : Labels.Sent(steps[i].Buttons)) + ", " + Labels.Duration(steps[i].Ms) : null;
+            ToolTip = i >= 0 ? (Recoil ? Labels.Push(steps[i]) : Labels.Sent(steps[i])) + ", " + Labels.Duration(steps[i].Ms) : null;
             InvalidateVisual();
         }
         protected override void OnMouseLeave(MouseEventArgs e) { hover = -1; InvalidateVisual(); }
@@ -537,16 +563,18 @@ namespace MoreBetter
             for (int i = 0; i < blocks.Count; i++)
             {
                 var step = steps[i];
-                bool pause = step.Buttons.Count == 0;
+                bool pause = step.IsPause;
                 var r = blocks[i];
-                r = new Rect(r.X + 1, r.Y, Math.Max(1, r.Width - 2), r.Height);
+                double gap = Math.Min(1, r.Width / 5);
+                r = new Rect(r.X + gap, r.Y, r.Width - 2 * gap, r.Height);
                 if (Recoil) { DrawPush(dc, step, r, i == selected, i == hover); continue; }
-                var color = pause ? Ui.Brush("Raised") : Ui.SentTint(step.Buttons[0]);
+                var color = pause ? Ui.Brush("Raised") : step.Buttons.Count == 0 ? Ui.Neutral : Ui.SentTint(step.Buttons[0]);
                 dc.PushOpacity(pause || i == selected || i == hover ? 1 : .8);
                 dc.DrawRoundedRectangle(color, i == selected ? new Pen(Ui.Brush("Text"), 2) : null, r, 4, 4);
                 dc.Pop();
-                var t = Ui.Text(pause ? "-" : Labels.Sent(step.Buttons), 12, pause ? Ui.Brush("Muted") : Ui.Brush("OnLight"));
+                var t = Ui.Text(pause ? "-" : Labels.Sent(step), 12, pause ? Ui.Brush("Muted") : Ui.Brush("OnLight"));
                 if (t.Width + 8 < r.Width) Ui.Centered(dc, t, r.X + r.Width / 2, r.Y + r.Height / 2);
+                else if (step.Buttons.Count == 0 && !pause && r.Width >= Mark + 4) StickPad.Draw(dc, new Point(r.X + r.Width / 2, r.Y + r.Height / 2), Mark / 2, step.Left.AtRest ? step.Right : step.Left, "OnLight", "OnLight");
             }
             if (playhead < 0) return;
             double left = playhead;

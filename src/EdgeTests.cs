@@ -150,6 +150,7 @@ namespace MoreBetter
             foreach (var p in sides) { pads.Now = p; Pump(60); }
             pads.Now = new Pad(); Pump(60);
             w.Editor.Leave();
+            EveryKind(w, pads);
             Click(Find<RadioButton>(root, "TabSticks"));
             Click(Find<Button>(root, "FindDrift"));
             foreach (var p in sides) { pads.Now = p; Pump(120); }
@@ -162,6 +163,49 @@ namespace MoreBetter
             Click(Find<Button>(w.DriftPage.Root, "Back"));
             Check(WaitFor(() => outs[0].Last.LX == 32767), "the game still receives the controller");
             w.Close();
+        }
+
+        // From each kind of rule to each other one, while the editor waits for a button or records.
+        static void EveryKind(MainWindow w, FakePads pads)
+        {
+            var kinds = new[] { "ModeTurbo", "ModeMacro", "ModeRemap", "ModeBlock", "ModeRecoil", "ModeAction", "ModeWheel" };
+            var waiting = new[] { "", "DetectSource", "DetectButtons", "TypeKey", "Record" };
+            var wrong = new List<string>();
+            int tried = 0;
+            foreach (bool full in new[] { false, true })
+                foreach (var source in new[] { null, "PAD:LB" })
+                    for (int from = 0; from < kinds.Length; from++)
+                        foreach (var wait in waiting)
+                            for (int to = 0; to < kinds.Length; to++)
+                            {
+                                var rule = new Rule { Source = source, Mode = (RuleMode)from, Target = "" };
+                                if (full) { rule.Target = "B"; rule.Macro = "A:50, -:50, B:50"; rule.Recoil = "0/20:300"; rule.Wheel = FourWays; }
+                                w.NewRule();
+                                var ed = w.Editor.Root;
+                                w.Editor.Open(rule, "");
+                                if (from == (int)RuleMode.Macro) for (int i = 0; i < 3; i++) Click(Find<Button>(ed, "AddPress"));
+                                if (wait.Length > 0)
+                                {
+                                    var b = Find<Button>(ed, wait);
+                                    if (!b.IsVisible || !b.IsEnabled) continue;
+                                    Click(b);
+                                }
+                                tried++;
+                                try { Click(Find<RadioButton>(ed, kinds[to])); }
+                                catch (ArgumentOutOfRangeException) { wrong.Add((full ? "full" : "empty") + (source == null ? "" : " with a button") + ", " + (wait.Length > 0 ? wait : "nothing asked") + ", " + kinds[from] + " to " + kinds[to]); }
+                            }
+            pads.Now = new Pad();
+            Pump(450);
+            w.NewRule("PAD:LB");
+            Click(Find<RadioButton>(w.Editor.Root, "ModeMacro"));
+            Click(Find<Button>(w.Editor.Root, "Record"));
+            pads.Now = With(Btn.A); Pump(150);
+            pads.Now = new Pad(); Pump(150);
+            Click(Find<RadioButton>(w.Editor.Root, "ModeWheel"));
+            Click(Find<RadioButton>(w.Editor.Root, "ModeMacro"));
+            Check(w.Editor.SummaryText.Contains("macro") && Find<Button>(w.Editor.Root, "Save").IsEnabled, "a macro being recorded is kept when the kind of rule changes: " + w.Editor.SummaryText);
+            w.Editor.Escape();
+            Check(wrong.Count == 0, tried + " ways to change the kind of a rule: " + (wrong.Count == 0 ? "none fails" : wrong.Count + " fail: " + string.Join("; ", wrong.Take(12))));
         }
     }
 }

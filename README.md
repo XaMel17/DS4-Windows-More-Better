@@ -4,7 +4,7 @@ Turbo, macros, remaps and gyroscope for controllers on Windows: the Xbox version
 
 This is a separate project, written from scratch. It is not made by the authors of DS4Windows and has no link with them. It used to be called G7 Pro Turbo.
 
-GameSir Nexus only offers a basic remap for the rear buttons. This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360 or PS4 controller.
+GameSir Nexus only offers a basic remap for the rear buttons. This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360, PS4 or PS5 controller.
 
 ![Controller view](controller.png)
 
@@ -17,6 +17,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 ![Stick drift measured and corrected](drift.png)
 
 ![Three controllers at the same time](several.png)
+
+![Radial menu](radial.png)
 
 ![Recoil rule](recoil.png)
 
@@ -34,8 +36,9 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Several controllers at the same time, each with its own profile and its own virtual controller
 - Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
-- Macros, recorded on the controller or built step by step
+- Macros, recorded on the controller or built step by step, with the movements of the sticks: their direction and how far they are pushed
 - Remaps to other buttons, stick directions, keyboard keys and mouse buttons, and disabled buttons
+- Radial menu: hold a button, a wheel with up to eight choices shows up over the game, and the stick chooses. Each choice has a name and sends the buttons or keys you want
 - Recoil rules: choose a strength, and change it with the D-pad while you play
 - Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, recentre the gyroscope, take a picture or a video with Windows, turn the controller off
 - Short, long and double presses, combinations of up to three buttons, and rules that only work while another button is held
@@ -44,12 +47,15 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
 - Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
 - Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
+- A rule made for a rear button also works on another controller that has the same one
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
+- PS5 output: games see a DualSense, and the effects they ask for reach the triggers of a real one
 - Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller
 - Steering wheel that can turn several times, on a stick or on the triggers
 - A controller in 3D that moves like the one in your hands: Xbox, PS5 or Joy-Con
 - PS4 and PS5 controllers: gyroscope as a mouse, a stick or a steering wheel, touchpad as a mouse, a stick or the whole screen, tap to click, drag, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
 - Motion server for emulators (Cemuhook protocol)
+- Response time shown live, in milliseconds, and PS4 and PS5 controllers taken from 250 to 1000 messages per second by cable with one button
 - Battery level, with a warning when it is low
 - Can open with Windows, next to the clock
 - Stops drawing when a game covers its window, so it can stay open
@@ -71,13 +77,20 @@ To build it yourself, run `build.cmd`. It uses the C# compiler that comes with W
 
 The drivers are [ViGEmBus](https://github.com/nefarius/ViGEmBus), which creates the virtual controller, and [HidHide](https://github.com/nefarius/HidHide), which hides the real one and is only needed for the completely hidden mode. The tool downloads the official installers and checks their SHA-256 before running them. They can also be installed by hand.
 
+PS5 output needs two more programs, which the tool only offers when you choose PS5 in Options:
+
+- [VIIPER](https://github.com/Alia5/VIIPER) makes the controller. It is kept in the settings folder, started when needed and only reachable from this PC.
+- [usbip-win2](https://github.com/vadimgrn/usbip-win2) is its driver. While it is being installed all USB devices restart, and Windows must restart afterwards. It is recent and some games with an anti-cheat may refuse it.
+
+They come from their official pages, with the same SHA-256 check. For everything else, ViGEmBus is enough.
+
 ## Controllers
 
 Any controller that Windows treats as an Xbox controller should work, on any USB port: plug it in and it is detected.
 
-With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. Options has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
+With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. Options has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
-DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360 or a PS4 controller. With the PS4 one, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
+DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360, a PS4 or a PS5 controller. With the last two, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
 ### Joy-Con
 
@@ -98,6 +111,10 @@ PS3 controllers need the [DsHidMini](https://github.com/nefarius/DsHidMini) driv
 
 The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
 
+PS5 output has only been tested with a simulated VIIPER, not in a game yet.
+
+Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
+
 A real pair of Joy-Con has been used as one controller: connection in one click, buttons, movements in 3D and vibration.
 
 The correction of stick drift has been tested with simulated worn sticks, not with a worn controller yet.
@@ -114,7 +131,33 @@ The colour of the Xbox button on the G7 Pro cannot be changed: no known command 
 
 **Completely hidden** hides the real controller, so games only see the virtual one. Every setting works. If the game was already running, unplug the controller and plug it back in once. Over Bluetooth, turn it off and on again.
 
+With several controllers, each one is hidden on its own. If one is slow to appear or changes mode, the others keep playing. "Do it for me" unplugs and plugs back in the wired ones through Windows, which asks for an administrator. The virtual controller then takes the first place, because many games only listen to that one.
+
 **Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once. PlayStation and Switch controllers over Bluetooth work better in the hidden mode: once the tool reads their movements, some games no longer understand them directly.
+
+## Response time
+
+Options, Response time shows one number, live: the average time between a press and the moment the game receives it. It adds half the time between two messages of the controller to the time taken by the tool. What happens inside the controller, in the game and on the screen can't be measured from there.
+
+The tool itself has nothing to set. It looks at the controller about twice per millisecond, and PS4, PS5 and Switch ones wake it up as soon as they send something. On the development PC it adds 0.3 ms on average with an Xbox controller, and less than 0.1 ms with the others, measured with simulated ones.
+
+The controller matters more:
+
+- G7 Pro: up to 1000 messages per second in its usual PC mode, 500 in its Xbox mode, which the gyroscope needs.
+- DualShock 4 and DualSense: about 250 by cable, about 800 over Bluetooth.
+- Xbox and Switch controllers: nothing changes it.
+
+### 1000 messages per second by cable
+
+For a DualShock 4 or a DualSense on its cable, Go to 1000 installs [hidusbf](https://github.com/LordOfMice/hidusbf), a driver by SweetLow, without the usual steps:
+
+1. The tool downloads one exact version from its official page and checks its SHA-256. It takes the one that works with Memory Integrity and leaves the USB drivers of Windows alone.
+2. Windows asks for an administrator. The driver is first tried alone, then linked to this controller only, on this USB port.
+3. The controller goes off and on again, and its messages are counted. If it is not quicker, everything is put back.
+
+Back to normal undoes it, and removes the driver when no controller uses it.
+
+An anti-cheat can block this driver or refuse to start a game. The controller then stays off: the tool says so and offers to go back to normal. If you play online games with an anti-cheat, use Bluetooth instead.
 
 ## Stick drift
 
@@ -129,6 +172,18 @@ The tool then tells where the stick rests, how far apart its stops are, whether 
 The correction belongs to the controller, not to the profile. It is saved, and comes back each time this controller is connected. Joy-Con, PS4 and PS5 controllers over Bluetooth, and USB controllers that have a serial number are told apart, even two of the same model. The settings only keep a short code made from that number. A controller without one is known by its model.
 
 The tool has to be started, in the completely hidden mode. If a stick moves on its own while the window is open, the tool offers to measure it. No setting can repair a stick that no longer says where it is.
+
+## Macros
+
+New rule, Macro, then Record: play the sequence on the controller and click Finish. The buttons, their timing and both sticks are recorded. Turn "Record the sticks too" off to keep only the buttons.
+
+![A macro with sticks](macro.png)
+
+- Click a step to change it: its buttons, its length, and the direction of each stick by dragging the dot.
+- A stick that a step doesn't move stays free, so you can keep walking or aiming while the macro plays.
+- The sticks are recorded as the game gets them, with the settings of the profile.
+- A macro can have 500 steps. A stick that moves without a stop takes about ten of them per second.
+- Copy gives a text to share. `A+LS 0/-100:300` means A with the left stick all the way forward for 300 ms: to the side, then down, in percent.
 
 ## Recoil
 
@@ -182,9 +237,17 @@ Two cases can't be solved by a program on the PC:
 
 In both cases, give the paddle a function or a keyboard key with the app or the shortcut of the controller, then click Detect again. Each button needs its own.
 
+A rule belongs to a button name, such as L4. With another controller that has an L4 too, the same rule works without doing anything. If that controller has no such button, the list says so.
+
 The GameSir Tarantula Pro needs none of this on its cable, in PC mode: L4 and R4 are there as soon as it is plugged in, without giving them anything first. It only talks about them when asked, so the tool sends it the same request as GameSir Connect, which it forgets once unplugged. The messages of a real one were recorded by cable to check it. Its wireless receiver has not been tried.
 
 Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing at all for its paddles. No program can read them that way, so the tool asks for the cable.
+
+## Radial menu
+
+Choose Radial menu in a rule. Hold the button: a wheel shows up in the middle of the screen. Push the stick towards a choice and let go of the button to send it. With the stick back in the middle, nothing is sent. The game doesn't receive that stick until it is back in the middle.
+
+The wheel is a window drawn over the game. Nothing is added to the game itself, so it can't be seen in exclusive full screen: choose borderless window in the game. In simple mode, the stick still moves the view.
 
 ## Good to know
 
@@ -206,6 +269,10 @@ The other options are listed at the top of `src/Tests.cs`. Some of them need the
 ## Credits
 
 The draggable curve, the backup file and the report were inspired by [deadband](https://github.com/broroeror/deadband). Many functions for PS4 and PS5 controllers follow what [DS4Windows](https://github.com/schmaldeo/DS4Windows) offers; no code was taken from it.
+
+[hidusbf](https://github.com/LordOfMice/hidusbf) is made by SweetLow, who distributes it as public domain. It is downloaded when needed and not included here.
+
+PS5 output talks to [VIIPER](https://github.com/Alia5/VIIPER) (GPL-3.0) as a separate program, following its public documentation. None of its code is included.
 
 The messages of the Switch controllers were understood thanks to the notes of [dekuNukem](https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering), and by reading [SDL](https://github.com/libsdl-org/SDL), [BetterJoy](https://github.com/Davidobot/BetterJoy) and [JoyShockLibrary](https://github.com/JibbSmart/JoyShockLibrary). The Joy-Con in 3D were made for this tool.
 

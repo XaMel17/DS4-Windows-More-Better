@@ -131,10 +131,10 @@ namespace MoreBetter
     // Remembers what is held on the keyboard and the mouse, and only sends what changes.
     public sealed class Hands
     {
-        const double MoveSpeed = 0.9, NotchMs = 110, FirstNotchMs = 280, RushMs = 700, RushFirst = .35, RushLast = 2.2;
+        const double MoveSpeed = 0.9, MoveEveryMs = .9,  NotchMs = 110, FirstNotchMs = 280, RushMs = 700, RushFirst = .35, RushLast = 2.2;
         readonly IHands to;
         readonly HashSet<Btn> down = new HashSet<Btn>();
-        double restX, restY, restWheel, nextNotch, last = -1, pushedMs, pointX = -1, pointY = -1;
+        double movedAt = -1, restX, restY, restWheel, nextNotch, last = -1, pushedMs, pointX = -1, pointY = -1;
 
         // Of the mouse moved by buttons, in percent. Rush: slow at first, then faster and faster.
         public int Speed = 100;
@@ -160,9 +160,11 @@ namespace MoreBetter
                 if (turn != 0 && now >= nextNotch) { to.Wheel(turn * 120); nextNotch = now + NotchMs; }
             }
             restX += x; restY += y; restWheel += wheel;
-            int px = (int)restX, py = (int)restY, notches = (int)restWheel;
+            // Like a good mouse, not faster: some games choke on more.
+            bool due = movedAt < 0 || now - movedAt >= MoveEveryMs || now < movedAt;
+            int px = due ? (int)restX : 0, py = due ? (int)restY : 0, notches = (int)restWheel;
             restX -= px; restY -= py; restWheel -= notches;
-            if (px != 0 || py != 0) to.Move(px, py);
+            if (px != 0 || py != 0) { to.Move(px, py); movedAt = now; }
             if (notches != 0) to.Wheel(notches * 120);
         }
 

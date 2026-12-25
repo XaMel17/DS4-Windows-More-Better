@@ -17,6 +17,7 @@
         <TextBlock x:Name="StatusText" Style="{StaticResource Help}" Margin="0,2,0,0"/>
       </StackPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="AutoReplug" Style="{StaticResource Button}" Content="Do it for me" ToolTip="Windows asks for your permission, then unplugs the controller and plugs it back in without you touching the cable." Margin="0,0,8,0" Visibility="Collapsed"/>
         <Button x:Name="SkipReplug" Style="{StaticResource Quiet}" Content="My game isn't running yet" ToolTip="A game started after the tool never sees the real controller, so there is no need to replug it." Margin="0,0,8,0"/>
         <Button x:Name="StartButton" Style="{StaticResource Go}" MinWidth="132" Height="40" ToolTip="F5"/>
       </StackPanel>
@@ -270,11 +271,20 @@
                 <StackPanel x:Name="KindChoice" Orientation="Horizontal">
                   <RadioButton x:Name="KindXbox" GroupName="PadKind" Style="{StaticResource Segment}" Content="Xbox 360"/>
                   <RadioButton x:Name="KindPlayStation" GroupName="PadKind" Style="{StaticResource Segment}" Content="PS4"/>
+                  <RadioButton x:Name="KindDualSense" GroupName="PadKind" Style="{StaticResource Segment}" Content="PS5"/>
                 </StackPanel>
               </Border>
               <TextBlock x:Name="KindTitle" Style="{StaticResource H2}" VerticalAlignment="Center"/>
             </DockPanel>
             <TextBlock x:Name="KindHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+            <StackPanel x:Name="Ps5Box" Margin="0,12,0,0" Visibility="Collapsed">
+              <TextBlock x:Name="Ps5Text" TextWrapping="Wrap"/>
+              <TextBlock x:Name="Ps5Help" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+              <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <Button x:Name="InstallPs5" Style="{StaticResource Button}" Tag="&#xE896;" Content="Install" Margin="0,0,6,0"/>
+                <Button x:Name="SkipPs5" Style="{StaticResource Quiet}" Content="Not now"/>
+              </StackPanel>
+            </StackPanel>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
             <DockPanel>
               <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
@@ -286,6 +296,23 @@
               <TextBlock Style="{StaticResource H2}" Text="Real controller" VerticalAlignment="Center"/>
             </DockPanel>
             <TextBlock x:Name="ModeHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Response time"/>
+            <TextBlock x:Name="PaceTotal" Style="{StaticResource H1}" FontSize="32" HorizontalAlignment="Left" Margin="0,8,0,2"/>
+            <TextBlock x:Name="PaceHelp" Style="{StaticResource Help}"/>
+            <DockPanel x:Name="PaceRow" Visibility="Collapsed" Margin="0,14,0,0">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                <Button x:Name="PaceSkip" Style="{StaticResource Quiet}" Content="Not now"/>
+                <Button x:Name="PaceAct" Style="{StaticResource Button}" Margin="4,0,0,0"/>
+              </StackPanel>
+              <TextBlock x:Name="PaceTip" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+            <CheckBox x:Name="FastResponse" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,6,0,0">
+              <StackPanel><TextBlock Text="Fast response"/><TextBlock Style="{StaticResource Help}" Text="Nothing to install or to set. Off: the tool works a little less, for a small computer or to save a battery."/></StackPanel>
+            </CheckBox>
           </StackPanel>
         </Border>
         <Border x:Name="BluetoothBox" Style="{StaticResource Card}" Margin="0,12,0,0">

@@ -16,7 +16,7 @@ namespace MoreBetter
         TouchLeft, TouchRight, TouchTop, TouchTwo, SwipeUp, SwipeDown, SwipeLeft, SwipeRight, TiltUp, TiltDown, TiltLeft, TiltRight,
         TurnUp, TurnDown, TurnLeft, TurnRight, Capture, LeftSL, LeftSR, RightSL, RightSR
     }
-    public enum RuleMode { Turbo, Macro, Remap, Block, Recoil, Action }
+    public enum RuleMode { Turbo, Macro, Remap, Block, Recoil, Action, Wheel }
     public enum TriggerMode { Hold, Toggle, Once }
     public enum Gesture { Press, Long, Double }
 
@@ -126,15 +126,29 @@ namespace MoreBetter
     {
         public List<Btn> Buttons = new List<Btn>();
         public int Ms;
+        // Macro only: where the sticks go.
+        public StickAt Left, Right;
         // Recoil only: push of the right stick, in percent.
         public int Side, Down;
 
-        public Step Copy() { return new Step { Buttons = Buttons.ToList(), Ms = Ms, Side = Side, Down = Down }; }
+        public bool IsPause { get { return Buttons.Count == 0 && Left.AtRest && Right.AtRest; } }
+        public Step Copy() { return new Step { Buttons = Buttons.ToList(), Ms = Ms, Left = Left, Right = Right, Side = Side, Down = Down }; }
+        public bool SendsLike(Step o) { return Left.Is(o.Left) && Right.Is(o.Right) && Buttons.SequenceEqual(o.Buttons); }
+
+        // Directions chosen as buttons, as up to 7.2, become a position of the stick.
+        public Step Tidy()
+        {
+            if (!Buttons.Any(StickAt.IsDirection)) return this;
+            if (Left.AtRest) Left = StickAt.From(Buttons, Btn.LUp);
+            if (Right.AtRest) Right = StickAt.From(Buttons, Btn.RUp);
+            Buttons = Buttons.Where(b => !StickAt.IsDirection(b)).ToList();
+            return this;
+        }
     }
 
     public static class MacroText
     {
-        public const int MaxSteps = 200, MaxStepMs = 60000;
+        public const int MaxSteps = 500, MaxStepMs = 60000;
 
         public static List<Step> Parse(string text)
         {
@@ -149,7 +163,17 @@ namespace MoreBetter
                     throw new FormatException(L.T("Invalid step: “{0}”. Expected BUTTON:length in ms, for example A:50", part));
                 var name = part.Substring(0, colon).Trim();
                 var step = new Step { Ms = ms };
-                if (name != "-") step.Buttons = ParseButtons(name);
+                if (name != "-")
+                {
+                    var words = new List<string>();
+                    foreach (var word in name.Split('+'))
+                    {
+                        bool left;
+                        StickAt at;
+                        if (!StickAt.TryParse(word, out left, out at)) words.Add(word); else if (left) step.Left = at; else step.Right = at;
+                    }
+                    if (words.Count > 0) step.Buttons = ParseButtons(string.Join("+", words));
+                }
                 steps.Add(step);
             }
             if (steps.Count > MaxSteps) throw new FormatException(L.T("A macro can have {0} steps at most.", MaxSteps));
@@ -182,8 +206,8 @@ namespace MoreBetter
             {
                 if (s.Ms < MinRecordedMs) { carry += s.Ms; continue; }
                 var last = result.LastOrDefault();
-                if (last != null && last.Buttons.SequenceEqual(s.Buttons)) last.Ms = Math.Min(MaxStepMs, last.Ms + s.Ms + carry);
-                else result.Add(new Step { Buttons = s.Buttons.ToList(), Ms = Math.Min(MaxStepMs, s.Ms + carry) });
+                if (last != null && last.SendsLike(s)) last.Ms = Math.Min(MaxStepMs, last.Ms + s.Ms + carry);
+                else { last = s.Copy(); last.Ms = Math.Min(MaxStepMs, s.Ms + carry); result.Add(last); }
                 carry = 0;
             }
             if (carry > 0 && result.Count > 0) result[result.Count - 1].Ms = Math.Min(MaxStepMs, result[result.Count - 1].Ms + carry);
@@ -192,9 +216,16 @@ namespace MoreBetter
 
         public static string Join(IEnumerable<Btn> buttons) { return string.Join("+", buttons.Select(Pc.Text)); }
 
+        static IEnumerable<string> Words(Step s)
+        {
+            foreach (var b in s.Buttons) yield return Pc.Text(b);
+            if (!s.Left.AtRest) yield return "LS " + s.Left;
+            if (!s.Right.AtRest) yield return "RS " + s.Right;
+        }
+
         public static string Format(IEnumerable<Step> steps)
         {
-            return string.Join(", ", steps.Select(s => (s.Buttons.Count == 0 ? "-" : Join(s.Buttons)) + ":" + s.Ms));
+            return string.Join(", ", steps.Select(s => (s.IsPause ? "-" : string.Join("+", Words(s))) + ":" + s.Ms));
         }
     }
 
@@ -225,6 +256,9 @@ namespace MoreBetter
         public bool Live;
         // One of Act, with the name of a profile or the path of a program.
         public string Action = "", Argument = "";
+        // Choices of a radial menu, and the stick that chooses.
+        public string Wheel = "";
+        public bool WheelLeft;
 
         public const double MinRate = 1, MaxRate = 30;
         public const int MinDuty = 20, MaxDuty = 80, MaxParts = 3, MinPower = 10, MaxPower = 200, MaxGameDead = 30;
@@ -244,7 +278,7 @@ namespace MoreBetter
 
         public void Repair()
         {
-            Source = Source ?? ""; While = While ?? ""; Target = Target ?? ""; Macro = Macro ?? ""; Recoil = Recoil ?? ""; Action = Action ?? ""; Argument = Argument ?? "";
+            Source = Source ?? ""; While = While ?? ""; Target = Target ?? ""; Macro = Macro ?? ""; Recoil = Recoil ?? ""; Action = Action ?? ""; Argument = Argument ?? ""; Wheel = Wheel ?? "";
             Power = Math.Max(MinPower, Math.Min(MaxPower, Power));
             GameDead = Math.Max(0, Math.Min(MaxGameDead, GameDead));
             if (Validate() != null) Enabled = false;
@@ -281,6 +315,7 @@ namespace MoreBetter
                     if (Act.NeedsProfile(Action) && Argument.Length == 0) return L.T("Choose a profile.");
                     return Action == Act.Run && Argument.Length == 0 ? L.T("Choose a program.") : null;
                 }
+                if (Mode == RuleMode.Wheel) return WheelText.Check(WheelText.Parse(Wheel));
                 if (Mode == RuleMode.Recoil)
                 {
                     var steps = RecoilText.Parse(Recoil);
@@ -313,9 +348,9 @@ namespace MoreBetter
 
         class Input
         {
-            public string[] Parts, Signals;
+            public string[] Parts, Signals, Alike; // Alike: the same buttons on the controller in use
             public Btn[] Buttons;
-            public string HoldSignal; // the other button to hold: a signal or a button, or neither
+            public string HoldSignal, HoldAlike; // the other button to hold: a signal or a button, or neither
             public Btn? Hold;
             public int Weight { get { return Parts.Length * 2 + (IsHeld ? 1 : 0); } }
             public bool IsHeld { get { return Hold.HasValue || HoldSignal != null; } }
@@ -362,7 +397,8 @@ namespace MoreBetter
             public Input Input;
             public List<Btn> Targets;
             public List<Step> Steps;
-            public int TotalMs, Power;
+            public List<Slice> Slices;
+            public int TotalMs, Power, Choice = -1;
             public bool WasDown, Active, Fresh; // Fresh: a button already held when the profile changed must not act again
             public double Start;
         }
@@ -379,11 +415,21 @@ namespace MoreBetter
         public readonly List<Rule> Started = new List<Rule>(), Ended = new List<Rule>();
         public readonly List<KeyValuePair<Rule, int>> Notches = new List<KeyValuePair<Rule, int>>();
 
+        // The radial menu on the screen, and the choice aimed at.
+        public Rule Open { get; private set; }
+        public int Aimed { get { return Open == null ? -1 : hand.At; } }
+        // The stick that chooses doesn't reach the game until it is back in the middle.
+        enum Grip { None, Left, Right }
+        Grip grip;
+        double letGo;
+        WheelHand hand = new WheelHand();
+        const int ChoiceMs = 80, GripMs = 1000;
+
         // Rules that were already in the previous engine keep playing.
         // Something happens when this trigger is pressed all the way.
         public readonly bool LeftFull, RightFull;
 
-        public Engine(IEnumerable<Rule> source, Engine previous = null)
+        public Engine(IEnumerable<Rule> source, Engine previous = null, RearLinks links = null)
         {
             foreach (var r in source.Where(x => x.Enabled))
             {
@@ -394,7 +440,7 @@ namespace MoreBetter
                 var run = new Running { Rule = r, Power = r.Power };
                 bool passive = r.Mode == RuleMode.Recoil;
                 var key = (passive ? "recoil " : "") + r.Start;
-                if (!inputs.TryGetValue(key, out run.Input)) inputs[key] = run.Input = Read(r.Source, r.While);
+                if (!inputs.TryGetValue(key, out run.Input)) inputs[key] = run.Input = Read(r.Source, r.While, links);
                 run.Input.Passive = passive;
                 if (r.Gesture == Gesture.Long) run.Input.HasLong = true;
                 else if (r.Gesture == Gesture.Double) run.Input.HasDouble = true;
@@ -404,6 +450,7 @@ namespace MoreBetter
                     run.Steps = passive ? RecoilText.Parse(r.Recoil) : MacroText.Parse(r.Macro);
                     run.TotalMs = run.Steps.Sum(s => s.Ms);
                 }
+                else if (r.Mode == RuleMode.Wheel) run.Slices = WheelText.Parse(r.Wheel);
                 else if (r.Mode != RuleMode.Block && r.Mode != RuleMode.Action) run.Targets = MacroText.ParseButtons(r.Target);
                 rules.Add(run);
             }
@@ -411,28 +458,32 @@ namespace MoreBetter
             zones = inputs.Values.Any(i => i.Buttons.Any(IsZone));
             if (previous == null) return;
             upWas = previous.upWas; downWas = previous.downWas;
+            grip = previous.grip; letGo = previous.letGo;
+            if (previous.Open != null && rules.Any(x => ReferenceEquals(x.Rule, previous.Open))) { Open = previous.Open; hand = previous.hand; }
             previous.swallowed.CopyTo(swallowed, 0);
             foreach (var i in inputs) { Input old; if (previous.inputs.TryGetValue(i.Key, out old)) i.Value.Continue(old); }
             foreach (var r in rules)
             {
                 var old = previous.rules.Find(x => ReferenceEquals(x.Rule, r.Rule));
-                if (old != null) { r.Active = old.Active; r.Start = old.Start; r.WasDown = old.WasDown; }
-                else r.Fresh = r.Rule.Mode == RuleMode.Action;
+                if (old != null) { r.Active = old.Active; r.Start = old.Start; r.WasDown = old.WasDown; r.Choice = old.Choice; }
+                else r.Fresh = r.Rule.Mode == RuleMode.Action || r.Rule.Mode == RuleMode.Wheel;
             }
         }
 
         static bool IsZone(Btn b) { return b >= Btn.TouchLeft && b <= Btn.TouchTwo; }
 
-        static Input Read(string source, string hold)
+        static Input Read(string source, string hold, RearLinks links)
         {
             Btn b;
             var parts = Rule.Parts(source);
             bool button = Rule.TryButton(hold, out b);
+            Func<string, string> mine = s => links == null ? s : links.Mine(s);
             return new Input
             {
-                Hold = button ? b : (Btn?)null, HoldSignal = button || hold.Length == 0 ? null : hold,
+                Hold = button ? b : (Btn?)null, HoldSignal = button || hold.Length == 0 ? null : hold, HoldAlike = button || hold.Length == 0 ? null : mine(hold),
                 Parts = parts,
                 Signals = parts.Where(p => !Rule.TryButton(p, out b)).ToArray(),
+                Alike = parts.Where(p => !Rule.TryButton(p, out b)).Select(mine).ToArray(),
                 Buttons = parts.Where(p => Rule.TryButton(p, out b)).Select(p => { Btn x; Rule.TryButton(p, out x); return x; }).ToArray()
             };
         }
@@ -443,18 +494,55 @@ namespace MoreBetter
             return false;
         }
 
+        static double Tilt(Pad p, Grip side) { return side == Grip.Left ? WheelHand.Tilt(p.LX, p.LY) : WheelHand.Tilt(p.RX, p.RY); }
+
+        // Takes the stick that chooses out of what the game receives.
+        public void Hold(ref Pad p) { if (grip == Grip.Left) p.LX = p.LY = 0; else if (grip == Grip.Right) p.RX = p.RY = 0; }
+
+        // True while it is on the screen or its choice is being sent.
+        bool Choose(double now, Running r, bool pressed, bool down, Pad sticks, ref Pad output)
+        {
+            var side = r.Rule.WheelLeft ? Grip.Left : Grip.Right;
+            if (pressed && Open == null)
+            {
+                Open = r.Rule;
+                hand = new WheelHand();
+                grip = side;
+                r.Choice = -1;
+                Hold(ref output);
+            }
+            if (Open == r.Rule)
+            {
+                if (down)
+                {
+                    if (side == Grip.Left) hand.Move(now, sticks.LX, sticks.LY, r.Slices.Count); else hand.Move(now, sticks.RX, sticks.RY, r.Slices.Count);
+                    return true;
+                }
+                r.Choice = hand.At;
+                r.Start = letGo = now;
+                Open = null;
+            }
+            if (r.Choice >= 0 && now - r.Start >= ChoiceMs) r.Choice = -1;
+            if (r.Choice >= 0) Press(ref output, r.Slices[r.Choice].Buttons);
+            return r.Choice >= 0;
+        }
+
         // addOnly: only what the rules press, for a game that reads the real controller by itself.
-        public Pad Tick(double nowMs, Pad input, ICollection<string> extras, bool addOnly = false)
+        // sticks: the real ones, when they were hidden from the rest.
+        public Pad Tick(double nowMs, Pad input, ICollection<string> extras, bool addOnly = false, Pad? sticks = null)
         {
             var output = addOnly ? new Pad() : input;
+            var free = sticks ?? input;
+            if (Open == null && grip != Grip.None && (Tilt(free, grip) < .25 || nowMs - letGo > GripMs)) grip = Grip.None;
+            Hold(ref output);
             Keys.Clear(); Started.Clear(); Ended.Clear(); Notches.Clear();
             if (zones) output.Set(Btn.Touchpad, false);
             foreach (var i in inputs.Values)
             {
                 i.All = true;
                 foreach (var b in i.Buttons) if (!input.IsDown(b)) i.All = false;
-                foreach (var s in i.Signals) if (!extras.Contains(s)) i.All = false;
-                if (i.Hold.HasValue && !input.IsDown(i.Hold.Value) || i.HoldSignal != null && !extras.Contains(i.HoldSignal)) i.All = false;
+                for (int n = 0; n < i.Signals.Length; n++) if (!extras.Contains(i.Signals[n]) && !extras.Contains(i.Alike[n])) i.All = false;
+                if (i.Hold.HasValue && !input.IsDown(i.Hold.Value) || i.HoldSignal != null && !extras.Contains(i.HoldSignal) && !extras.Contains(i.HoldAlike)) i.All = false;
                 if (!i.All || i.Passive) i.Blocked = false;
             }
             foreach (var big in inputs.Values)
@@ -494,6 +582,8 @@ namespace MoreBetter
                     continue;
                 }
 
+                if (r.Rule.Mode == RuleMode.Wheel) { r.Active = Choose(nowMs, r, pressed, down, free, ref output); continue; }
+
                 switch (r.Rule.Trigger)
                 {
                     case TriggerMode.Hold:
@@ -527,7 +617,13 @@ namespace MoreBetter
                     t %= r.TotalMs;
                     foreach (var s in r.Steps)
                     {
-                        if (t < s.Ms) { Press(ref output, s.Buttons); break; }
+                        if (t < s.Ms)
+                        {
+                            Press(ref output, s.Buttons);
+                            s.Left.Put(ref output.LX, ref output.LY);
+                            s.Right.Put(ref output.RX, ref output.RY);
+                            break;
+                        }
                         t -= s.Ms;
                     }
                 }

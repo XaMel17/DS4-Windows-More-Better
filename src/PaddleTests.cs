@@ -59,6 +59,7 @@ namespace MoreBetter
         {
             Finding();
             PaddleWindow(folder);
+            SameButton(folder);
             KnownPaddles(folder);
             NamesOfAProfile(folder);
         }
@@ -84,7 +85,7 @@ namespace MoreBetter
                 var w = OpenWindow(new SafeServices(work) { Pads = new FakePads { Product = product }, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other" });
                 var root = (FrameworkElement)w.Content;
                 Func<string> chips = () => string.Join(",", Find<Panel>(root, "RearList").Children.Cast<Border>().Select(b => ((TextBlock)b.Child).Text));
-                string first = tells ? "L4,Loot,R4,Slide" : "Loot,Slide", second = tells ? "L4,R4" : "L4,R5";
+                string first = tells ? "Loot,R4" : "Loot,Slide", second = tells ? "L4,R4" : "L4,R5";
                 Check(WaitFor(() => chips() == first, 3000), product.ToString("x") + ", first profile: " + chips());
                 Shoot(w, Path.Combine(folder, "6-" + product.ToString("x") + "-first.png"));
                 w.SwitchProfile(w.Config.Profiles[1], null);
@@ -99,6 +100,52 @@ namespace MoreBetter
                 Check(chips() == first && Config.Load(Path.Combine(work, "config.json")).Profiles[1].Names["KEY:97"] == "Jump", "back to the first one: its own names " + chips());
                 w.Close();
                 Pump(50);
+            }
+        }
+
+        // Rules made with one controller, played with another one.
+        static void SameButton(string folder)
+        {
+            const string left = "BIT:MI_01&COL04:6:13:0", right = "BIT:MI_01&COL04:6:13:1";
+            Func<string, string, Rule> rule = (source, target) => new Rule { Source = source, Mode = RuleMode.Remap, Target = target };
+            Func<RearMap, Rule[], string, string> play = (m, rules, pressed) => MacroText.Join(new Engine(rules, null, new RearLinks(m, rules)).Tick(0, new Pad(), pressed.Split(' ')).Held());
+            var paddles = Models.KnownRear;
+            var usual = RearMap.Names.Zip(RearMap.UsualKeys, (n, k) => new { n, k }).ToDictionary(x => x.n, x => x.k);
+            var tarantula = new RearMap(paddles, new[] { new Dictionary<string, string>() });
+            var g7 = new RearMap(usual, new[] { paddles });
+            var old = new[] { rule("KEY:97", "X"), rule("KEY:98+PAD:A", "Y"), rule("KEY:100", "B") };
+            Check(play(tarantula, old, left) == "X" && play(tarantula, old, right) == "" && play(tarantula, old, "KEY:97") == "X", "a rule made on L4 of the G7 Pro plays with L4 of the Tarantula Pro");
+            Check(tarantula.Here("KEY:100") == null && tarantula.NameAway("KEY:100") == "R5" && tarantula.NameAway(left) == null, "a button that it doesn't have is only named");
+            Check(play(g7, new[] { rule(left, "X") }, "KEY:97") == "X" && play(g7, new[] { rule(left, "X") }, "KEY:98") == "", "and the other way round");
+            var both = new[] { rule("KEY:97", "X"), rule(left, "Y") };
+            Check(play(tarantula, both, left) == "Y" && play(g7, both, "KEY:97") == "X", "one rule for each: each controller plays its own");
+            both[1].Enabled = false;
+            Check(play(tarantula, both, left) == "X", "its own turned off: the other one is used");
+            var third = new RearMap(new Dictionary<string, string> { { "L4", "KEY:98" }, { "R4", "KEY:97" } }, new[] { paddles, usual });
+            Check(play(third, new[] { rule("KEY:97", "X") }, "KEY:97") == "X" && play(third, new[] { rule("KEY:97", "X") }, "KEY:98") == "" && play(third, new[] { rule(left, "X") }, "KEY:98") == "X", "the keys of a controller keep the meaning they were taught with");
+            var unclear = new RearMap(paddles, new[] { new Dictionary<string, string> { { "L4", "KEY:120" } }, new Dictionary<string, string> { { "R4", "KEY:120" } } });
+            Check(unclear.Here("KEY:120") == null, "a key that means two things on two controllers is left alone");
+            var held = new Rule { Source = "PAD:A", While = "KEY:97", Mode = RuleMode.Remap, Target = "Y" };
+            var e = new Engine(new[] { held }, null, new RearLinks(tarantula, new[] { held }));
+            Check(MacroText.Join(e.Tick(0, With(Btn.A), new[] { left }).Held()) == "Y", "also as the button to hold");
+            var links = new RearLinks(tarantula, new Rule[0], new[] { "KEY:97" });
+            Check(links.Kept(left) == "KEY:97" && links.Mine("KEY:97") == left && links.Kept(rule(left + "+PAD:LB", "A")).Source == "KEY:97+PAD:LB" && links.Kept(right) == right, "a profile keeps writing a button in the same way");
+
+            // The other profile must be left when the button that brought it is let go.
+            var second = new Profile { Name = "Aim", Rules = { rule(left, "Y"), rule("PAD:B", "X") } };
+            var main = new Profile { Name = "Main", Rules = { new Rule { Source = "KEY:97", Mode = RuleMode.Action, Action = Act.Hold, Argument = "Aim" } } };
+            var down = new HashSet<string>();
+            var layered = new FakePads();
+            FakeOut made = null;
+            using (var host = new Host(main, layered, () => { lock (down) return down.ToArray(); }, () => made = new FakeOut(), false, null, new[] { main, second }))
+            {
+                host.SetProfile(main, null, tarantula);
+                lock (down) down.Add(left);
+                Check(WaitFor(() => host.Layer == second), "another profile while L4 is held");
+                layered.Now = With(Btn.B);
+                Check(WaitFor(() => made.Last.SameAs(With(Btn.X))), "its rules play, not the one of the same L4");
+                lock (down) down.Clear();
+                Check(WaitFor(() => host.Layer == null), "and it is left when L4 is let go");
             }
         }
 
@@ -128,6 +175,37 @@ namespace MoreBetter
             Check(outs[0].Last.SameAs(With(Btn.B)), "right paddle: its own");
             say(rest);
             Check(outs[0].Last.SameAs(new Pad()), "let go: nothing left");
+
+            var p = w.Config.Profile;
+            p.Rules.Clear();
+            p.Rules.Add(new Rule { Source = "KEY:97", Mode = RuleMode.Remap, Target = "Y" });
+            p.Rules.Add(new Rule { Source = "KEY:100", Mode = RuleMode.Remap, Target = "A" });
+            p.Names["KEY:97"] = "Loot";
+            w.SwitchProfile(p, null);
+            say(left);
+            Check(outs[0].Last.SameAs(With(Btn.Y)), "a rule made with the L4 of another controller plays with its L4");
+            say(rest);
+            Func<string> chips = () => string.Join(",", All<TextBlock>(Find<Panel>(root, "RearList")).Select(x => x.Text));
+            var cards = All<TextBlock>(Find<StackPanel>(root, "RuleList")).Select(x => x.Text).ToList();
+            Check(chips().Split(',').OrderBy(x => x).SequenceEqual(new[] { "Loot", "R4" }), "a single L4 is shown, with its name: " + chips());
+            Check(cards.Contains("Loot") && cards.Contains("This controller has no R5."), "a rule on a button that it doesn't have says so");
+            Check(w.Map.ActionOf("L4").Contains("Y"), "the controller view shows it: " + w.Map.ActionOf("L4"));
+            w.OpenFor("BIT:" + side + ":6:13:0");
+            Pump(50);
+            var ed = w.Editor.Root;
+            Check(Find<TextBox>(ed, "NameBox").Text == "Loot" && Find<TextBlock>(ed, "SourceName").Text == "Loot" && All<System.Windows.Controls.Primitives.ToggleButton>(Find<Panel>(ed, "RearChoices")).Any(b => b.IsChecked == true) , "its L4 opens that rule");
+            Shoot(w, Path.Combine(folder, "6-same-button.png"));
+            Find<TextBox>(ed, "NameBox").Text = "Loot fast";
+            Click(Find<Button>(ed, "Save"));
+            Pump(50);
+            Check(w.Rules.Count == 2 && w.Rules[0].Source == "KEY:97" && p.Names.Count == 1 && p.Names["KEY:97"] == "Loot fast", "saved from this controller: still the same rule for the other one");
+            Click(Find<RadioButton>(root, "ViewList"));
+            Pump(50);
+            Shoot(w, Path.Combine(folder, "7-list.png"));
+            p.Rules.Clear();
+            p.Names.Clear();
+            p.Rules.Add(new Rule { Source = "BIT:" + side + ":6:13:1", Mode = RuleMode.Remap, Target = "B" });
+            w.SwitchProfile(p, null);
             w.StopAsync().Wait(1);
             WaitFor(() => !w.Busy);
 
