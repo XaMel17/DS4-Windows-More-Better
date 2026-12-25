@@ -46,11 +46,7 @@ namespace MoreBetter
             Get<Button>("InstallDrivers").Click += async (s, e) => await InstallAsync(Needed());
             Get<Button>("SkipHidHide").Click += async (s, e) => { await SetMode(false); ShowMode(); };
             Get<Button>("BackUp").Click += (s, e) => BackUp();
-            Get<Button>("Restore").Click += async (s, e) =>
-            {
-                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Settings (*.json)|*.json") };
-                if (dialog.ShowDialog(this) == true) await RestoreFile(dialog.FileName);
-            };
+            Get<Button>("Restore").Click += (s, e) => RestoreMenu((Button)s);
             Get<Button>("CopyReport").Click += async (s, e) => await CopyReport();
             BuildAppearance();
             BuildLight();
@@ -64,6 +60,7 @@ namespace MoreBetter
             Labels.Seen = Kind;
             L.Use(config.Language);
             Palette.Apply(config.Theme, config.Accent, config.Background);
+            DressOver();
         }
 
         async Task Restart()
@@ -304,6 +301,7 @@ namespace MoreBetter
         void Recolour()
         {
             Palette.Apply(config.Theme, config.Accent, config.Background);
+            DressOver();
             ShowAppearance();
             ColourCaption();
             saveTimer.Stop();
@@ -330,7 +328,7 @@ namespace MoreBetter
             else if (hue.Hue < 0 || Palette.Text(Palette.FromHue(hue.Hue)) != config.Accent) hue.Hue = Palette.Hue(Palette.Parse(config.Accent));
         }
 
-        static void ShowSpots(Dictionary<string, RadioButton> tiles, string now, string own)
+        internal static void ShowSpots(Dictionary<string, RadioButton> tiles, string now, string own)
         {
             foreach (var a in tiles)
             {
@@ -411,6 +409,47 @@ namespace MoreBetter
             if (dialog.ShowDialog(this) != true) return;
             try { config.Save(dialog.FileName); Toast(L.T("Settings saved to a file")); }
             catch (Exception e) { Toast(L.T("Settings not saved: {0}", e.Message), isProblem: true); }
+        }
+
+        History Copies { get { return new History(System.IO.Path.Combine(services.Folder, "history")); } }
+
+        // The settings must be saved even when a copy can't be.
+        void KeepCopy()
+        {
+            try { Copies.Keep(ConfigPath, config); }
+            catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
+        }
+
+        void RestoreMenu(UIElement near)
+        {
+            var menu = Menu(near);
+            foreach (var copy in Copies.All())
+            {
+                var file = copy.File;
+                Add(menu, "\uE81C", DayOf(copy.On), async () => await RestoreFile(file));
+            }
+            if (menu.Items.Count == 0) Add(menu, "", L.T("No automatic copy yet: the first one is made when you change something."), () => { }).IsEnabled = false;
+            menu.Items.Add(new Separator());
+            Add(menu, "\uE838", L.T("Choose a file…"), async () =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Settings (*.json)|*.json") };
+                if (dialog.ShowDialog(this) == true) await RestoreFile(dialog.FileName);
+            });
+            menu.IsOpen = true;
+        }
+
+        internal static string DayOf(DateTime on)
+        {
+            var time = on.ToString("t", L.Culture);
+            int days = (DateTime.Today - on.Date).Days;
+            return days == 0 ? L.T("Today, {0}", time) : days == 1 ? L.T("Yesterday, {0}", time) : on.ToString("dddd d MMMM", L.Culture) + ", " + time;
+        }
+
+        void Damaged(string problem)
+        {
+            var last = Copies.All().FirstOrDefault();
+            if (last == null) Toast(problem, isProblem: true);
+            else Toast(problem, L.T("Restore"), async () => await RestoreFile(last.File), true);
         }
 
         internal async Task RestoreFile(string file)

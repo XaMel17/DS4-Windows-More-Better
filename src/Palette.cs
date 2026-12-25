@@ -82,16 +82,38 @@ namespace MoreBetter
 
         public static void Apply(string theme, string accent, string background = null)
         {
+            bool light;
+            foreach (var c in Make(theme, accent, background, out light)) entries[c.Key].Color = c.Value;
+            IsLight = light;
+        }
+
+        // For what is drawn over the game: the colours of the tool, except those chosen for it.
+        public static Dictionary<string, Brush> Paint(string theme, string accent, string background, string ownAccent, string ownBack)
+        {
+            bool light;
+            Color back;
+            var colours = Make(theme, ownAccent.Length > 0 ? ownAccent : accent, ownBack.Length > 0 ? ownBack : background, out light);
+            if (TryParse(ownBack, out back))
+            {
+                colours["Surface"] = colours["Raised"] = back;
+                colours["Bg"] = Mix(back, light ? Colors.White : Colors.Black, .4);
+                foreach (var key in new[] { "Accent", "Neutral", "Amber" }) colours[key] = Fit(colours[key], light, 3, back);
+            }
+            return colours.ToDictionary(c => c.Key, c => { var brush = new SolidColorBrush(c.Value); brush.Freeze(); return (Brush)brush; });
+        }
+
+        static Dictionary<string, Color> Make(string theme, string accent, string background, out bool light)
+        {
             var t = Find(theme);
             Color own, back;
             bool custom = TryParse(background, out back);
             if (custom) t = Around(back, t.Accent);
-            IsLight = t.Light;
+            light = t.Light;
             var surface = Parse(t.Surface);
             var chosen = Fit(TryParse(accent, out own) ? own : Parse(t.Accent), t.Light, 4.5, surface);
             if (custom) chosen = Fit(chosen, t.Light, 3, back);
             double hue = Hue(chosen);
-            var colors = new Dictionary<string, string>
+            var texts = new Dictionary<string, string>
             {
                 { "Bg", t.Bg }, { "Surface", t.Surface }, { "Raised", t.Raised }, { "Line", t.Line }, { "LineStrong", t.LineStrong }, { "Text", t.Text }, { "Muted", t.Muted },
                 { "Amber", t.Light ? "#A85B00" : "#FFB347" }, { "Red", t.Light ? "#C93636" : "#FF6B6B" }, { "OnLight", t.Light ? "#FFFFFF" : "#0C1210" }, { "SwitchKnob", t.Light ? "#FFFFFF" : t.Text }, { "Neutral", t.Light ? "#39424E" : "#C9CFD9" },
@@ -99,10 +121,11 @@ namespace MoreBetter
                 // The mark of a rule must not look like the accent.
                 { "Rule", Apart(hue, 217) > 40 ? (t.Light ? "#2A63D0" : "#8AB4FF") : t.Light ? "#A2560A" : "#FFC27A" }
             };
-            foreach (var c in colors) entries[c.Key].Color = Parse(c.Value);
-            if (custom) foreach (var key in new[] { "Amber", "Red", "Neutral", "FaceA", "FaceB", "FaceX", "FaceY", "Pink", "Rule" }) entries[key].Color = Fit(entries[key].Color, t.Light, 4.5, back, surface, Parse(t.Raised));
-            entries["Accent"].Color = chosen;
-            entries["AccentSoft"].Color = Mix(surface, chosen, .2);
+            var colors = texts.ToDictionary(c => c.Key, c => Parse(c.Value));
+            if (custom) foreach (var key in new[] { "Amber", "Red", "Neutral", "FaceA", "FaceB", "FaceX", "FaceY", "Pink", "Rule" }) colors[key] = Fit(colors[key], t.Light, 4.5, back, surface, Parse(t.Raised));
+            colors["Accent"] = chosen;
+            colors["AccentSoft"] = Mix(surface, chosen, .2);
+            return colors;
         }
 
         public static Color Parse(string text) { Color c; if (!TryParse(text, out c)) throw new FormatException(text); return c; }

@@ -611,6 +611,19 @@ namespace MoreBetter
             journal = journalPath;
         }
 
+        public static string JournalIn(string folder) { return Path.Combine(folder, "hidhide-undo.txt"); }
+
+        // The tool, its guard and a tool opened again just after must not change the list together.
+        T Alone<T>(Func<T> work)
+        {
+            using (var turn = new Mutex(false, "MoreBetter-" + journal.ToLowerInvariant().Replace('\\', '/')))
+            {
+                bool mine;
+                try { mine = turn.WaitOne(15000); } catch (AbandonedMutexException) { mine = true; }
+                try { return work(); } finally { if (mine) turn.ReleaseMutex(); }
+            }
+        }
+
         static string Cli
         {
             get
@@ -629,7 +642,9 @@ namespace MoreBetter
         // Programs that already have the controller open keep it until it is unplugged.
         // Ports and modes used before are hidden too, so changing later needs nothing.
         // Returns the controllers that HidHide doesn't see, which may only be changing mode.
-        public virtual List<PadInfo> Hide(string exePath, params PadInfo[] pads)
+        public virtual List<PadInfo> Hide(string exePath, params PadInfo[] pads) { return Alone(() => HideThem(exePath, pads)); }
+
+        List<PadInfo> HideThem(string exePath, PadInfo[] pads)
         {
             var chains = Chains();
             var found = pads.Select(p => Pick(chains, p)).ToList();
@@ -662,22 +677,25 @@ namespace MoreBetter
             if (todo.Count == 0) return missing;
             File.WriteAllLines(journal, undo);
             try { Run(string.Join(" ", todo)); }
-            catch { if (!already) Restore(); throw; } // the controllers hidden before stay hidden
+            catch { if (!already) UndoAll(); throw; } // the controllers hidden before stay hidden
             return missing;
         }
 
         // Visible again, while the others stay hidden.
-        public virtual void Show(PadInfo pad, params PadInfo[] others)
+        public virtual void Show(PadInfo pad, params PadInfo[] others) { Alone(() => ShowIt(pad, others)); }
+
+        bool ShowIt(PadInfo pad, PadInfo[] others)
         {
-            if (!HasPendingUndo) return;
+            if (!HasPendingUndo) return false;
             var chains = Chains();
             Func<PadInfo, IEnumerable<string>> all = p => { var found = Pick(chains, p); return found.SelectMany(c => c).Concat(Before(p, found)); };
             var ids = all(pad).Except(others.SelectMany(all), StringComparer.OrdinalIgnoreCase).Select(i => "--dev-unhide \"" + i + "\"").ToList();
             var undo = File.ReadAllLines(journal);
             var todo = undo.Intersect(ids, StringComparer.OrdinalIgnoreCase).ToList();
-            if (todo.Count == 0) return;
+            if (todo.Count == 0) return false;
             Run(string.Join(" ", todo));
             File.WriteAllLines(journal, undo.Except(todo));
+            return true;
         }
 
         // Null when HidHide doesn't see it.
@@ -692,12 +710,15 @@ namespace MoreBetter
             return ids.Where(i => hidden.IndexOf("\"" + i + "\"", StringComparison.OrdinalIgnoreCase) < 0).ToList();
         }
 
-        public virtual void Restore()
+        public virtual void Restore() { if (HasPendingUndo) Alone(UndoAll); }
+
+        bool UndoAll()
         {
-            if (!File.Exists(journal)) return;
+            if (!File.Exists(journal)) return false;
             var undo = File.ReadAllLines(journal).Where(l => l.Trim().Length > 0).ToList();
             if (undo.Count > 0) Run(string.Join(" ", undo));
             File.Delete(journal);
+            return true;
         }
 
         // Depending on the mode, XInput reads the gamepad node or one above it. The keyboard side stays visible.

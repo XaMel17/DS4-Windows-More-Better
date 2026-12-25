@@ -462,6 +462,9 @@ namespace MoreBetter
         // Light bar of PS4 and PS5 controllers, empty to leave it alone. See LightShow.
         public string Light = "";
         public bool LightPerProfile, BatteryAlert = true, Notices = true;
+        // Messages over the game (Notices) and the controller drawn over it.
+        public bool NoticeShake, PadOver;
+        public OverLook NoticeLook = OverLook.OfMessages(), PadLook = OverLook.OfController();
         // Battery level that starts the warnings, in percent.
         public int AlertAt = LightShow.LowBattery;
         // Asks GitHub once a day whether there is a newer version.
@@ -486,6 +489,8 @@ namespace MoreBetter
         public double GyroScale;
         public List<Profile> Profiles = new List<Profile>();
         public int Current;
+        // The profile that comes back after a game, by its name.
+        public string Home = "";
         // Up to 6.2 the names were the same in all the profiles.
         public Dictionary<string, string> Names;
         // Rear buttons recognised by the user: L4 => KEY:97.
@@ -508,7 +513,12 @@ namespace MoreBetter
             foreach (var p in Profiles) p.Repair();
             if (!L.Knows(Language)) Language = L.English;
             AlertAt = Math.Max(5, Math.Min(50, AlertAt));
+            NoticeLook = NoticeLook ?? OverLook.OfMessages();
+            PadLook = PadLook ?? OverLook.OfController();
+            NoticeLook.Repair();
+            PadLook.Repair();
             Current = Math.Max(0, Math.Min(Profiles.Count - 1, Current));
+            if (Profiles.All(p => p.Name != Home)) Home = "";
             foreach (var n in Names ?? new Dictionary<string, string>())
             {
                 var users = Profiles.Where(p => p.Rules.Any(r => Rule.Parts(r.Source).Contains(n.Key) || Rule.Parts(r.While).Contains(n.Key))).ToList();

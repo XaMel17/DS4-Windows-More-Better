@@ -9,7 +9,7 @@ namespace MoreBetter
         readonly NotifyIcon icon;
         readonly ToolStripMenuItem open, run, quit;
         readonly string name;
-        bool explained, borrowed;
+        bool explained;
 
         public TrayIcon(string name, Action onOpen, Action onToggle, Action onQuit)
         {
@@ -21,14 +21,12 @@ namespace MoreBetter
             menu.Items.AddRange(new ToolStripItem[] { open, run, new ToolStripSeparator(), quit });
             using (var s = GetType().Assembly.GetManifestResourceStream("app.ico"))
                 icon = new NotifyIcon { Icon = new Icon(s, SystemInformation.SmallIconSize), Text = name, ContextMenuStrip = menu };
-            icon.BalloonTipClosed += (s, e) => { if (borrowed) Hide(); };
             icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) onOpen(); };
         }
 
         public void Show(bool running, bool explain)
         {
             icon.Visible = true;
-            borrowed = false;
             if (explained || !explain) return;
             explained = true;
             icon.ShowBalloonTip(4000, name, running ? L.T("The tool keeps running here. Click the icon to open it again.") : L.T("The tool is here. Click the icon to open it again."), ToolTipIcon.None);
@@ -36,14 +34,7 @@ namespace MoreBetter
 
         public void Warn(string text) { if (icon.Visible) icon.ShowBalloonTip(8000, name, text, ToolTipIcon.Warning); }
 
-        // Visible just long enough to say something when the window is only behind a game.
-        public void Say(string text)
-        {
-            if (!icon.Visible) { icon.Visible = true; borrowed = true; }
-            icon.ShowBalloonTip(3000, name, text, ToolTipIcon.None);
-        }
-
-        public void Hide() { icon.Visible = borrowed = false; }
+        public void Hide() { icon.Visible = false; }
 
         public void Update(bool running, string status)
         {

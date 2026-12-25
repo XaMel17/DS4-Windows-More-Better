@@ -404,16 +404,28 @@
             </CheckBox>
           </StackPanel>
         </Border>
-        <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,10,18,8">
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
-            <DockPanel Margin="0,4,0,8">
-              <Button x:Name="LanguageChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130"/>
-              <TextBlock Text="Language" VerticalAlignment="Center"/>
-            </DockPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Over the game" Margin="0,0,0,4"/>
             <CheckBox x:Name="Notices" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Notifications"/><TextBlock Style="{StaticResource Help}" Text="Tells you when the profile changes behind a game, or when the battery is low."/></StackPanel>
+              <StackPanel><TextBlock Text="Short messages"/><TextBlock Style="{StaticResource Help}" Text="A few words for two seconds: profile, recoil, turbo or macro switched on, gyroscope, controller unplugged, battery."/></StackPanel>
             </CheckBox>
+            <CheckBox x:Name="NoticeShake" Style="{StaticResource Switch}" Padding="0,8,12,10" Content="Short vibration with each message"/>
+            <CheckBox x:Name="PadOver" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="My controller"/><TextBlock Style="{StaticResource Help}" Text="Its drawing stays on the screen and lights up as you press. Good for videos and streams."/></StackPanel>
+            </CheckBox>
+            <DockPanel Margin="0,10,0,8">
+              <Button x:Name="EditOver" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130" VerticalAlignment="Center" Content="Edit"/>
+              <StackPanel Margin="0,0,16,0"><TextBlock Text="Place, size and colours"/><TextBlock Style="{StaticResource Help}" Text="Drag them on the screen to where you want them, and choose their look."/></StackPanel>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="Nothing can be seen over a game in exclusive full screen: choose “borderless” or “windowed full screen” in the game."/>
           </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,14">
+          <DockPanel>
+            <Button x:Name="LanguageChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130"/>
+            <TextBlock Text="Language" VerticalAlignment="Center"/>
+          </DockPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
@@ -435,10 +447,11 @@
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Your settings"/>
-            <TextBlock x:Name="FolderText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="They are copied by themselves as you change them, and the copies of the last ten days are kept. “Restore” goes back to one of them."/>
+            <TextBlock x:Name="FolderText" Style="{StaticResource Help}" Margin="0,8,0,0"/>
             <WrapPanel Margin="0,12,0,0">
               <Button x:Name="BackUp" Style="{StaticResource Button}" Tag="&#xE74E;" Content="Back up…" ToolTip="All your profiles and options in one file" Margin="0,0,8,0"/>
-              <Button x:Name="Restore" Style="{StaticResource Button}" Tag="&#xE777;" Content="Restore…" ToolTip="Replaces every profile and option by those of the file" Margin="0,0,8,0"/>
+              <Button x:Name="Restore" Style="{StaticResource Button}" Tag="&#xE777;" Content="Restore…" ToolTip="Replaces every profile and option by those of a copy" Margin="0,0,8,0"/>
               <Button x:Name="OpenFolder" Style="{StaticResource Button}" Tag="&#xE838;" Content="Open folder"/>
             </WrapPanel>
           </StackPanel>

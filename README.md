@@ -30,6 +30,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![The page of the tool](app.png)
 
+![The controller drawn over the game](overlay.png)
+
 ## What it does
 
 - A view of the controller that tells what each button does, click one to change it. It takes the shape of the one plugged in: Xbox, PS5 or Joy-Con
@@ -43,13 +45,14 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Any rule copied to another button, to another profile or to all of them, with one button in the list
 - Radial menu: hold a button, a wheel with up to eight choices shows up over the game, and the stick chooses. Each choice has a name and sends the buttons or keys you want
 - Recoil rules: choose a strength, and change it with the D-pad while you play
-- Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, recentre the gyroscope, take a picture or a video with Windows, turn the controller off
+- Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, show or hide the controller over the game, recentre the gyroscope, take a picture or a video with Windows, turn the controller off
 - Short, long and double presses, combinations of up to three buttons, and rules that only work while another button is held
 - Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
 - Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
 - Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
 - Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
+- A base profile that comes back when you leave the game, and a ready-made Desktop profile to use Windows with the controller: mouse, scrolling, clicks and arrows
 - A rule made for a rear button also works on another controller that has the same one
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
 - PS5 output: games see a DualSense, and the effects they ask for reach the triggers of a real one
@@ -59,12 +62,16 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - PS4 and PS5 controllers: gyroscope as a mouse, a stick or a steering wheel, touchpad as a mouse, a stick or the whole screen, tap to click, drag, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
 - Motion server for emulators (Cemuhook protocol)
 - Response time shown live, in milliseconds, and PS4 and PS5 controllers taken from 250 to 1000 messages per second by cable with one button
+- Short messages over the game: profile, strength of the recoil, turbo or macro left on, gyroscope, controller unplugged, battery. A short vibration can come with them
+- The controller drawn over the game, lighting up as you press, for videos and streams
+- An edit mode for both: drag them anywhere on the screen, pull a corner to resize, choose their colours, their background and their opacity
 - Battery level, with a warning when it is low
 - Can start with Windows, and keep running next to the clock when its window is closed
 - Stops drawing when a game covers its window, so it can stay open
 - Five themes, any background colour and any accent colour
 - Exact values sent by the controller, to check a stick or a trigger
-- Backup of all the settings in one file
+- Backup of all the settings in one file, and automatic copies of the last ten days to go back to
+- If the tool is killed or crashes, the real controller stops being hidden at once
 - Tells you when a new version is out, with a small popup: install it in one click, or keep yours. Can be turned off
 - English, French, Spanish, German, Italian and Portuguese
 
@@ -252,12 +259,19 @@ Choose Radial menu in a rule. Hold the button: a wheel shows up in the middle of
 
 The wheel is a window drawn over the game. Nothing is added to the game itself, so it can't be seen in exclusive full screen: choose borderless window in the game. In simple mode, the stick still moves the view.
 
+## Over the game
+
+The messages and the controller are turned on and off in the App tab, under "Over the game". "Edit" there opens the edit mode over the whole screen: drag them to where you want them, pull a corner to resize, and choose their colours in the panel. Enter keeps the changes, Esc drops them. The place suits any screen, whatever its size.
+
+Like the radial menu, they are windows that the mouse goes through, so they can't be seen in exclusive full screen: choose borderless window in the game.
+
 ## Good to know
 
 - Made on Windows 11.
 - To play without the window: in the App tab, turn on "Start with Windows", "Start my rules automatically" and "Keep running when I close the window". The tool stays next to the clock. Right-click its icon to stop it or quit.
 - If something goes wrong, the App tab has a button that copies a short report with the controller, the drivers and the mode in use.
 - Some online games forbid turbo, macros and recoil rules and can ban you for using them. Check the rules of your game.
+- While the real controller is hidden, Task Manager shows a second, small copy of the program. It only waits for the first one to end, to show the controller to games again if that happened by surprise.
 - Settings are stored in `C:\ProgramData\DS4 Windows More Better`. Those of G7 Pro Turbo are taken over the first time.
 
 ## Tests

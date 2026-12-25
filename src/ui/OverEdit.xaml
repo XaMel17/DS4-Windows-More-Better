@@ -1,0 +1,37 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter"
+      Background="#73000000" TextElement.Foreground="{StaticResource Text}" TextElement.FontFamily="{StaticResource Sans}" TextElement.FontSize="13"
+      UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+  <Canvas x:Name="Stage"/>
+  <Canvas>
+    <Border x:Name="Panel" Style="{StaticResource Card}" Width="430" Cursor="SizeAll">
+      <StackPanel>
+        <TextBlock Style="{StaticResource H2}" Text="Over the game"/>
+        <TextBlock Style="{StaticResource Help}" Margin="0,4,0,12" Text="Drag to place, pull a corner to resize. The arrow keys move by one pixel."/>
+        <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Cursor="Arrow">
+          <UniformGrid Rows="1">
+            <RadioButton x:Name="ForMessages" GroupName="OverItem" Style="{StaticResource Segment}" Content="Messages"/>
+            <RadioButton x:Name="ForController" GroupName="OverItem" Style="{StaticResource Segment}" Content="My controller"/>
+          </UniformGrid>
+        </Border>
+        <CheckBox x:Name="Shown" Style="{StaticResource Switch}" Cursor="Arrow" Padding="0,12,12,8" Content="Shown over the game"/>
+        <TextBlock Style="{StaticResource Help}" Text="Colour" Margin="0,4,0,0"/>
+        <WrapPanel x:Name="AccentList" Margin="-4,2,0,0" Cursor="Arrow"/>
+        <g:HueStrip x:Name="AccentHue" Mark="Own" Height="28" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Colour"/>
+        <TextBlock Style="{StaticResource Help}" Text="Background" Margin="0,8,0,0"/>
+        <WrapPanel x:Name="BackList" Margin="-4,2,0,0" Cursor="Arrow"/>
+        <g:HueStrip x:Name="BackHue" Mark="Own" Height="28" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Colour of the background"/>
+        <DockPanel Margin="0,10,0,0"><TextBlock x:Name="SizeText" DockPanel.Dock="Right" Style="{StaticResource Help}"/><TextBlock Style="{StaticResource Help}" Text="Size"/></DockPanel>
+        <Slider x:Name="Size" Cursor="Arrow" Minimum="50" Maximum="300" SmallChange="5" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Size"/>
+        <DockPanel Margin="0,6,0,0"><TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Style="{StaticResource Help}"/><TextBlock Style="{StaticResource Help}" Text="Opacity"/></DockPanel>
+        <Slider x:Name="Opacity" Cursor="Arrow" Minimum="20" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Opacity"/>
+        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+          <Button x:Name="Reset" Style="{StaticResource Quiet}" Cursor="Arrow" Content="Reset" ToolTip="Usual place, size and colours"/>
+          <Button x:Name="Done" DockPanel.Dock="Right" Style="{StaticResource Primary}" Cursor="Arrow" Content="Done"/>
+          <Button x:Name="Cancel" DockPanel.Dock="Right" Style="{StaticResource Button}" Cursor="Arrow" Content="Cancel" ToolTip="Changes nothing (Esc)" Margin="0,0,8,0"/>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+  </Canvas>
+</Grid>

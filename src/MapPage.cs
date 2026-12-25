@@ -76,6 +76,7 @@ namespace MoreBetter
             map.SetLook(Labels.HeldShape);
             shownLight = null;
             padView.LightBar = map.View.LightBar = null;
+            LookOver();
         }
 
         void SetMap(bool shown)
@@ -201,6 +202,7 @@ namespace MoreBetter
             var drawn = known.Where(GamepadView.RearNames.Contains).ToList();
             padView.SetRear(drawn, marked.Where(drawn.Contains).ToList(), Learning);
             map.View.SetRear(drawn, new string[0], Learning);
+            LookOver();
             map.Fill(b => ActionOn("PAD:" + b), n => known.Contains(n) ? ActionOn(rear[n]) : null, Describe, DescribeRear);
         }
 

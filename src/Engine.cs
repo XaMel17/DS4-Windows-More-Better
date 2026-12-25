@@ -232,8 +232,8 @@ namespace MoreBetter
     // What a rule can do besides pressing buttons.
     public static class Act
     {
-        public const string Hold = "hold", Profile = "profile", Next = "next", Previous = "previous", Run = "run", Battery = "battery", Gyro = "gyro", Centre = "centre", Picture = "picture", Film = "film", Off = "off";
-        public static readonly string[] All = { Hold, Profile, Next, Previous, Run, Battery, Gyro, Centre, Picture, Film, Off };
+        public const string Hold = "hold", Profile = "profile", Next = "next", Previous = "previous", Run = "run", Battery = "battery", Overlay = "overlay", Gyro = "gyro", Centre = "centre", Picture = "picture", Film = "film", Off = "off";
+        public static readonly string[] All = { Hold, Profile, Next, Previous, Run, Battery, Overlay, Gyro, Centre, Picture, Film, Off };
         public static bool NeedsProfile(string act) { return act == Hold || act == Profile; }
     }
 

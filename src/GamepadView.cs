@@ -9,6 +9,7 @@ namespace MoreBetter
 {
     public class GamepadView : FrameworkElement
     {
+        internal const double Ratio = W / H;
         const double W = 320, H = 290, FrontY = 88, FadeMs = 140, StickTravel = 9, KnobPart = .62;
 
         class Part { public Btn Button; public Geometry Shape; public Point Middle, Dot; public double TextSize; }
@@ -177,6 +178,36 @@ namespace MoreBetter
                 InvalidateVisual();
             }
         }
+        // Over a game, a rear button that was never found has no place.
+        internal bool OnlyKnown;
+        // Only what is held or moved: the rest is another drawing under this one, made once.
+        internal bool OnlyMoves;
+
+        // Its own colours over a game, those of the window otherwise.
+        Dictionary<string, Brush> own;
+        readonly Dictionary<string, Pen> ownPens = new Dictionary<string, Pen>();
+        internal Dictionary<string, Brush> Own { set { own = value; ownPens.Clear(); line = null; InvalidateVisual(); } }
+        Brush Paint(string key) { return own != null ? own[key] : Ui.Brush(key); }
+        Pen Stroke(string key, double width, bool dashed = false)
+        {
+            if (own == null) return Ui.Pen(key, width, dashed);
+            Pen pen;
+            if (ownPens.TryGetValue(key + width + dashed, out pen)) return pen;
+            pen = Ui.Pen(key, width, dashed).Clone();
+            pen.Brush = own[key];
+            pen.Freeze();
+            return ownPens[key + width + dashed] = pen;
+        }
+
+        bool AtRest(Btn b)
+        {
+            if (Lit(b) || Glow(b) > 0) return false;
+            if (b == Btn.LT) return input.LT == 0 && leftSent == 0;
+            if (b == Btn.RT) return input.RT == 0 && rightSent == 0;
+            return b == Btn.L3 ? Centred(input.LX, input.LY) && Centred(output.LX, output.LY) : b != Btn.R3 || Centred(input.RX, input.RY) && Centred(output.RX, output.RY);
+        }
+        static bool Centred(short x, short y) { return Near(x, 0, 1600) && Near(y, 0, 1600); }
+
         internal bool PlayStation { get { return kind == PadShape.PlayStation; } }
 
         internal Color? LightBar { set { lightBar = value.HasValue && value.Value != Colors.Black ? new SolidColorBrush(value.Value) : null; InvalidateVisual(); } }
@@ -293,43 +324,49 @@ namespace MoreBetter
         {
             double k = Scale();
             if (k <= 0) return;
-            if (line == null) { line = Ui.Pen("LineStrong", 1.5); strong = Ui.Pen("Muted", 1.5); thick = Ui.Pen("Text", 2); sentRing = Ui.Pen("Accent", 2); }
-            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); // receives the mouse everywhere
+            if (line == null) { line = Stroke("LineStrong", 1.5); strong = Stroke("Muted", 1.5); thick = Stroke("Text", 2); sentRing = Stroke("Accent", 2); }
+            if (!OnlyMoves) dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); // receives the mouse everywhere
             dc.PushTransform(new TranslateTransform((ActualWidth - W * k) / 2, (ActualHeight - H * k) / 2));
             dc.PushTransform(new ScaleTransform(k, k));
             if (!connected) dc.PushOpacity(.4);
 
-            if (kind > PadShape.PlayStation)
-            {
-                foreach (var r in kind == PadShape.JoyCons ? JoyRails : HalfRail) dc.DrawGeometry(Ui.Brush("LineStrong"), null, r);
-                foreach (var b in kind == PadShape.JoyCons ? JoyBodies : HalfBody) dc.DrawGeometry(Ui.Brush("Raised"), line, b);
-            }
-            else
-            {
-                dc.DrawGeometry(Ui.Brush("Raised"), line, TopBody);
-                dc.DrawGeometry(Ui.Brush("Bg"), line, Port);
-                dc.DrawGeometry(Ui.Brush("Raised"), line, PlayStation ? SonyBody : Body);
-            }
-            if (PlayStation)
-            {
-                dc.DrawGeometry(Ui.Brush("Surface"), Ui.Pen("LineStrong", 1), SonyPanel);
-                foreach (var l in SonyLights) dc.DrawGeometry(lightBar ?? Ui.Brush("LineStrong"), null, l);
-            }
-            else if (kind == PadShape.Xbox) dc.DrawGeometry(Ui.Brush("Bg"), line, Cross);
+            if (!OnlyMoves) DrawBody(dc);
             foreach (var p in parts)
             {
+                if (OnlyMoves && AtRest(p.Button)) continue;
                 if (p.Button == Btn.LT) DrawTrigger(dc, p, input.LT, leftSent);
                 else if (p.Button == Btn.RT) DrawTrigger(dc, p, input.RT, rightSent);
                 else if (p.Button == Btn.L3) DrawStick(dc, p, input.LX, input.LY, output.LX, output.LY);
                 else if (p.Button == Btn.R3) DrawStick(dc, p, input.RX, input.RY, output.RX, output.RY);
                 else DrawButton(dc, p);
             }
-            foreach (var p in rearParts) DrawRear(dc, p);
-            foreach (var p in parts) if (marked.Contains(p.Button)) dc.DrawEllipse(Ui.Brush("Rule"), Ui.Pen("Bg", 1.5), p.Dot, 3.4, 3.4);
+            foreach (var p in rearParts) if (!OnlyMoves || rearDown.Contains(p.Name)) DrawRear(dc, p);
+            foreach (var p in parts) if (marked.Contains(p.Button)) dc.DrawEllipse(Paint("Rule"), Stroke("Bg", 1.5), p.Dot, 3.4, 3.4);
 
             if (!connected) dc.Pop();
             dc.Pop();
             dc.Pop();
+        }
+
+        void DrawBody(DrawingContext dc)
+        {
+            if (kind > PadShape.PlayStation)
+            {
+                foreach (var r in kind == PadShape.JoyCons ? JoyRails : HalfRail) dc.DrawGeometry(Paint("LineStrong"), null, r);
+                foreach (var b in kind == PadShape.JoyCons ? JoyBodies : HalfBody) dc.DrawGeometry(Paint("Raised"), line, b);
+            }
+            else
+            {
+                dc.DrawGeometry(Paint("Raised"), line, TopBody);
+                dc.DrawGeometry(Paint("Bg"), line, Port);
+                dc.DrawGeometry(Paint("Raised"), line, PlayStation ? SonyBody : Body);
+            }
+            if (PlayStation)
+            {
+                dc.DrawGeometry(Paint("Surface"), Stroke("LineStrong", 1), SonyPanel);
+                foreach (var l in SonyLights) dc.DrawGeometry(lightBar ?? Paint("LineStrong"), null, l);
+            }
+            else if (kind == PadShape.Xbox) dc.DrawGeometry(Paint("Bg"), line, Cross);
         }
 
         Pen Edge(Btn b) { return hover == b ? strong : line; }
@@ -339,22 +376,22 @@ namespace MoreBetter
         {
             bool down = input.IsDown(b);
             double g = Glow(b);
-            if (down && g <= 0) dc.DrawGeometry(Ui.Brush("Text"), null, shape);
-            if (g > 0) { dc.PushOpacity(g); dc.DrawGeometry(Ui.Brush("Accent"), null, shape); dc.Pop(); }
+            if (down && g <= 0) dc.DrawGeometry(Paint("Text"), null, shape);
+            if (g > 0) { dc.PushOpacity(g); dc.DrawGeometry(Paint("Accent"), null, shape); dc.Pop(); }
             if (down) dc.DrawGeometry(null, thick, shape);
         }
 
         void DrawButton(DrawingContext dc, Part p)
         {
             bool arm = kind == PadShape.Xbox && p.Button >= Btn.Up && p.Button <= Btn.Right;
-            if (!arm) dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
-            else if (hover == p.Button) dc.DrawGeometry(Ui.Brush("LineStrong"), null, p.Shape);
+            if (!arm) dc.DrawGeometry(Paint("Bg"), Edge(p.Button), p.Shape);
+            else if (hover == p.Button) dc.DrawGeometry(Paint("LineStrong"), null, p.Shape);
             Light(dc, p.Button, p.Shape);
-            if (kind == PadShape.JoyCons && p.Button >= Btn.Up && p.Button <= Btn.Right) dc.DrawGeometry(Ui.Brush(Lit(p.Button) ? "OnLight" : "Neutral"), null, Arrow(p));
+            if (kind == PadShape.JoyCons && p.Button >= Btn.Up && p.Button <= Btn.Right) dc.DrawGeometry(Paint(Lit(p.Button) ? "OnLight" : "Neutral"), null, Arrow(p));
             if (p.Button > Btn.RB) return;
             var color = Lit(p.Button) ? "OnLight" : p.Button <= Btn.Y ? Ui.TintName(p.Button, PlayStation) : "Neutral";
-            if (PlayStation && p.Button <= Btn.Y) DrawSymbol(dc, p.Button, p.Middle, Ui.Pen(color, 1.7));
-            else Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Brush(color)), p.Middle.X, p.Middle.Y);
+            if (PlayStation && p.Button <= Btn.Y) DrawSymbol(dc, p.Button, p.Middle, Stroke(color, 1.7));
+            else Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Paint(color)), p.Middle.X, p.Middle.Y);
         }
 
         static Geometry Arrow(Part p)
@@ -389,33 +426,34 @@ namespace MoreBetter
 
         void DrawRear(DrawingContext dc, RearPart p)
         {
+            if (OnlyKnown && !rearKnown.Contains(p.Name)) return;
             bool known = rearKnown.Contains(p.Name), down = rearDown.Contains(p.Name), learning = p.Name == Learning;
-            dc.DrawGeometry(Ui.Brush(down ? "Text" : "Bg"), learning ? Ui.Pen("Amber", 2) : rearHover == p.Name ? strong : known ? line : Ui.Pen("LineStrong", 1.2, true), p.Shape);
+            dc.DrawGeometry(Paint(down ? "Text" : "Bg"), learning ? Stroke("Amber", 2) : rearHover == p.Name ? strong : known ? line : Stroke("LineStrong", 1.2, true), p.Shape);
             if (!known && !learning) dc.PushOpacity(.5);
-            Ui.Centered(dc, Ui.Text(p.Name, p.TextSize, down ? Ui.Brush("OnLight") : learning ? Ui.Brush("Amber") : Ui.Neutral), p.Middle.X, p.Middle.Y);
+            Ui.Centered(dc, Ui.Text(p.Name, p.TextSize, down ? Paint("OnLight") : learning ? Paint("Amber") : Paint("Neutral")), p.Middle.X, p.Middle.Y);
             if (!known && !learning) dc.Pop();
-            if (rearMarked.Contains(p.Name)) dc.DrawEllipse(Ui.Brush("Rule"), Ui.Pen("Bg", 1.5), new Point(p.Shape.Bounds.Right - 2, p.Shape.Bounds.Top + 2), 3.4, 3.4);
+            if (rearMarked.Contains(p.Name)) dc.DrawEllipse(Paint("Rule"), Stroke("Bg", 1.5), new Point(p.Shape.Bounds.Right - 2, p.Shape.Bounds.Top + 2), 3.4, 3.4);
         }
 
         void DrawTrigger(DrawingContext dc, Part p, byte level, double sentLevel)
         {
             var r = p.Shape.Bounds;
             double mine = level / 255.0, shown = sentLevel > 0 ? sentLevel : sending ? 0 : mine;
-            dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
-            Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Neutral), p.Middle.X, p.Middle.Y);
+            dc.DrawGeometry(Paint("Bg"), Edge(p.Button), p.Shape);
+            Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Paint("Neutral")), p.Middle.X, p.Middle.Y);
             if (shown > 0)
             {
                 dc.PushClip(p.Shape);
                 dc.PushClip(new RectangleGeometry(new Rect(r.X, r.Bottom - r.Height * shown, r.Width, r.Height * shown)));
-                dc.DrawRectangle(Ui.Brush(sentLevel > 0 ? "Accent" : "Text"), null, r);
-                Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Brush("OnLight")), p.Middle.X, p.Middle.Y);
+                dc.DrawRectangle(Paint(sentLevel > 0 ? "Accent" : "Text"), null, r);
+                Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Paint("OnLight")), p.Middle.X, p.Middle.Y);
                 dc.Pop();
                 dc.Pop();
             }
             if (sending && mine > 0 && Math.Abs(mine - shown) > .04)
             {
                 dc.PushClip(p.Shape);
-                dc.DrawRectangle(Ui.Brush("Text"), null, new Rect(r.X, r.Bottom - r.Height * mine, r.Width, 2));
+                dc.DrawRectangle(Paint("Text"), null, new Rect(r.X, r.Bottom - r.Height * mine, r.Width, 2));
                 dc.Pop();
             }
             if (input.IsDown(p.Button)) dc.DrawGeometry(null, thick, p.Shape);
@@ -424,10 +462,10 @@ namespace MoreBetter
         void DrawStick(DrawingContext dc, Part p, short x, short y, short sentX, short sentY)
         {
             var c = p.Middle;
-            dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
+            dc.DrawGeometry(Paint("Bg"), Edge(p.Button), p.Shape);
             double r = p.Shape.Bounds.Width / 2 * KnobPart;
             var knob = new EllipseGeometry(new Point(c.X + x / 32768.0 * StickTravel, c.Y - y / 32768.0 * StickTravel), r, r);
-            dc.DrawGeometry(Ui.Brush("LineStrong"), null, knob);
+            dc.DrawGeometry(Paint("LineStrong"), null, knob);
             Light(dc, p.Button, knob);
             if (sending && (sentX != 0 || sentY != 0)) dc.DrawEllipse(null, sentRing, new Point(c.X + sentX / 32768.0 * StickTravel, c.Y - sentY / 32768.0 * StickTravel), r, r);
         }

@@ -218,7 +218,10 @@ namespace MoreBetter
             if (s >= 0 && !addOnly) pads.Resist(s, left, right);
         }
 
-        // Felt in the hands when the strength of a recoil changes.
+        // Felt in the hands when the strength of a recoil changes, or with a message.
+        public void Feel() { asked = true; }
+        volatile bool asked;
+
         void Pulse(double now)
         {
             if (addOnly || slot < 0) return;
@@ -376,6 +379,7 @@ namespace MoreBetter
                             foreach (var m in new[] { shaper.LeftMotion, shaper.RightMotion }) { keys.UnionWith(m.Keys); x += m.X; y += m.Y; wheel += m.Wheel; }
                         hands.Show(now, keys, x, y, wheel);
                     }
+                    if (asked) { asked = false; Pulse(now); }
                     foreach (var n in rules.Notches) { Pulse(now); if (Adjusted != null) Adjusted(n.Key, n.Value); }
                     if (rules.Started.Count + rules.Ended.Count > 0) Obey(now, rules);
                     if (rules.Open != open || rules.Aimed != aimed) { open = rules.Open; aimed = rules.Aimed; if (Turned != null) Turned(open, aimed); }

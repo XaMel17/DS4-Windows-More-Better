@@ -52,7 +52,7 @@ namespace MoreBetter
         readonly Senses senses = new Senses();
         MotionPage motion;
         MotionServer server;
-        CheckBox withWindows, notices, offOnStop, lightPerProfile, batteryAlert, swapMotors, endVibration;
+        CheckBox withWindows, notices, noticeShake, offOnStop, lightPerProfile, batteryAlert, swapMotors, endVibration;
         double nextBattery;
         string gyroPad;
         bool directSeen;
@@ -90,7 +90,7 @@ namespace MoreBetter
             BuildJoin();
             BuildPace();
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
-            notices = Option("Notices", on => { config.Notices = on; SaveConfig(); });
+            BuildOver();
             batteryAlert = Option("BatteryAlert", on => { config.BatteryAlert = on; SaveConfig(); });
             lightPerProfile = Option("LightPerProfile", on =>
             {
@@ -179,7 +179,7 @@ namespace MoreBetter
         {
             offOnStop.IsChecked = config.OffOnStop;
             UsePace();
-            notices.IsChecked = config.Notices;
+            ShowOver();
             batteryAlert.IsChecked = config.BatteryAlert;
             lightPerProfile.IsChecked = config.LightPerProfile;
             withWindows.IsChecked = services.WithWindows();
@@ -259,10 +259,10 @@ namespace MoreBetter
         }
 
         // Also seen when the window is behind a game.
-        void Notify(string text)
+        void Notify(string text, string sign = SignPad, Seat of = null)
         {
             Toast(text);
-            if (!IsActive && ShowActivated && config.Notices) tray.Say(text);
+            Over(text, sign, of);
         }
 
         // A special action asked by a rule, for the controller that has it.
@@ -285,8 +285,9 @@ namespace MoreBetter
                 case Act.Next: if (n > 1) Change(s, config.Profiles[(i + 1) % n]); break;
                 case Act.Previous: if (n > 1) Change(s, config.Profiles[(i + n - 1) % n]); break;
                 case Act.Run: Launch(rule.Argument, false); break;
-                case Act.Battery: nextBattery = 0; ReadBattery(); Notify(Of(s, s.Battery < 0 ? L.T("This controller doesn't give its battery level.") : L.T("Battery: {0}", BatteryText(s)))); break;
-                case Act.Gyro: Notify(Of(s, h.GyroOff ? L.T("Gyroscope off") : L.T("Gyroscope on"))); break;
+                case Act.Battery: nextBattery = 0; ReadBattery(); Notify(Of(s, s.Battery < 0 ? L.T("This controller doesn't give its battery level.") : L.T("Battery: {0}", BatteryText(s))), SignBattery, s); break;
+                case Act.Gyro: Notify(Of(s, h.GyroOff ? L.T("Gyroscope off") : L.T("Gyroscope on")), SignTurn, s); break;
+                case Act.Overlay: ShowPadOver(!config.PadOver); break;
                 case Act.Off: if (!pads.TurnOff(s.Slot)) Toast(L.T("Only a PS4 or PS5 controller connected over Bluetooth can be turned off from here."), isProblem: true); break;
             }
         }
@@ -294,7 +295,7 @@ namespace MoreBetter
         void Change(Seat s, Profile p)
         {
             Give(s, p);
-            Notify(Of(s, L.T("Profile “{0}”", p.Name)));
+            Notify(Of(s, L.T("Profile “{0}”", p.Name)), SignPad, s);
         }
 
         // The one shown changes the whole window, another one only plays differently.
@@ -313,7 +314,9 @@ namespace MoreBetter
             if (!config.Profiles.Any(p => p.Rules.Contains(rule))) return;
             rule.Adjust(notches);
             var steps = RecoilText.Parse(rule.Recoil);
-            Toast(L.T("Recoil: strength {0}%", steps.Count == 1 ? steps[0].Down : rule.Power));
+            var text = L.T("Recoil: strength {0}%", steps.Count == 1 ? steps[0].Down : rule.Power);
+            Toast(text);
+            Over(text, SignAim, null, false); // felt already
             if (!EditorOpen) BuildRules();
             saveTimer.Stop();
             saveTimer.Start();
@@ -338,7 +341,7 @@ namespace MoreBetter
                 if (pad != null && s.Battery < 0 && s == moving && pads.Direct.Live) { s.Battery = pads.Direct.Battery; s.Charging = pads.Direct.Charging; }
                 if (pad != null) { s.Pad.Battery = s.Battery; s.Pad.Charging = s.Charging; }
                 bool low = s.Battery >= 0 && s.Battery <= config.AlertAt && !s.Charging;
-                if (low && !s.LowTold && config.BatteryAlert) Notify(Of(s, L.T("The battery of the controller is low: {0}%", s.Battery)));
+                if (low && !s.LowTold && config.BatteryAlert) Notify(Of(s, L.T("The battery of the controller is low: {0}%", s.Battery)), SignBattery, s);
                 s.LowTold = low || s.LowTold && s.Battery < 0;
             }
         }
@@ -375,6 +378,7 @@ namespace MoreBetter
                 if (s != chosen || light == shownLight) continue;
                 shownLight = light;
                 padView.LightBar = map.View.LightBar = light;
+                if (padOver != null) padOver.Picture.Light = light;
             }
         }
 

@@ -1,12 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace MoreBetter
 {
@@ -174,69 +171,22 @@ namespace MoreBetter
         }
     }
 
-    // Drawn over the game like any other window, which the mouse and the keyboard go through.
-    public class WheelWindow : Window
+    public class WheelWindow : Overlay
     {
-        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
-        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr window, int index, int value);
-        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int w, int h, uint flags);
-        const int ExtendedStyle = -20, ClickThrough = 0x20, NoActivate = 0x08000000, ToolWindow = 0x80;
-        const uint KeepFocus = 0x10;
-        static readonly IntPtr OnTop = new IntPtr(-1);
+        internal readonly WheelView View;
 
-        internal readonly WheelView View = new WheelView();
-
-        public WheelWindow()
-        {
-            WindowStyle = WindowStyle.None;
-            ResizeMode = ResizeMode.NoResize;
-            AllowsTransparency = true;
-            Background = Brushes.Transparent;
-            ShowInTaskbar = ShowActivated = Focusable = IsHitTestVisible = false;
-            Topmost = true;
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = Top = -30000;
-            Width = Height = 200;
-            Content = View;
-            new WindowInteropHelper(this).EnsureHandle();
-        }
-
-        protected override void OnSourceInitialized(EventArgs e)
-        {
-            base.OnSourceInitialized(e);
-            var me = new WindowInteropHelper(this).Handle;
-            SetWindowLong(me, ExtendedStyle, GetWindowLong(me, ExtendedStyle) | ClickThrough | NoActivate | ToolWindow);
-        }
+        public WheelWindow() : this(new WheelView()) { }
+        WheelWindow(WheelView view) : base(view) { View = view; }
 
         public void Turn(IList<Slice> slices, int aimed, System.Drawing.Rectangle screen)
         {
             View.Show(slices, aimed);
-            if (IsVisible && !leaving) return;
-            leaving = false;
-            BeginAnimation(OpacityProperty, null);
-            Place(screen);
-            Show();
-            Place(screen); // the size follows the scale of that screen
-        }
-
-        void Place(System.Drawing.Rectangle screen)
-        {
             int size = (int)(screen.Height * .44);
-            SetWindowPos(new WindowInteropHelper(this).Handle, OnTop, screen.X + (screen.Width - size) / 2, screen.Y + (screen.Height - size) / 2, size, size, KeepFocus);
+            if (!Shown) ShowAt(new System.Drawing.Rectangle(screen.X + (screen.Width - size) / 2, screen.Y + (screen.Height - size) / 2, size, size));
         }
-
-        bool leaving;
 
         // What was chosen stays for a moment.
-        public void Leave(bool chosen)
-        {
-            if (!IsVisible || leaving) return;
-            if (!chosen || !Motion.Allowed) { Hide(); return; }
-            leaving = true;
-            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)) { BeginTime = TimeSpan.FromMilliseconds(80) };
-            fade.Completed += (s, e) => { if (!leaving) return; leaving = false; Hide(); };
-            BeginAnimation(OpacityProperty, fade);
-        }
+        public void Leave(bool chosen) { if (chosen) Fade(80, 120); else if (Shown) Hide(); }
     }
 
     public partial class MainWindow

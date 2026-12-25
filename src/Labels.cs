@@ -219,6 +219,7 @@ namespace MoreBetter
                 case Act.Previous: return L.T("Previous profile");
                 case Act.Run: return L.T("Start a program");
                 case Act.Battery: return L.T("Show the battery");
+                case Act.Overlay: return L.T("Show or hide my controller over the game");
                 case Act.Gyro: return L.T("Gyroscope on / off");
                 case Act.Centre: return L.T("Recentre the gyroscope");
                 case Act.Picture: return L.T("Take a picture of the game");
@@ -267,6 +268,12 @@ namespace MoreBetter
             else words.Add(r.Mode == RuleMode.Turbo ? L.T("turbo {0} times per second", Rate(r.RateHz)) : L.T("other button"));
             words.Add(Trigger(r.Trigger));
             return Capital(string.Join(", ", words));
+        }
+
+        public static string Switched(Rule r, bool on)
+        {
+            var what = (r.Mode == RuleMode.Turbo ? L.T("Turbo") : r.Mode == RuleMode.Macro ? L.T("Macro") : r.Mode == RuleMode.Recoil ? L.T("Recoil") : L.T("Rule")) + " " + Source(r);
+            return on ? L.T("{0}: on", what) : L.T("{0}: off", what);
         }
 
         static string Capital(string s) { return char.ToUpper(s[0]) + s.Substring(1); }

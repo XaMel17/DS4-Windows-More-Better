@@ -49,6 +49,7 @@ namespace MoreBetter
         public Func<string, double> CableInterval = UsbPort.Interval;
         public UsbSpeed Speed = new UsbSpeed();
         public Updater Updater = new Updater();
+        public Action<string> Guard = MoreBetter.Guard.Start;
         public Nearby Nearby = new Nearby();
         public Func<PadInfo, string, ICollection<string>, IEars> NewEars = (pad, unit, sides) => new Ears(pad, unit, sides);
 
@@ -56,7 +57,7 @@ namespace MoreBetter
         {
             NewPad = kind => kind == PadKind.DualSense ? new ViiperPad(Viiper) : (IVirtualPad)new VirtualPad(kind);
             Folder = folder;
-            HidHide = new HidHide(Path.Combine(folder, "hidhide-undo.txt"));
+            HidHide = new HidHide(HidHide.JournalIn(folder));
         }
 
         // Versions before 4 had another name, those before 3 kept their files next to the exe.
@@ -65,7 +66,7 @@ namespace MoreBetter
             Directory.CreateDirectory(folder);
             foreach (var old in oldFolders.Where(x => x != null))
             {
-                string undo = Path.Combine(old, "hidhide-undo.txt"), newUndo = Path.Combine(folder, "hidhide-undo.txt");
+                string undo = HidHide.JournalIn(old), newUndo = HidHide.JournalIn(folder);
                 if (File.Exists(undo) && !File.Exists(newUndo)) { File.Copy(undo, newUndo); File.Delete(undo); }
             }
             if (File.Exists(Path.Combine(folder, "config.json"))) return false;
@@ -229,7 +230,7 @@ namespace MoreBetter
             };
 
             profileList = Get<StackPanel>("ProfileList");
-            Get<Button>("AddProfile").Click += (s, e) => NewProfile();
+            Get<Button>("AddProfile").Click += (s, e) => AddMenu((Button)s);
             Get<Button>("ImportProfile").Click += (s, e) => Import();
             padView.Picked += PickOnDrawing;
             padView.Describe = Describe;
@@ -282,7 +283,7 @@ namespace MoreBetter
             timer.Interval = TimeSpan.FromMilliseconds(16);
             timer.Start();
             autoPending = config.StartOnOpen || Updater.Resumes;
-            if (problem != null) Toast(problem, isProblem: true);
+            if (problem != null) Damaged(problem);
         }
 
         internal void SetLanguage(string language)
@@ -378,11 +379,12 @@ namespace MoreBetter
             if (!loading) return;
             loading = false;
             Updater.CleanUp(exe);
-            if (!hidHide.HasPendingUndo) return;
+            var closed = L.T("The tool closed unexpectedly last time: the real controller is visible again.");
+            if (!hidHide.HasPendingUndo) { if (Guard.Acted(services.Folder)) Toast(closed); return; }
             try
             {
                 await Task.Run(() => { lock (hidGate) if (!wantHidden) hidHide.Restore(); });
-                Toast(L.T("The tool closed unexpectedly last time: the real controller is visible again."));
+                Toast(closed);
             }
             catch (Exception ex) { Toast(ex.Message, isProblem: true); }
         }
@@ -447,6 +449,7 @@ namespace MoreBetter
             if (Application.Current != null) Application.Current.SessionEnding -= WindowsCloses;
             tray.Dispose();
             if (wheel != null) wheel.Close();
+            CloseOver();
             if (server != null) server.Dispose();
             EndFinder();
             foreach (var s in seats) Close(s.Ears);
@@ -516,6 +519,7 @@ namespace MoreBetter
             {
                 await Task.Run(() =>
                 {
+                    if (wantHidden) services.Guard(services.Folder);
                     if (wantHidden) lock (hidGate) missing = HideAll(asked.Select(x => x.Pad).ToList());
                     if (missing.Count == asked.Count) throw new InvalidOperationException(NotSeen(missing));
                     for (int i = 0; i < made.Length; i++)
@@ -574,13 +578,16 @@ namespace MoreBetter
         {
             lastProblem = message;
             Toast(message, isProblem: true);
-            tray.Warn(L.T("The tool stopped: {0}", message));
+            var text = L.T("The tool stopped: {0}", message);
+            tray.Warn(text);
+            Over(text, SignProblem);
         }
 
         void Ready(RunState next)
         {
             state = next;
             if (next == RunState.Stopped) HideWheel(); else PrepareWheel();
+            PrepareOver();
             nextSlow = nextBattery = 0;
             UseFeel();
             ShowPads();
@@ -720,16 +727,21 @@ namespace MoreBetter
             // Drawing the controller costs the most: not done for a window that a game hides.
             bool visible = IsVisible && WindowState != WindowState.Minimized && (IsActive || !services.Covered(new WindowInteropHelper(this).Handle));
             ShowLightNow(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen ? 16 : !visible ? LightMoves ? 60 : 250 : IsActive || EditorOpen ? 16 : 50);
+            WatchSwitches(now);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen ? 16 : !visible ? PadOverWanted ? 16 : LightMoves ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
             foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
-            if (!visible) return;
+            if (!PadOverWanted && padOver != null && padOver.Shown) padOver.Hide();
+            if (!visible && !PadOverWanted) return;
 
-            ShowDots();
             var input = ReadPad();
             ICollection<Btn> sent = h != null ? h.TakeSent() : new List<Btn>();
             Pad? output = h != null ? h.Output : (Pad?)null;
+            var down = raw.DownAt(Slot);
+            if (PadOverWanted) DrawPadOver(now, input, sent, output, RearDown(down));
+            if (!visible) return;
+            ShowDots();
             if (EditorOpen)
             {
                 var shown = editor.Tick(input, now);
@@ -737,11 +749,10 @@ namespace MoreBetter
             }
             bool connected = Slot >= 0;
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
-            if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(raw.DownAt(Slot))); }
+            if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(down)); }
             if (pages[4].IsVisible && readings.IsVisible) ShowReadings(connected, now, ReadRaw());
             if (pages[4].IsVisible && now >= nextPace) { nextPace = now + 200; ShowPace(); }
             if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
-            var down = raw.DownAt(Slot);
             if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
             else { padView.Show(connected, input, sent, output, now); padView.ShowRear(RearDown(down)); }
             foreach (var c in rearChips) Highlight(c.Value, down.Contains(c.Key));
@@ -956,7 +967,7 @@ namespace MoreBetter
 
         void SaveConfig()
         {
-            try { config.Save(ConfigPath); }
+            try { KeepCopy(); config.Save(ConfigPath); }
             catch (Exception e)
             {
                 if (!(e is IOException || e is UnauthorizedAccessException)) throw;

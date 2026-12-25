@@ -444,11 +444,13 @@ namespace MoreBetter
         public bool Vivid { get; set; }
         public string Mark { get; set; }
         Brush own;
+        Func<double, Color> ownColors;
         // Something else than a rainbow, from left to right.
         internal void Show(Func<double, Color> colors)
         {
             own = new LinearGradientBrush(new GradientStopCollection(Enumerable.Range(0, 13).Select(i => new GradientStop(colors(i / 12.0), i / 12.0))), 0);
             own.Freeze();
+            ownColors = colors;
             InvalidateVisual();
         }
         public event Action<double> Picked;
@@ -470,7 +472,7 @@ namespace MoreBetter
         internal void Pick(double wanted) { Hue = Math.Max(0, Math.Min(359, wanted)); if (Picked != null) Picked(Hue); }
         void Pick(MouseEventArgs e) { if (ActualWidth > 0) Pick(e.GetPosition(this).X / ActualWidth * 360); }
 
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { CaptureMouse(); Focus(); Pick(e); }
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { CaptureMouse(); Focus(); Pick(e); e.Handled = true; }
         protected override void OnMouseMove(MouseEventArgs e) { if (IsMouseCaptured) Pick(e); }
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { ReleaseMouseCapture(); }
         protected override void OnKeyDown(KeyEventArgs e)
@@ -487,7 +489,7 @@ namespace MoreBetter
             dc.DrawRoundedRectangle(own ?? (Vivid ? vivid : soft), own == null ? null : Ui.Pen("LineStrong", 1), new Rect(0, middle - 5, ActualWidth, 10), 5, 5);
             if (hue < 0) return;
             var c = new Point(Math.Max(9, Math.Min(ActualWidth - 9, hue / 360 * ActualWidth)), middle);
-            dc.DrawEllipse(Vivid ? new SolidColorBrush(ColorOf(hue)) : Ui.Brush(Mark ?? "Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
+            dc.DrawEllipse(Vivid || Mark == "Own" ? new SolidColorBrush(ownColors != null ? ownColors(hue / 360) : ColorOf(hue)) : Ui.Brush(Mark ?? "Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
         }
     }
 

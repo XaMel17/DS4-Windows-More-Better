@@ -39,6 +39,7 @@ namespace MoreBetter
         public int Battery = -1;
         public bool Charging, LowTold;
         public double GoneAt, NextTurnOff;
+        public bool LossTold;
         public string Feel = "";
         public readonly HashSet<string> Heard = new HashSet<string>();
         public Ellipse Dot;

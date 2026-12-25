@@ -72,6 +72,8 @@ namespace MoreBetter
                     case "--start-again": return Program.Run("MoreBetter-test", () => { throw new InvalidOperationException("only one window expected"); });
                     case "--away": Away(Path.GetDirectoryName(args[1])); break;
                     case "--copy": Copies(Path.GetDirectoryName(args[1])); break;
+                    case "--over": Over(Path.GetDirectoryName(args[1])); break;
+                    case "--safe": Safe(Path.GetDirectoryName(args[1])); break;
                     case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
                     case "--open": return Program.Open("MoreBetter-open", args[1]);
@@ -753,14 +755,17 @@ namespace MoreBetter
             pads.Present = true;
             Check(WaitFor(() => w.StatusSummary.StartsWith("Active")), "replugged: becomes active");
             outs[0].Clear();
+            var held = System.Diagnostics.Stopwatch.StartNew();
             rear(97, true); Pump(1000);
             Check(All<Ellipse>(Find<StackPanel>(root, "RuleList")).Any(x => x.Fill == Ui.Brush("Accent")), "the light of the rule turns on");
             pads.Now = new Pad { LX = 20000, LY = 12000, LT = 120 }; pads.Now.Set(Btn.B, true);
             Shoot(w, Path.Combine(folder, "5-active.png"));
             pads.Now = new Pad();
-            rear(97, false); Pump(80);
+            rear(97, false);
+            double due = held.Elapsed.TotalSeconds * 15;
+            Pump(80);
             int n = outs[0].Presses(Btn.RT);
-            Check(n >= 19 && n <= 23, "turbo 15/s for 1.4 s: " + n + " presses sent");
+            Check(Math.Abs(n - due) <= 1.5, "turbo 15/s: " + n + " presses sent, " + due.ToString("0.0") + " expected");
 
             Click(Find<Button>(root, "AddButton"));
             Pump(60);
@@ -1273,7 +1278,7 @@ namespace MoreBetter
             };
             Check(Find<TextBlock>(root, "ModeHelp").Text.StartsWith("HidHide must be installed") && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled && Find<RadioButton>(root, "ModeSimple").IsChecked == true, "without HidHide: only simple mode, with the reason");
             var one = open(0);
-            Check(one != null && one.Items.Count == 6 && !((MenuItem)one.Items[5]).IsEnabled, "profile menu: the last profile can't be deleted");
+            Check(one != null && one.Items.Count == 7 && !((MenuItem)one.Items[6]).IsEnabled, "profile menu: the last profile can't be deleted");
             shoot("menu.png", one);
             choose(one, "Duplicate");
             Check(w.Config.Profiles.Count == 2 && w.Config.Profile.Name == "Main (2)", "profile duplicated: " + w.Config.Profile.Name);

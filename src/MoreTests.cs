@@ -35,6 +35,7 @@ namespace MoreBetter
             public readonly List<string> Launched = new List<string>();
             public bool Opens;
             public string Program = "";
+            public volatile int Guarded;
 
             public readonly List<FakeEars> Ears = new List<FakeEars>();
 
@@ -51,6 +52,7 @@ namespace MoreBetter
                 WithWindows = () => Opens;
                 SetWithWindows = on => Opens = on;
                 NewServer = () => new MotionServer(0);
+                Guard = f => Guarded++;
                 MouseSide = Side;
                 Replug = units => MoreBetter.MouseSide.Cancelled;
                 CableInterval = unit => 0;

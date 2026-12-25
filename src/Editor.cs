@@ -342,6 +342,7 @@ namespace MoreBetter
             argumentChoice.ToolTip = run && argument.Length > 0 ? argument : null;
             Get<TextBlock>("ActionHelp").Text = action == Act.Hold ? L.T("The other profile stays on until you let go. Good for aiming slower, for example.")
                 : action == Act.Battery ? L.T("Shows a message with the level, for controllers that give it.")
+                : action == Act.Overlay ? L.T("The drawing shows what you press. Its place and its colours are in the App tab.")
                 : action == Act.Gyro ? L.T("Turns the use of the gyroscope chosen in Motion on or off.")
                 : action == Act.Centre ? L.T("The way you hold the controller becomes straight ahead for the steering wheel, and its mistakes at rest are measured again: keep it still for a second.")
                 : action == Act.Picture || action == Act.Film ? L.T("Done by Windows, in the Videos folder, Captures. The Xbox Game Bar must be on.")
