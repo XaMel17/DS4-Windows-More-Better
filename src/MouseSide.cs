@@ -271,7 +271,7 @@ namespace MoreBetter
             {
                 Path = path;
                 this.side = side;
-                thread = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "mouse side" };
+                thread = Work.Make("mouse side", Loop, ThreadPriority.AboveNormal);
                 thread.Start();
             }
 

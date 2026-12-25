@@ -19,7 +19,8 @@ namespace MoreBetter
         // The program itself is null when the page has no file that can be checked.
         public string Page, Address, Sha256;
         public int Bytes;
-        public string Number { get { return Version.ToString(Version.Build > 0 ? 3 : 2); } }
+        public string Number { get { return Short(Version); } }
+        internal static string Short(Version v) { return v.ToString(v.Build > 0 ? 3 : 2); }
     }
 
     // Newer versions, from the page of the project on GitHub.

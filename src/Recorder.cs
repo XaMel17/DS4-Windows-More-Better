@@ -27,7 +27,7 @@ namespace MoreBetter
         {
             this.read = read;
             held = read().Held();
-            thread = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "macro recorder" };
+            thread = Work.Make("macro recorder", Loop, ThreadPriority.AboveNormal);
             thread.Start();
         }
 

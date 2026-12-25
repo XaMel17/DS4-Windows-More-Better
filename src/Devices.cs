@@ -176,7 +176,7 @@ namespace MoreBetter
                 Call(IoWaitReady, Ints(8, serial));
             }
             catch { bus.Dispose(); throw; }
-            rumbleThread = new Thread(RumbleLoop) { IsBackground = true, Name = "rumble" };
+            rumbleThread = Work.Make("rumble", RumbleLoop);
             rumbleThread.Start();
         }
 

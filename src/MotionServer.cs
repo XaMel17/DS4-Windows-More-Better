@@ -39,7 +39,7 @@ namespace MoreBetter
                 socket.Bind(new IPEndPoint(IPAddress.Loopback, port));
             }
             catch { socket.Dispose(); throw; }
-            new Thread(Listen) { IsBackground = true, Name = "motion server" }.Start();
+            Work.Make("motion server", Listen).Start();
         }
 
         static byte[] Port(int port, bool connected, bool wireless, byte battery)

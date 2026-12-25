@@ -303,8 +303,8 @@ namespace MoreBetter
             Path = path; Pid = pid; Slot = slot;
             this.open = open;
             Side = pid == Models.LeftJoyCon ? SwitchSide.Left : pid == Models.RightJoyCon ? SwitchSide.Right : SwitchSide.Pro;
-            writer = new Thread(Talk) { IsBackground = true, Name = "switch write" };
-            reader = new Thread(Listen) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "switch read" };
+            writer = Work.Make("switch write", Talk);
+            reader = Work.Make("switch read", Listen, ThreadPriority.AboveNormal);
             reader.Start();
         }
 
@@ -595,7 +595,7 @@ namespace MoreBetter
         public OldSonyPad(string path, int slot)
         {
             Path = path; Slot = slot;
-            loop = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "ps3" };
+            loop = Work.Make("ps3", Loop, ThreadPriority.AboveNormal);
             loop.Start();
         }
 

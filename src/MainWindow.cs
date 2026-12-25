@@ -117,7 +117,7 @@ namespace MoreBetter
         string busyText = "";
         Rule editing;
         Profile editingIn;
-        string lastProblem;
+        string lastProblem, lastError = "";
         Action toastClick;
 
         internal RawInput Raw { get { return raw; } }
@@ -592,6 +592,8 @@ namespace MoreBetter
                 nextSlow = now + 400;
                 if (state != RunState.Busy) Look();
                 if (!Installing && (hadBus != HasBus || couldHide != CanHide)) { var ignored = DriversChanged(); }
+                var error = Work.TakeFailure();
+                if (error != null && error.ToString() != lastError) { lastError = error.ToString(); Toast(L.T("Something unexpected happened, but the tool keeps running."), isProblem: true); }
                 var failed = Hosts.FirstOrDefault(x => x.Failure != null);
                 if (failed != null && state == RunState.Running) { Problem(failed.Failure.Message); ToggleRun(); }
                 else if (state == RunState.Running && !checkingReplug)

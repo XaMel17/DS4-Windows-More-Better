@@ -32,6 +32,7 @@ namespace MoreBetter
     // --several report.txt    several simulated controllers at the same time
     // --paddles report.txt    buttons of unknown controllers, with simulated messages
     // --model report.txt      the controller in three dimensions, as pictures
+    // --edges report.txt      sticks pushed all the way to each side
     // --drift report.txt      worn sticks measured and corrected, with simulated ones
     // --driftwords report.txt every step of the measurement in every language
     // --hands report.txt      types F24 and moves the mouse by a few pixels, for real
@@ -77,6 +78,7 @@ namespace MoreBetter
                     case "--fine": FineSettings(); break;
                     case "--joycon": JoyCons(Path.GetDirectoryName(args[1])); break;
                     case "--new": NewPages(Path.GetDirectoryName(args[1])); break;
+                    case "--edges": Edges(Path.GetDirectoryName(args[1])); break;
                     case "--drift": Drift(Path.GetDirectoryName(args[1])); break;
                     case "--driftwords": DriftWords(Path.GetDirectoryName(args[1])); break;
                     case "--nearby": RealNearby(); break;

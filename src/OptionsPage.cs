@@ -371,7 +371,7 @@ namespace MoreBetter
         internal string Report()
         {
             var lines = new List<string>();
-            lines.Add(AppName + " " + GetType().Assembly.GetName().Version.ToString(2) + ", Windows " + Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "?"));
+            lines.Add(AppName + " " + Release.Short(Updater.Mine) + ", Windows " + Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "?"));
             lines.Add("ViGEmBus: " + (services.HasBus() ? VirtualPad.Version : "missing") + ", HidHide: " + (services.CanHide() ? HidHide.Version : "missing") + (waitingRestart.Count > 0 ? ", waiting for a restart" : ""));
             var used = Seen;
             var list = pads.List();
@@ -392,7 +392,7 @@ namespace MoreBetter
             lines.Add("Rules: " + string.Join(", ", config.Profile.Rules.GroupBy(r => r.Mode).Select(g => g.Count() + " " + g.Key)) + ". Rear keys: " + string.Join(", ", rear.Select(r => r.Key + "=" + r.Value)));
             lines.Add("Gyroscope: " + config.Profile.Gyro.Use + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
             lines.Add("Mouse of the controller: " + (services.MouseSide.Kept ? "kept for the tool" : services.MouseSide.Found ? "used by Windows" : "none") + ", movements: " + (pads.FromMouse.Received ? "received" : "none") + ", read from the controller: " + (config.DirectGyro ? pads.Direct.Now.ToString() : "off") + (pads.Direct.Installed ? "" : ", no service") + ", scale: " + Math.Round(pads.FromMouse.Scale, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (lastProblem != null) lines.Add("Last problem: " + lastProblem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
+            foreach (var problem in new[] { lastProblem, lastError }) if (!string.IsNullOrEmpty(problem)) lines.Add("Last problem: " + problem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
             return string.Join("\r\n", lines);
         }
     }

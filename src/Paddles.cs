@@ -88,7 +88,7 @@ namespace MoreBetter
             foreach (var side in sides)
             {
                 var s = side;
-                s.Thread = new Thread(() => Listen(s)) { IsBackground = true, Name = "ears " + s.Name };
+                s.Thread = Work.Make("ears " + s.Name, () => Listen(s));
                 s.Thread.Start();
             }
         }

@@ -173,7 +173,7 @@ namespace MoreBetter
         public int Slot { get; private set; }
         public int Vid { get; private set; }
         public int Pid { get; private set; }
-        public bool Bluetooth { get; private set; }
+        public bool Bluetooth { get; internal set; }
         public bool Ended { get { return ended; } }
 
         readonly object gate = new object();
@@ -202,8 +202,8 @@ namespace MoreBetter
         {
             Path = path; Vid = vid; Pid = pid; Slot = slot;
             dualSense = vid == Models.Sony && Models.IsDualSense(pid);
-            writer = new Thread(WriteLoop) { IsBackground = true, Name = "sony write" };
-            reader = new Thread(ReadLoop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "sony read" };
+            writer = Work.Make("sony write", WriteLoop);
+            reader = Work.Make("sony read", ReadLoop, ThreadPriority.AboveNormal);
             reader.Start();
         }
 
@@ -273,7 +273,7 @@ namespace MoreBetter
             }
         }
 
-        void Listen(SafeFileHandle h, byte[] report)
+        internal void Listen(SafeFileHandle h, byte[] report)
         {
             int read;
             while (!stop && Hid.ReadFile(h, report, report.Length, out read, IntPtr.Zero))
@@ -299,8 +299,8 @@ namespace MoreBetter
         // A stick at rest trembles a little.
         internal static bool Moved(Pad a, Pad b)
         {
-            const int stick = 3000;
-            return a.Buttons != b.Buttons || a.LT != b.LT || a.RT != b.RT || Math.Abs(a.LX) > stick * 2 || Math.Abs(a.LY) > stick * 2 || Math.Abs(a.RX) > stick * 2 || Math.Abs(a.RY) > stick * 2;
+            const int stick = 6000;
+            return a.Buttons != b.Buttons || a.LT != b.LT || a.RT != b.RT || new int[] { a.LX, a.LY, a.RX, a.RY }.Any(v => Math.Abs(v) > stick);
         }
 
         void WriteLoop()

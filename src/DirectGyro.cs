@@ -221,7 +221,7 @@ namespace MoreBetter
             public Link(DirectGyro gyro)
             {
                 this.gyro = gyro;
-                new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "gyroscope" }.Start();
+                Work.Make("gyroscope", Loop, ThreadPriority.AboveNormal).Start();
             }
 
             void Loop()

@@ -316,9 +316,10 @@ namespace MoreBetter
             string good = "{\"name\":\"DS4.exe\",\"size\":9,\"browser_download_url\":\"https://github.com/XaMel17/DS4-Windows-More-Better/releases/download/x/DS4.exe\",\"digest\":\"sha256:" + new string('a', 64) + "\"}";
             var next = Updater.Read(page("v" + (mine.Major + 1) + ".0", "{\"name\":\"notes.txt\",\"size\":1,\"browser_download_url\":\"https://github.com/XaMel17/x\"}," + good));
             Check(Updater.IsNewer(next) && next.Address.EndsWith("/DS4.exe") && next.Bytes == 9 && next.Sha256 == new string('A', 64), "newer version found on the page");
-            Check(!Updater.IsNewer(Updater.Read(page("v" + mine.ToString(2), good))) && !Updater.IsNewer(Updater.Read(page("v1.0", good))) && Updater.Read(page("latest", good)) == null && !Updater.IsNewer(null), "the same version or an older one: nothing to do");
-            var fix = Updater.Read(page("v" + mine.ToString(2) + ".1", good));
-            Check(Updater.IsNewer(fix) && fix.Number == mine.ToString(2) + ".1" && next.Number == (mine.Major + 1) + ".0", "a small correction is a new version too");
+            Check(!Updater.IsNewer(Updater.Read(page("v" + mine.ToString(3), good))) && !Updater.IsNewer(Updater.Read(page("v1.0", good))) && Updater.Read(page("latest", good)) == null && !Updater.IsNewer(null), "the same version or an older one: nothing to do");
+            var small = new Version(mine.Major, mine.Minor, mine.Build + 1).ToString();
+            var fix = Updater.Read(page("v" + small, good));
+            Check(Updater.IsNewer(fix) && fix.Number == small && next.Number == (mine.Major + 1) + ".0", "a small correction is a new version too");
             Check(Updater.Read(page("v99.0", good.Replace("XaMel17", "Someone"))).Address == null && Updater.Read(page("v99.0", good.Replace("sha256:", "md5:"))).Address == null && Updater.Read(page("v99.0", "")).Address == null, "a file from elsewhere, or that can't be checked, is never downloaded");
 
             var folder = Path.Combine(Path.GetTempPath(), "g7-update-" + Guid.NewGuid().ToString("N"));
