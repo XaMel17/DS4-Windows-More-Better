@@ -71,6 +71,7 @@ namespace MoreBetter
                     case "--start": StartUp(); break;
                     case "--start-again": return Program.Run("MoreBetter-test", () => { throw new InvalidOperationException("only one window expected"); });
                     case "--away": Away(Path.GetDirectoryName(args[1])); break;
+                    case "--copy": Copies(Path.GetDirectoryName(args[1])); break;
                     case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
                     case "--open": return Program.Open("MoreBetter-open", args[1]);

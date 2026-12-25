@@ -40,6 +40,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Turbo from 1 to 30 presses per second, with adjustable press length
 - Macros, recorded on the controller or built step by step, with the movements of the sticks: their direction and how far they are pushed
 - Remaps to other buttons, stick directions, keyboard keys and mouse buttons, and disabled buttons
+- Any rule copied to another button, to another profile or to all of them, with one button in the list
 - Radial menu: hold a button, a wheel with up to eight choices shows up over the game, and the stick chooses. Each choice has a name and sends the buttons or keys you want
 - Recoil rules: choose a strength, and change it with the D-pad while you play
 - Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, recentre the gyroscope, take a picture or a video with Windows, turn the controller off

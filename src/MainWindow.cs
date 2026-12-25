@@ -1049,7 +1049,9 @@ namespace MoreBetter
 
             var tools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
             tools.Children.Add(Ui.IconButton("\uE70F", L.T("Edit"), () => Edit(rule)));
-            tools.Children.Add(Ui.IconButton("\uE8C8", L.T("Duplicate for another button"), () => Duplicate(rule)));
+            Button copy = null;
+            copy = Ui.IconButton("\uE8C8", L.T("Copy"), () => CopyMenu(rule, copy));
+            tools.Children.Add(copy);
             tools.Children.Add(Ui.IconButton("\uE74D", L.T("Delete"), () => Delete(rule)));
             var enabled = new CheckBox { Style = Ui.Res<Style>("Switch"), IsChecked = rule.Enabled, IsEnabled = problem == null, Margin = new Thickness(12, 0, 0, 0), ToolTip = L.T("Turn this rule on or off") };
             System.Windows.Automation.AutomationProperties.SetName(enabled, L.T("Rule active: {0}", Labels.Source(rule)));

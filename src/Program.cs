@@ -7,7 +7,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("DS4 Windows More Better")]
 [assembly: AssemblyProduct("DS4 Windows More Better")]
-[assembly: AssemblyVersion("7.4.0.0")]
+[assembly: AssemblyVersion("7.5.0.0")]
 // Without this, WPF imitates .NET 4.0 and is blurry on a second screen.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
