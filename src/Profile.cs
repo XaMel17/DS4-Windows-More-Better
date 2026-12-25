@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 namespace MoreBetter
@@ -239,6 +240,7 @@ namespace MoreBetter
         public int Vibration = 100;
         // The two motors exchanged, and a vibration that a game forgot to end cut after a few seconds.
         public bool SwapMotors, EndVibration;
+        public SoundSettings Sound = new SoundSettings();
         // Time during which a button that has just changed cannot change again, for a worn one that presses twice.
         public int Debounce;
         public const int MaxDebounce = 60;
@@ -262,7 +264,7 @@ namespace MoreBetter
 
         public bool IsPlain()
         {
-            return !HasMotion() && Keys.IsDefault() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
+            return !HasMotion() && Keys.IsDefault() && Sound.IsDefault() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
         }
 
         // The file can be edited by hand or come from someone else.
@@ -282,6 +284,8 @@ namespace MoreBetter
             Gyro.Repair(); Touch.Repair();
             Keys = Keys ?? new KeyLayout();
             Keys.Repair();
+            Sound = Sound ?? new SoundSettings();
+            Sound.Repair();
             Vibration = Math.Max(0, Math.Min(MaxVibration, Vibration));
             Debounce = Math.Max(0, Math.Min(MaxDebounce, Debounce));
             MouseSpeed = Math.Max(10, Math.Min(400, MouseSpeed));
@@ -476,6 +480,8 @@ namespace MoreBetter
         public bool Updates = true;
         // Two Joy-Con for two players instead of one controller.
         public bool JoyConsApart;
+        // Several controllers for one player: games see a single one.
+        public bool Together;
         public string AskedOn = "";
         // The day the last offer was put off: it comes back the next one.
         public string LaterOn = "";
@@ -591,15 +597,24 @@ namespace MoreBetter
         }
 
         // Comes from someone else: nothing in it may start a program before the user has seen it.
-        public static List<Profile> Import(string text)
+        public static List<Profile> Import(string text, List<Rule> off = null)
         {
             var found = Read(text);
             foreach (var p in found)
             {
                 p.Program = "";
-                foreach (var r in p.Rules) if (r.Mode == RuleMode.Action && r.Action == Act.Run) r.Enabled = false;
+                foreach (var r in p.Rules.Where(r => r.Enabled && Starts(r))) { r.Enabled = false; if (off != null) off.Add(r); }
             }
             return found;
+        }
+
+        // By itself, or with the Start menu: the Windows key, the two "open" keys of some keyboards, Ctrl + Esc.
+        internal static bool Starts(Rule r)
+        {
+            if (r.Mode == RuleMode.Action) return r.Action == Act.Run;
+            var sent = r.Mode == RuleMode.Wheel ? r.Wheel : r.Mode == RuleMode.Macro ? r.Macro : r.Target;
+            Func<string, bool> has = keys => Regex.IsMatch(sent ?? "", "(?<![A-Za-z0-9])K0*(" + keys + ")(?![0-9])");
+            return has("91|92|182|183") || has("27") && has("17|162|163");
         }
 
         static List<Profile> Read(string text)

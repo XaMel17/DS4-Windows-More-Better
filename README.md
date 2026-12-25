@@ -20,6 +20,10 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![The keyboard and the mouse as a controller](keys.png)
 
+![Two controllers that play as one](pair.png)
+
+![Vibration made from the sound of the game](sound.png)
+
 ![Radial menu](radial.png)
 
 ![Recoil rule](recoil.png)
@@ -40,6 +44,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Joy-Con connected over Bluetooth from the tool, with one button
 - Stick drift: a few movements show how each stick is worn, then it is corrected, and the tool remembers it for that controller
 - Several controllers at the same time, each with its own profile and its own virtual controller
+- Two controllers that play as one: a friend helps you, or you hold one in each hand
 - Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
 - Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
@@ -53,8 +58,10 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
 - Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
+- Vibration made from the sound of the game, even when the game has none
 - Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
 - Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
+- A profile sent to a friend as a code to paste in a message
 - A base profile that comes back when you leave the game, and a ready-made Desktop profile to use Windows with the controller: mouse, scrolling, clicks and arrows
 - A rule made for a rear button also works on another controller that has the same one
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
@@ -103,6 +110,14 @@ Any controller that Windows treats as an Xbox controller should work, on any USB
 
 With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. The Controllers tab has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
+### Two controllers, one player
+
+With two controllers plugged in, click "Play as one" at the top of the window, or turn on "Two controllers, one player" in the Controllers tab. Games then see a single controller that receives the buttons of both. If both push the same stick, the two movements are added together. Each one keeps its own profile, its rules and its correction of stick drift, and both vibrate.
+
+If one is unplugged, the other keeps playing and the game notices nothing. This needs the completely hidden mode, and works with more than two.
+
+### PS4 and PS5
+
 DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360, a PS4 or a PS5 controller. With the last two, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
 ### Joy-Con
@@ -122,7 +137,7 @@ PS3 controllers need the [DsHidMini](https://github.com/nefarius/DsHidMini) driv
 
 ### What has been tested
 
-The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
+The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once, each on its own or playing as one, have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
 
 PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
@@ -280,6 +295,26 @@ What it can't do:
 The tool only looks for the keys that have a button. It listens while it is started with this option on, or while the page of the keys is open. Nothing is recorded or sent.
 
 This has been tested with simulated keys and movements, not in a game yet.
+
+## Feel the sound of the game
+
+In the Triggers tab, under Vibration, turn on "Feel the sound of the game". Deep sounds like explosions and engines turn the strong motor, sharp ones like shots turn the light one. It works with any controller that vibrates. When the game sends its own vibration too, the strongest of the two is felt.
+
+"Strength" is how hard it shakes. "Quiet sounds" is how small a sound can be and still be felt: lower it to only keep the big impacts. The bar below moves with what you hear, so both can be set with the game running behind. The volume of the PC doesn't matter.
+
+Only the program in front is heard, not your music or a call in another program. Voices from the chat of the game itself are part of its sound, but they are mostly left out. The sound is turned into two levels right away: it is not recorded or sent. Nothing is added to the game, Windows gives its sound to the tool. Versions of Windows that can't separate programs give all the sounds of the PC, and the page says so.
+
+It needs the completely hidden mode. If the controller isn't touched for three minutes, it stays still until the next press.
+
+Hearing a single program has been tested for real, the vibration with a simulated controller. It has not been tried in a game yet.
+
+## Share a profile
+
+In the menu of a profile, "Copy as a code for a friend" gives a line of text that starts with `MB1-`. Paste it in a message. Your friend copies that message, then presses Ctrl + V in the window of the tool, or chooses "Paste a code from a friend" in the + menu. Words around the code don't matter.
+
+The code holds the rules, the settings, and the name of the program of the game if the profile is linked to one. It never holds the path of a program or the title of a window, so rules that start a program are left out. A very long one doesn't fit in a message of Discord: the tool says so, and "Export…" makes a file instead.
+
+A rule that starts a program or uses the Windows key arrives switched off, from a code or from a file. Look at it before switching it on.
 
 ## Radial menu
 

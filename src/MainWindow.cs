@@ -38,6 +38,8 @@ namespace MoreBetter
         public Func<Dictionary<string, string>> Programs = MainWindow.ReadPrograms;
         public Func<IHands> NewHands = () => new WindowsHands();
         public Func<Window, string> AskProgram = MainWindow.ReadProgram;
+        public Func<string> GetText = () => Clipboard.GetText();
+        public Action<string> SetText = text => Clipboard.SetText(text);
         // The second value: not when it is already running.
         public Action<string, bool> Launch = MainWindow.RunProgram;
         public Func<bool> WithWindows = MoreBetter.WithWindows.Get;
@@ -51,6 +53,7 @@ namespace MoreBetter
         public Updater Updater = new Updater();
         public Action<string> Guard = MoreBetter.Guard.Start;
         public Nearby Nearby = new Nearby();
+        public Func<GameSound> NewSound = () => new GameSound();
         public Func<KeyPad, RawInput, IDisposable> NewKeyEars = (keys, raw) => new KeyEars(keys, raw);
         public Func<PadInfo, string, ICollection<string>, IEars> NewEars = (pad, unit, sides) => new Ears(pad, unit, sides);
 
@@ -459,6 +462,7 @@ namespace MoreBetter
             EndFinder();
             foreach (var s in seats) Close(s.Ears);
             keys.Stop();
+            sound.Dispose();
             if (keyEars != null) keyEars.Dispose();
             closing.Wait(2000);
             services.MouseSide.Dispose();
@@ -493,6 +497,7 @@ namespace MoreBetter
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
             else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
+            else if (PastesCode(e)) PasteCode();
             else { base.OnPreviewKeyDown(e); return; }
             e.Handled = true;
         }
@@ -519,6 +524,7 @@ namespace MoreBetter
             busyText = wantHidden ? L.T("Hiding the real controller from games.") : playing.Count > 1 ? L.T("Creating the virtual controllers.") : L.T("Creating the virtual controller.");
             UpdateStatus();
             var all = config.Profiles.ToList();
+            bool asOne = AsOne;
             var asked = playing.Select(x => new { Pad = x.Pad, Profile = ProfileOf(x), Kind = x.Setup.Kind(), Port = x.Port }).ToList();
             var made = new Host[asked.Count];
             var missing = new List<PadInfo>();
@@ -530,8 +536,14 @@ namespace MoreBetter
                     if (wantHidden) services.Guard(services.Folder);
                     if (wantHidden) lock (hidGate) missing = HideAll(asked.Select(x => x.Pad).ToList());
                     if (missing.Count == asked.Count) throw new InvalidOperationException(NotSeen(missing));
+                    Host lead = null;
                     for (int i = 0; i < made.Length; i++)
-                        if (!missing.Contains(asked[i].Pad)) made[i] = Make(asked[i].Pad, asked[i].Profile, all, asked[i].Kind, asked[i].Port, !wantHidden, made.Where(h => h != null).ToList());
+                    {
+                        if (missing.Contains(asked[i].Pad)) continue;
+                        bool joins = asOne && !asked[i].Pad.IsKeys;
+                        made[i] = Make(asked[i].Pad, asked[i].Profile, all, asked[i].Kind, asked[i].Port, !wantHidden, made.Where(h => h != null).ToList(), joins ? lead : null);
+                        if (joins && lead == null) lead = made[i];
+                    }
                 });
             }
             catch (Exception e) { error = e; }
@@ -601,6 +613,7 @@ namespace MoreBetter
             nextSlow = nextBattery = 0;
             UseFeel();
             FollowKeys();
+            FollowSound();
             ShowPads();
             UpdateStatus();
             if (closeWhenReady) Close();
@@ -772,7 +785,7 @@ namespace MoreBetter
             if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(down)); }
             if (pages[4].IsVisible && readings.IsVisible) ShowReadings(connected, now, ReadRaw());
             if (pages[4].IsVisible && now >= nextPace) { nextPace = now + 200; ShowPace(); }
-            if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
+            if (pages[2].IsVisible) { TickSound(); triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
             if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
             else { padView.Show(connected, input, sent, output, now); padView.ShowRear(RearDown(down)); }
             foreach (var c in rearChips) Highlight(c.Value, down.Contains(c.Key));
@@ -806,11 +819,12 @@ namespace MoreBetter
         {
             var p = config.Profile;
             tabs[1].Tag = p.LeftStick.IsDefault() && p.RightStick.IsDefault() && !p.SwapSticks ? null : "changed";
-            tabs[2].Tag = p.LeftTrigger.IsDefault() && p.RightTrigger.IsDefault() && !p.SwapTriggers && p.Vibration == 100 && !p.SwapMotors && !p.EndVibration && p.Debounce == 0 && p.MouseSpeed == 100 && !p.MouseRush && !p.NoPad ? null : "changed";
+            tabs[2].Tag = p.LeftTrigger.IsDefault() && p.RightTrigger.IsDefault() && !p.SwapTriggers && p.Vibration == 100 && p.Sound.IsDefault() && !p.SwapMotors && !p.EndVibration && p.Debounce == 0 && p.MouseSpeed == 100 && !p.MouseRush && !p.NoPad ? null : "changed";
             tabs[3].Tag = p.HasMotion() ? "changed" : null;
             UseFeel();
             Get<TextBlock>("DebounceText").Text = p.Debounce == 0 ? L.T("normal") : p.Debounce + " ms";
             Get<TextBlock>("MouseSpeedText").Text = L.T("{0}%", p.MouseSpeed);
+            ShowSound();
             vibrationText.Text = p.Vibration == 0 ? L.T("none") : L.T("{0}%", p.Vibration);
         }
 
@@ -865,6 +879,7 @@ namespace MoreBetter
             else if (!running) { icon = "\uE71A"; color = "Muted"; title = L.T("Stopped"); text = L.T("Your settings do nothing until the tool is started."); }
             else if (!wantHidden) { icon = "\uE73E"; color = "Accent"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
             else if (waiting.Count > 0) { icon = "\uE88E"; color = "Amber"; title = HowToReplug(waiting); text = (waiting.Count > 1 ? string.Join(", ", waiting.Select(NameOf)) + ". " : "") + L.T("So that nothing is doubled in your game. To avoid this step, choose simple mode in the Controllers tab."); }
+            else if (AsOne && Partners.Count(x => x.Host != null) > 1) { icon = "\uE73E"; color = "Accent"; title = L.T("Active"); text = L.T("{0} play as one controller.", string.Join(" + ", Partners.Where(x => x.Host != null).Select(NameOf))); }
             else { icon = "\uE73E"; color = "Accent"; title = L.T("Active"); text = L.T("Profile “{0}”. You can play, keep the tool open.", (h != null && h.Layer != null ? h.Layer : config.Profile).Name); }
             if (statusIcon.Text != icon && !loading) Motion.Pop(statusIcon);
             statusIcon.Text = icon;

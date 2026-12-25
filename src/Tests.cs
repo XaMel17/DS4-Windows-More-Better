@@ -37,6 +37,9 @@ namespace MoreBetter
     // --model report.txt      the controller in three dimensions, as pictures
     // --listen report.txt     writes what a real GameSir controller on a cable says
     // --keys report.txt       the keyboard and the mouse as a controller, without touching the real ones
+    // --pair report.txt       two controllers that play as one
+    // --sound report.txt      the sound of a game turned into vibration
+    // --share report.txt      a profile sent as a code
     // --smooth report.txt     how a message over the game comes, changes and leaves
     // --edges report.txt      sticks pushed all the way to each side
     // --away report.txt       the two pages of options, and closing to the background
@@ -76,6 +79,9 @@ namespace MoreBetter
                     case "--copy": Copies(Path.GetDirectoryName(args[1])); break;
                     case "--over": Over(Path.GetDirectoryName(args[1])); break;
                     case "--keys": Keyboard(Path.GetDirectoryName(args[1])); break;
+                    case "--pair": Pair(Path.GetDirectoryName(args[1])); break;
+                    case "--sound": SoundFelt(Path.GetDirectoryName(args[1])); break;
+                    case "--share": Share(Path.GetDirectoryName(args[1])); break;
                     case "--smooth": Smooth(Path.GetDirectoryName(args[1])); break;
                     case "--safe": Safe(Path.GetDirectoryName(args[1])); break;
                     case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
@@ -581,7 +587,8 @@ namespace MoreBetter
             public int Shake;
             readonly Dictionary<int, int> shaken = new Dictionary<int, int>();
             public int ShakeOf(int slot) { int v; lock (shaken) return shaken.TryGetValue(slot, out v) ? v : 0; }
-            public override void Rumble(int slot, byte large, byte small) { lock (shaken) shaken[slot] = large; Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
+            public volatile int RumbleMs, Rumbles;
+            public override void Rumble(int slot, byte large, byte small) { if (RumbleMs > 0) Thread.Sleep(RumbleMs); Rumbles++; lock (shaken) shaken[slot] = large; Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
             public volatile int ShakeNow, Pulses, Power = -1, Resting, Offs;
             public volatile bool Cable;
             public string Resistance = "";
@@ -1282,7 +1289,7 @@ namespace MoreBetter
             };
             Check(Find<TextBlock>(root, "ModeHelp").Text.StartsWith("HidHide must be installed") && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled && Find<RadioButton>(root, "ModeSimple").IsChecked == true, "without HidHide: only simple mode, with the reason");
             var one = open(0);
-            Check(one != null && one.Items.Count == 7 && !((MenuItem)one.Items[6]).IsEnabled, "profile menu: the last profile can't be deleted");
+            Check(one != null && one.Items.Count == 8 && !((MenuItem)one.Items[7]).IsEnabled, "profile menu: the last profile can't be deleted");
             shoot("menu.png", one);
             choose(one, "Duplicate");
             Check(w.Config.Profiles.Count == 2 && w.Config.Profile.Name == "Main (2)", "profile duplicated: " + w.Config.Profile.Name);

@@ -34,7 +34,7 @@ namespace MoreBetter
             public readonly FakeHands Hands = new FakeHands();
             public readonly List<string> Launched = new List<string>();
             public bool Opens;
-            public string Program = "";
+            public string Program = "", Clip = "";
             public volatile int Guarded;
 
             public readonly List<FakeEars> Ears = new List<FakeEars>();
@@ -44,6 +44,9 @@ namespace MoreBetter
                 NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
                 NewKeyEars = (keys, raw) => new SilentKeys();
+                NewSound = () => new FakeSound();
+                GetText = () => Clip;
+                SetText = text => Clip = text;
                 Covered = x => false;
                 Viiper = new FakeViiper();
                 GameScreen = () => new System.Drawing.Rectangle(-20000, 0, 1920, 1080);

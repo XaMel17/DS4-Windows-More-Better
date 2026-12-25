@@ -137,6 +137,8 @@ namespace MoreBetter
             foreach (var s in seats) { Listen(s); Mend(s); }
             ShowDrift();
             FollowKeys();
+            FollowSound();
+            Gather();
             raw.Follow(seats.Where(s => s.Slot >= 0 && !s.Pad.IsKeys).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
             pads.GyroSlot = Several && moving != null ? moving.Slot : -1;
@@ -231,7 +233,7 @@ namespace MoreBetter
         {
             int i = config.Profiles.FindIndex(p => p.Name == s.Setup.Profile);
             if (i >= 0) config.Current = i; else s.Setup.Profile = config.Profile.Name;
-            Labels.Seen = s.Setup.Kind();
+            Labels.Seen = LeadOf(s).Setup.Kind();
             wantsPs5 = false;
             shownLight = null;
             if (!Hold(s.Slot >= 0 ? s.Pad : null)) { OpenProfile(); ShowMode(); }
@@ -241,11 +243,11 @@ namespace MoreBetter
         }
 
         // The virtual controllers made before are found first, so that this one can't be taken for one of them.
-        Host Make(PadInfo pad, Profile profile, List<Profile> all, PadKind kind, int port, bool addOnly, List<Host> before)
+        Host Make(PadInfo pad, Profile profile, List<Profile> all, PadKind kind, int port, bool addOnly, List<Host> before, Host into = null)
         {
             for (int waited = 0; waited < SettleMs && before.Any(h => !h.Settled && h.Failure == null); waited += 10) Thread.Sleep(10);
             Host made = null;
-            made = new Host(profile, pads, () => { var h = made; return raw.DownAt(h == null ? pad.Slot : h.Slot); }, () => services.NewPad(kind), addOnly, services.NewHands(), all, pad, port);
+            made = new Host(profile, pads, () => { var h = made; return raw.DownAt(h == null ? pad.Slot : h.Slot); }, () => into != null ? new Joint(into) : services.NewPad(kind), addOnly, services.NewHands(), all, pad, port);
             return made;
         }
 
@@ -258,6 +260,7 @@ namespace MoreBetter
             made.Turned += (r, n) => Dispatcher.BeginInvoke(new Action(() => TurnWheel(made, r, n)));
             made.Server = server;
             made.Wear = s.Wear;
+            made.Sound = sound;
             if (s == TypedSeat) made.Typing = keys;
             made.SetProfile(ProfileOf(s), config.Profiles, RearOf(s));
         }
@@ -272,6 +275,7 @@ namespace MoreBetter
             var all = config.Profiles.ToList();
             var kind = s.Setup.Kind();
             var before = Hosts.ToList();
+            var into = LeadOf(s).Host;
             Host made = null;
             Exception error = null;
             try
@@ -284,7 +288,7 @@ namespace MoreBetter
                         covered = pad.IsKeys || hidHide.CoversConnected(pad) == true;
                         if (!covered && HideAll(new List<PadInfo> { pad }).Count > 0) throw new InvalidOperationException(NotSeen(new[] { pad }));
                     }
-                    return Make(pad, profile, all, kind, s.Port, !hide, before);
+                    return Make(pad, profile, all, kind, s.Port, !hide, before, into);
                 });
             }
             catch (Exception e) { error = e; }
@@ -342,7 +346,7 @@ namespace MoreBetter
         // The strip under the title, and the list of the Options page.
         void ShowPads()
         {
-            var now = string.Join("|", seats.Select(s => s.Slot + NameOf(s) + s.Setup.Profile + s.Setup.Off + s.Battery + s.Charging + (s.Host != null) + s.Gone + s.Pad.Wireless)) + "/" + seats.IndexOf(chosen) + L.Language + config.Keys.On + config.Theme + config.Accent + Busy;
+            var now = string.Join("|", seats.Select(s => s.Slot + NameOf(s) + s.Setup.Profile + s.Setup.Off + s.Battery + s.Charging + (s.Host != null) + s.Gone + s.Pad.Wireless)) + "/" + seats.IndexOf(chosen) + L.Language + config.Keys.On + AsOne + string.Join("", seats.Select(s => seats.IndexOf(LeadOf(s)))) + config.Theme + config.Accent + Busy;
             if (now == shownPads) return;
             shownPads = now;
             Get<FrameworkElement>("PadStrip").Visibility = Several ? Visibility.Visible : Visibility.Collapsed;
@@ -366,7 +370,10 @@ namespace MoreBetter
             Get<FrameworkElement>("KeysHere").Visibility = config.Keys.On ? Visibility.Collapsed : Visibility.Visible;
             if (seats.Any(s => s.Pad.IsJoyCon)) Get<FrameworkElement>("JoyConsApart").Visibility = Visibility.Visible;
             Get<FrameworkElement>("NoPad").Visibility = seats.All(s => s.Pad.IsKeys) ? Visibility.Visible : Visibility.Collapsed;
-            Get<FrameworkElement>("PadPlaces").Visibility = seats.Count(s => s.Pad.UsesSlot) > 1 ? Visibility.Visible : Visibility.Collapsed;
+            // One virtual controller for each real one, or one for all of them.
+            int places = seats.Count(s => s.Pad.UsesSlot);
+            Get<FrameworkElement>("PadPlaces").Visibility = places > 1 && places + (AsOne ? 1 : places) >= 4 ? Visibility.Visible : Visibility.Collapsed;
+            ShowTogether();
         }
 
         FrameworkElement PadRow(Seat s)
@@ -378,7 +385,9 @@ namespace MoreBetter
             var about = new List<string> { s.Gone ? L.T("unplugged") : s.Pad.Wireless ? "Bluetooth" : "USB" };
             if (s.Battery >= 0) about.Add(L.T("battery {0}%", s.Battery));
             about.Add(s.Setup.Off ? L.T("left alone") : L.T("profile “{0}”", s.Setup.Profile));
-            if (!s.Setup.Off) about.Add(L.T("games see {0}", Labels.NameOf(s.Setup.Kind())));
+            var lead = LeadOf(s);
+            if (lead != s) about.Add(L.T("plays with {0}", NameOf(lead)));
+            else if (!s.Setup.Off) about.Add(L.T("games see {0}", Labels.NameOf(s.Setup.Kind())));
             texts.Children.Add(new TextBlock { Text = string.Join(", ", about), Style = Ui.Res<Style>("Help") });
             used.Content = texts;
             used.Click += async (o, e) => await SetUsed(s.Slot, used.IsChecked == true);

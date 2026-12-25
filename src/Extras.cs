@@ -88,6 +88,8 @@ namespace MoreBetter
             Get<Button>("ShowReadings").Click += (s, e) => { readings.Visibility = readings.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; NameReadings(); };
             BuildUpdates();
             BuildJoin();
+            BuildTogether();
+            BuildSound();
             BuildPace();
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
             BuildOver();
@@ -225,6 +227,7 @@ namespace MoreBetter
             Get<Slider>("MouseSpeed").Value = p.MouseSpeed;
             Get<CheckBox>("MouseRush").IsChecked = p.MouseRush;
             Get<CheckBox>("KeysOnly").IsChecked = p.NoPad;
+            OpenSound(p.Sound);
             openingProfile = false;
             motion.Open(p.Gyro, p.Touch);
             swapMotors.IsChecked = p.SwapMotors;

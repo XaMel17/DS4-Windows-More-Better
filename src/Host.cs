@@ -83,8 +83,16 @@ namespace MoreBetter
         volatile Beat heard;
         // Corrections of the two sticks, or null.
         public volatile StickWear[] Wear;
+        // The sound of the game, for the profiles that make it felt.
+        public volatile GameSound Sound;
         public bool GyroOff { get { return aim.GyroOff; } }
         public System.Windows.Media.Color? GameLight { get { lock (padGate) return pad.Light; } }
+
+        // The other controllers that play through this one, and the one that this one plays through.
+        volatile Joint[] joints = new Joint[0];
+        public Host Into { get { lock (padGate) { var j = pad as Joint; return j != null ? j.Lead : null; } } }
+        internal void Add(Joint j) { lock (seat) joints = joints.Concat(new[] { j }).ToArray(); }
+        internal void Remove(Joint j) { lock (seat) joints = joints.Where(x => x != j).ToArray(); }
 
         public bool IsActive(Rule rule) { return engine.IsActive(rule); }
 
@@ -231,17 +239,76 @@ namespace MoreBetter
 
         void Shake(byte large, byte small)
         {
+            foreach (var j in joints) j.Shake(large, small);
             var p = layer ?? profile;
             if (p.SwapMotors) { byte b = large; large = small; small = b; }
             lastLarge = Stronger(large, p.Vibration);
             lastSmall = Stronger(small, p.Vibration);
             shakenAt = Environment.TickCount;
-            int s = slot;
-            if (s >= 0 && !addOnly) pads.Rumble(s, lastLarge, lastSmall);
+            if (!addOnly && !mixing) Turn(lastLarge, lastSmall);
         }
+
+        // Some controllers take a while to answer: with the sound, orders are too many to be waited for by the buttons.
+        volatile Thread motors;
+        volatile int order;
+        readonly AutoResetEvent ordered = new AutoResetEvent(false);
+
+        void Turn(byte large, byte small)
+        {
+            if (motors == null) { int s = slot; if (s >= 0) pads.Rumble(s, large, small); return; }
+            order = large | small << 8;
+            ordered.Set();
+        }
+
+        void TurnLoop()
+        {
+            while (!stop)
+            {
+                if (!ordered.WaitOne(200)) continue;
+                int asked = order, s = slot;
+                if (s >= 0 && !stop) pads.Rumble(s, (byte)asked, (byte)(asked >> 8));
+            }
+        }
+
+        // The vibration of the game and that of its sound: the strongest one is felt, on each side.
+        const int MixMs = 12, MixStep = 6, RestMs = 180000;
+        volatile bool mixing;
+        double nextMix, usedAt;
+        byte mixedLarge, mixedSmall;
+
+        void Mix(double now, Profile p)
+        {
+            var from = Sound;
+            bool on = from != null && p.Sound.On && !addOnly && slot >= 0;
+            if (!on && !mixing || now < nextMix) return;
+            nextMix = now + MixMs;
+            byte large = lastLarge, small = lastSmall;
+            // A controller left on the table doesn't shake there for the whole film.
+            if (on && now - usedAt < RestMs)
+            {
+                byte deep = p.Sound.Motor(from.Deep), sharp = p.Sound.Motor(from.Sharp);
+                large = Math.Max(large, p.SwapMotors ? sharp : deep);
+                small = Math.Max(small, p.SwapMotors ? deep : sharp);
+            }
+            if (motors == null) { var t = Work.Make("motors", TurnLoop); t.Start(); motors = t; }
+            if (!mixing) { mixing = true; mixedLarge = lastLarge; mixedSmall = lastSmall; }
+            if (pulseEnd >= 0) return;
+            bool ends = large == 0 && mixedLarge > 0 || small == 0 && mixedSmall > 0;
+            if (ends || Math.Abs(large - mixedLarge) >= MixStep || Math.Abs(small - mixedSmall) >= MixStep)
+            {
+                mixedLarge = large; mixedSmall = small;
+                Turn(large, small);
+            }
+            if (on) return;
+            mixing = false;
+            Turn(lastLarge, lastSmall);
+        }
+
+        static bool IsUsed(Pad p) { return p.Buttons != 0 || p.LT > 40 || p.RT > 40 || StickSettings.Tilt(p.LX, p.LY) > .3 || StickSettings.Tilt(p.RX, p.RY) > .3; }
 
         void Resist(byte[] left, byte[] right)
         {
+            foreach (var j in joints) j.Harden(left, right);
             int s = slot;
             if (s >= 0 && !addOnly) pads.Resist(s, left, right);
         }
@@ -253,16 +320,16 @@ namespace MoreBetter
         void Pulse(double now)
         {
             if (addOnly || slot < 0) return;
-            pads.Rumble(slot, 0, 150);
+            Turn(0, 150);
             pulseEnd = now + PulseMs;
         }
 
         void WatchVibration(double now, Profile p)
         {
-            if (pulseEnd >= 0 && now >= pulseEnd) { pulseEnd = -1; if (slot >= 0) pads.Rumble(slot, lastLarge, lastSmall); }
+            if (pulseEnd >= 0 && now >= pulseEnd) { pulseEnd = -1; Turn(mixing ? mixedLarge : lastLarge, mixing ? mixedSmall : lastSmall); }
             if (!p.EndVibration || lastLarge + lastSmall == 0 || unchecked(Environment.TickCount - shakenAt) < StuckMs) return;
             lastLarge = lastSmall = 0;
-            if (slot >= 0) pads.Rumble(slot, 0, 0);
+            if (!mixing) Turn(0, 0);
         }
 
         // The game changes controller, the real one is not touched.
@@ -420,11 +487,14 @@ namespace MoreBetter
                     if (rules.Started.Count + rules.Ended.Count > 0) Obey(now, rules);
                     if (rules.Open != open || rules.Aimed != aimed) { open = rules.Open; aimed = rules.Aimed; if (Turned != null) Turned(open, aimed); }
                     WatchVibration(now, used);
+                    if (IsUsed(held)) usedAt = now;
+                    Mix(now, used);
                     var server = Server;
                     if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion, port);
                     lock (padGate)
                     {
                         if (used.NoPad) next = new Pad();
+                        foreach (var j in joints) next = next.With(j.Now);
                         motion = !used.NoPad && !addOnly && !waitRelease && !pad.UsesSlot ? aim.ForGame(motion, used) : null;
                         if (padChanged) { DropOwn(); ownUntil = now + 10000; }
                         if (padChanged || !next.SameAs(last) || motion != null && motion != lastMotion) pad.Submit(next, motion);
@@ -453,6 +523,8 @@ namespace MoreBetter
             thread.Join(2000);
             pad.Rumble -= Shake;
             pad.Resist -= Resist;
+            var line = motors;
+            if (line != null) { ordered.Set(); line.Join(2000); }
             if (slot >= 0) pads.Rumble(slot, 0, 0);
             Resist(null, null);
             pad.Dispose();

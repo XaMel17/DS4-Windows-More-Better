@@ -116,6 +116,31 @@ namespace MoreBetter
             return p;
         }
 
+        // Two controllers that play as one: every button counts, and the sticks add up.
+        public Pad With(Pad o)
+        {
+            var p = this;
+            p.Buttons |= o.Buttons;
+            p.More |= o.More;
+            p.LT = Math.Max(LT, o.LT); p.RT = Math.Max(RT, o.RT);
+            Sum(ref p.LX, ref p.LY, o.LX, o.LY);
+            Sum(ref p.RX, ref p.RY, o.RX, o.RY);
+            return p;
+        }
+
+        // A stick at rest is never quite in the middle: below this it doesn't disturb the other one.
+        const double Rest = .08;
+
+        static void Sum(ref short x, ref short y, short a, short b)
+        {
+            double tilt = StickSettings.Tilt(a, b), part = Math.Max(0, Math.Min(1, (tilt - Rest) / Rest));
+            if (part == 0) return;
+            double most = Math.Max(1, Math.Max(tilt, StickSettings.Tilt(x, y))), sx = x + a * part, sy = y + b * part;
+            double over = Math.Max(1, Math.Sqrt(sx * sx + sy * sy) / (most * short.MaxValue));
+            x = (short)Math.Max(-short.MaxValue, Math.Min(short.MaxValue, sx / over));
+            y = (short)Math.Max(-short.MaxValue, Math.Min(short.MaxValue, sy / over));
+        }
+
         public bool SameAs(Pad o)
         {
             return Buttons == o.Buttons && LT == o.LT && RT == o.RT && LX == o.LX && LY == o.LY && RX == o.RX && RY == o.RY;

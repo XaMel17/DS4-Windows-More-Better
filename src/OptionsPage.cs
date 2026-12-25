@@ -33,7 +33,7 @@ namespace MoreBetter
         bool CanHide { get { return services.CanHide() && !waitingRestart.Contains(Driver.HidHide.Name); } }
         // PS5 was clicked, but it isn't ready.
         bool wantsPs5;
-        PadKind Kind { get { return chosen != null ? chosen.Setup.Kind() : new PadSetup { PlayStation = config.PlayStation, DualSense = config.DualSense }.Kind(); } }
+        PadKind Kind { get { return chosen != null ? LeadOf(chosen).Setup.Kind() : new PadSetup { PlayStation = config.PlayStation, DualSense = config.DualSense }.Kind(); } }
         internal bool Installing { get { return installing != null; } }
 
         void BuildOptions()
@@ -77,11 +77,12 @@ namespace MoreBetter
             if (Kind == kind || Busy || wantsPs5) { ShowMode(); if (wantsPs5) Get<FrameworkElement>("Ps5Box").BringIntoView(); return; }
             Labels.Seen = kind;
             bool playStation = kind != PadKind.Xbox, dualSense = kind == PadKind.DualSense;
-            if (chosen != null) { chosen.Setup.PlayStation = playStation; chosen.Setup.DualSense = dualSense; }
+            var seen = chosen != null ? LeadOf(chosen) : null;
+            if (seen != null) { seen.Setup.PlayStation = playStation; seen.Setup.DualSense = dualSense; }
             if (!Several) { config.PlayStation = playStation; config.DualSense = dualSense; } // also for the next controller
             SaveConfig();
             Localize();
-            var h = host;
+            var h = seen != null ? seen.Host : null;
             if (state != RunState.Running || h == null) return;
             state = RunState.Busy;
             busyText = L.T("Creating the virtual controller.");
@@ -103,7 +104,7 @@ namespace MoreBetter
             Get<RadioButton>("KindPlayStation").IsChecked = kind == PadKind.PlayStation && !wantsPs5;
             Get<RadioButton>("KindDualSense").IsChecked = kind == PadKind.DualSense || wantsPs5;
             ShowPs5();
-            Get<TextBlock>("KindTitle").Text = Several ? L.T("{0}: seen by games as", NameOf(chosen)) : L.T("Controller seen by games");
+            Get<TextBlock>("KindTitle").Text = Several && LeadOf(chosen) == chosen && !(AsOne && Partners.Count > 1) ? L.T("{0}: seen by games as", NameOf(chosen)) : L.T("Controller seen by games");
             Get<TextBlock>("KindHelp").Visibility = wantsPs5 ? Visibility.Collapsed : Visibility.Visible;
             Get<TextBlock>("KindHelp").Text = kind == PadKind.Xbox ? L.T("Works with almost every PC game.")
                 : (kind == PadKind.DualSense ? L.T("Games see a DualSense, with its symbols, its light and the effects of its triggers. Still new: choose PS4 if a game doesn't react.")

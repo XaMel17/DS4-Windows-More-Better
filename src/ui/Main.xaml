@@ -46,7 +46,8 @@
       <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Left" VerticalAlignment="Center">
         <StackPanel x:Name="PadTabs" Orientation="Horizontal"/>
       </Border>
-      <TextBlock Style="{StaticResource Help}" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="Each controller has its own profile. Press a button to see which one it is."/>
+      <Button x:Name="TogetherHere" DockPanel.Dock="Right" Style="{StaticResource Button}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+      <TextBlock x:Name="PadHint" Style="{StaticResource Help}" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Border>
   </StackPanel>
@@ -224,6 +225,32 @@
             <CheckBox x:Name="EndVibration" Style="{StaticResource Switch}" Padding="0,10,12,10">
               <StackPanel><TextBlock Text="Stop a vibration that never ends"/><TextBlock Style="{StaticResource Help}" Text="Cut after three seconds without any change from the game."/></StackPanel>
             </CheckBox>
+            <Border Height="1" Background="{StaticResource Line}" Margin="0,8"/>
+            <CheckBox x:Name="SoundOn" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Feel the sound of the game"/><TextBlock Style="{StaticResource Help}" Text="Explosions, shots and engines make the controller vibrate, even in a game without vibration. Only the game is heard, not your music."/></StackPanel>
+            </CheckBox>
+            <StackPanel x:Name="SoundBox" Margin="0,2,0,6">
+              <UniformGrid Columns="2">
+                <StackPanel Margin="0,0,16,0">
+                  <DockPanel>
+                    <TextBlock x:Name="SoundPowerText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+                    <TextBlock Text="Strength"/>
+                  </DockPanel>
+                  <Slider x:Name="SoundPower" Minimum="20" Maximum="200" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Strength of the sound"/>
+                </StackPanel>
+                <StackPanel Margin="16,0,0,0" ToolTip="Raise it to feel quiet sounds too, lower it to only keep explosions and big impacts.">
+                  <DockPanel>
+                    <TextBlock x:Name="SoundSmallText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+                    <TextBlock Text="Quiet sounds"/>
+                  </DockPanel>
+                  <Slider x:Name="SoundSmall" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Quiet sounds"/>
+                </StackPanel>
+              </UniformGrid>
+              <Border Height="4" CornerRadius="2" Background="{StaticResource Raised}" Margin="0,12,0,8" ClipToBounds="True">
+                <Border x:Name="SoundLevel" CornerRadius="2" Background="{StaticResource Accent}"/>
+              </Border>
+              <TextBlock x:Name="SoundState" Style="{StaticResource Help}"/>
+            </StackPanel>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
@@ -261,6 +288,9 @@
             <TextBlock Style="{StaticResource H2}" Text="Controllers"/>
             <TextBlock x:Name="NoPad" Style="{StaticResource Help}" Margin="0,4,0,0" Text="Not plugged in"/>
             <StackPanel x:Name="PadRows" Margin="0,4,0,0"/>
+            <CheckBox x:Name="Together" Style="{StaticResource Switch}" Padding="0,8,12,8">
+              <StackPanel><TextBlock Text="Two controllers, one player"/><TextBlock x:Name="TogetherHelp" Style="{StaticResource Help}"/></StackPanel>
+            </CheckBox>
             <DockPanel Margin="0,12,0,0">
               <Button x:Name="Join" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE702;" Content="Connect"/>
               <StackPanel VerticalAlignment="Center"><TextBlock Text="Joy-Con over Bluetooth"/><TextBlock Style="{StaticResource Help}" Text="One click, without the settings of Windows. For a Switch Pro Controller too."/></StackPanel>
