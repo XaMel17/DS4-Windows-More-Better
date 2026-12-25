@@ -65,14 +65,14 @@ namespace MoreBetter
         // Product IDs in the usual modes, then in the Xbox modes that the wake-up brings.
         static readonly int[] Asleep = { 0x6700, 0x100A }, Awake = { 0x090B, 0x106B, 0x1003, 0x1004 };
         const double PeriodMs = 16, StepMs = 4, LostMs = 400;
-        const int WakeAgainMs = 10000, WakeLaterMs = 60000, PatienceMs = 40000, Tries = 3;
+        const int WakeAgainMs = 10000, PatienceMs = 40000, SteadyMs = 60000, ChangingMs = 15000, UnpluggedMs = 5000, Tries = 3;
 
         [DllImport("xinput1_4.dll", EntryPoint = "XInputSetState")] static extern uint SetState(uint slot, ref uint motors);
 
         readonly object gate = new object();
         readonly Func<double> clock;
         double[] from = new double[6], to = new double[6];
-        double heardAt = double.NegativeInfinity, madeAt = double.NegativeInfinity, wokenAt = double.NegativeInfinity, waitsSince;
+        double heardAt = double.NegativeInfinity, madeAt = double.NegativeInfinity, wokenAt = double.NegativeInfinity, waitsSince, liveSince, seenAt;
         byte[] block;
         int number, tries;
         HashSet<string> down = new HashSet<string>();
@@ -96,26 +96,33 @@ namespace MoreBetter
 
         public Step Now
         {
-            get { return link == null ? Step.Off : Live ? Step.Live : refused ? Step.NoService : !linked ? Step.Starting : tries >= Tries || clock() - waitsSince > PatienceMs ? Step.Silent : Step.Waiting; }
+            get { return link == null ? Step.Off : Live ? Step.Live : refused ? Step.NoService : !linked ? Step.Starting : tries >= Tries && clock() - wokenAt > WakeAgainMs || clock() - waitsSince > PatienceMs ? Step.Silent : Step.Waiting; }
         }
 
         // The controller is about to come back in another mode.
         public bool Settling { get { var n = Now; return n == Step.Starting || n == Step.Waiting; } }
 
-        // From time to time. "slot" is where the controller is now, if it is there.
+        // From time to time. Each wake-up disconnects the controller, so after a few failures it is left alone
+        // until it is unplugged or the gyroscope is turned on again.
         public void Watch(PadInfo pad, bool wanted)
         {
-            bool mine = wanted && Installed && (pad == null ? link != null : Fits(pad));
+            double now = clock();
+            if (pad != null) seenAt = now;
+            else if (now - seenAt > UnpluggedMs && now - wokenAt > ChangingMs) tries = 0;
+            if (!wanted) { tries = 0; wokenAt = double.NegativeInfinity; }
+            bool mine = wanted && Installed && (Fits(pad) || link != null && (pad == null || pad.IsVague));
             if (!mine)
             {
                 if (link != null) { link.Dispose(); link = null; Forget(); }
                 return;
             }
-            if (link == null || Live || pad == null || !linked) waitsSince = clock();
-            if (link == null) { tries = 0; wokenAt = double.NegativeInfinity; refused = linked = false; link = new Link(this); }
-            if (Live) { tries = 0; return; }
-            if (pad == null || !linked || !Asleep.Contains(pad.Pid) || clock() - wokenAt < (tries < Tries ? WakeAgainMs : WakeLaterMs)) return;
-            wokenAt = clock();
+            bool live = Live;
+            if (!live) liveSince = now;
+            else if (now - liveSince > SteadyMs) tries = 0;
+            if (link == null || live || pad == null || !linked) waitsSince = now;
+            if (link == null) { refused = linked = false; link = new Link(this); }
+            if (live || pad == null || !linked || !Fits(pad) || !Asleep.Contains(pad.Pid) || tries >= Tries || now - wokenAt < WakeAgainMs) return;
+            wokenAt = now;
             tries++;
             Wake(pad.Slot);
         }

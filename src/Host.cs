@@ -200,6 +200,14 @@ namespace MoreBetter
             ownUntil = 0;
         }
 
+        // Windows did not say at once which controller it was.
+        public void Recognise(IEnumerable<PadInfo> list)
+        {
+            int s = slot;
+            var same = list.FirstOrDefault(p => p.Slot == s);
+            if (same != null && s == slot) current = same;
+        }
+
         bool Reconnect()
         {
             var seen = pads.List();

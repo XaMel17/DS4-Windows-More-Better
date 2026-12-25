@@ -558,6 +558,7 @@ namespace MoreBetter
             {
                 nextSlow = now + 400;
                 if (h == null) idle = pads.Find();
+                else if (h.Slot >= 0 && h.Current.IsVague) h.Recognise(pads.List());
                 var current = Seen;
                 Hold(current);
                 if (current != null) raw.Follow(current);

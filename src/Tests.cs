@@ -62,6 +62,7 @@ namespace MoreBetter
                     case "--service": ServiceAlone(); break;
                     case "--model": Models3D(Path.GetDirectoryName(args[1])); break;
                     case "--hands": RealHands(); break;
+                    case "--gyro": RealGyro(); break;
                     case "--more": More(Path.GetDirectoryName(args[1])); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
                     case "--options": Options(Path.GetDirectoryName(args[1])); break;
@@ -1691,6 +1692,14 @@ namespace MoreBetter
             int v, p;
             Check(DeviceTree.TryId(@"HID\VID_045E&PID_02FF&IG_00\8&1&0&0000", out v, out p) && v == 0x45E && p == 0x2FF && DeviceTree.TryId(@"BTHLEDEVICE\{00001812-0000-1000-8000-00805F9B34FB}_DEV_VID&02045E_PID&0B13_REV&0509_1\9", out v, out p) && v == 0x45E && p == 0xB13 && !DeviceTree.TryId(@"ACPI\PNP0303\4", out v, out p), "USB and Bluetooth identifiers");
             Check(DeviceTree.Only(new[] { @"USB\VID_3537&PID_090B\7" }) == 0x3537090B && DeviceTree.Only(new[] { @"USB\VID_3537&PID_090B\7", @"USB\VID_045E&PID_0B12\8" }) == 0 && DeviceTree.Only(new string[] { null }) == 0 && DeviceTree.Only(None) == 0, "controller behind the shared Xbox One ID");
+            // As Windows 11 places the G7 Pro.
+            var above = new Dictionary<string, string>
+            {
+                { @"HID\VID_045E&PID_02FF&IG_00\7&3&0&0000", @"USB\VID_045E&PID_02FF&IG_00\00&00&0000096D47" }, { @"USB\VID_045E&PID_02FF&IG_00\00&00&0000096D47", @"USB\VID_3537&PID_090B\0000096D47" },
+                { @"USB\VID_3537&PID_090B\0000096D47", @"USB\ROOT_HUB30\4&3&0&0" }, { @"HID\VID_045E&PID_02FF&IG_00\8", @"USB\VID_045E&PID_02FF&IG_00\9" }
+            };
+            Func<string, string> up = id => above.ContainsKey(id) ? above[id] : null;
+            Check(DeviceTree.Only(new[] { DeviceTree.Above(above.Keys.First(), up) }) == 0x3537090B && DeviceTree.Above(@"HID\VID_045E&PID_02FF&IG_00\8", up) == null, "even with one more device in between");
             var chains = new List<List<string>>
             {
                 new List<string> { @"HID\VID_3537&PID_6700&MI_00&IG_00\1", @"USB\VID_3537&PID_6700&MI_00\2" },

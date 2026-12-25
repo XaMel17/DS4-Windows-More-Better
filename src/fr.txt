@@ -738,7 +738,7 @@ Read straight from the controller. The rear buttons come the same way, without g
 The controller is changing mode, one moment. => La manette change de mode, un instant.
 It disconnects for a few seconds, then comes back by itself. => Elle se déconnecte quelques secondes, puis revient toute seule.
 The controller doesn't answer => La manette ne répond pas
-Unplug it, then plug it back in. If GameSir Nexus is open, close it. => Débranche-la puis rebranche-la. Si GameSir Nexus est ouvert, ferme-le.
+Unplug it for ten seconds, then plug it back in. If GameSir Nexus is open, close it. => Débranche-la dix secondes, puis rebranche-la. Si GameSir Nexus est ouvert, ferme-le.
 The service doesn't start => Le service ne démarre pas
 Turn the gyroscope off, remove the service, then turn it on again. => Désactive le gyroscope, retire le service, puis active-le à nouveau.
 Use GameSir Nexus instead => Passer plutôt par GameSir Nexus

@@ -34,7 +34,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Trigger range, response, instant trigger, vibration up to 200%
 - Profiles that can switch on with a game and start a program
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
-- Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller (experimental)
+- Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller
 - A controller in 3D that moves like the one in your hands, Xbox or PS5
 - PS4 and PS5 controllers: gyroscope and touchpad as a mouse, a stick or a steering wheel, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
 - Motion server for emulators (Cemuhook protocol)
@@ -62,7 +62,7 @@ DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetoo
 
 Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats.
 
-The gyroscope of the G7 Pro is experimental. Its messages have been received from a real controller, but aiming with it has only been tested with simulated movements.
+The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
 Xbox controllers made by Microsoft have no gyroscope.
 

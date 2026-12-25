@@ -43,7 +43,7 @@ namespace MoreBetter
                 p.Battery = Battery(i);
                 list.Add(p);
             }
-            Name(list.Where(p => p.Vid == Models.Microsoft && p.Pid == Models.AnyXboxOne).ToList());
+            Name(list.Where(p => p.IsVague).ToList());
             return list;
         }
 
@@ -53,7 +53,7 @@ namespace MoreBetter
         static void Name(List<PadInfo> vague)
         {
             if (vague.Count != 1) { nameAgain = 0; return; }
-            if (nameAgain-- <= 0) { realId = DeviceTree.BehindXboxOne(); nameAgain = 20; }
+            if (nameAgain-- <= 0) { realId = DeviceTree.BehindXboxOne(); nameAgain = realId == 0 ? 2 : 20; }
             if (realId == 0) return;
             vague[0].Vid = realId >> 16;
             vague[0].Pid = realId & 0xFFFF;

@@ -196,7 +196,7 @@ namespace MoreBetter
                 : step == DirectGyro.Step.Silent ? L.T("The controller doesn't answer") : step == DirectGyro.Step.NoService ? L.T("The service doesn't start") : L.T("The controller is changing mode, one moment.");
             Get<TextBlock>("DirectText").Text = off ? L.T("The tool reads it straight from the controller, without GameSir Nexus. The controller disconnects for a few seconds, then comes back by itself.") + (installed ? "" : " " + L.T("Windows asks for your permission once: it adds a small service that only reads the movements."))
                 : live ? L.T("Read straight from the controller. The rear buttons come the same way, without giving them a key in Nexus.")
-                : step == DirectGyro.Step.Silent ? L.T("Unplug it, then plug it back in. If GameSir Nexus is open, close it.")
+                : step == DirectGyro.Step.Silent ? L.T("Unplug it for ten seconds, then plug it back in. If GameSir Nexus is open, close it.")
                 : step == DirectGyro.Step.NoService ? L.T("Turn the gyroscope off, remove the service, then turn it on again.") : L.T("It disconnects for a few seconds, then comes back by itself.");
             var on = Get<Button>("DirectOn");
             on.Content = waiting ? L.T("Waiting for Windows") : off ? L.T("Turn on") : L.T("Turn off");

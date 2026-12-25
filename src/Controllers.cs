@@ -20,6 +20,8 @@ namespace MoreBetter
         public bool IsGameSir { get { return Vid == Models.GameSir; } }
         // A wired Xbox 360 controller, or one made by this tool or another one.
         public bool MayBeVirtual { get { return Vid == Models.Microsoft && Pid == Models.Xbox360; } }
+        // The ID that Windows gives to any controller in Xbox One mode, while the real one is not known.
+        public bool IsVague { get { return Vid == Models.Microsoft && Pid == Models.AnyXboxOne; } }
         public bool IsPlayStation { get { return Models.IsPlayStation(Vid, Pid); } }
         public bool IsDualSense { get { return Vid == Models.Sony && Models.IsDualSense(Pid); } }
         public bool IsElite2 { get { return Vid == Models.Microsoft && (Pid == 0x0B00 || Pid == 0x0B05 || Pid == 0x0B22); } }
@@ -204,7 +206,16 @@ namespace MoreBetter
         public static int BehindXboxOne()
         {
             var nodes = Enumerable.Range(0, 8).SelectMany(n => Known(@"HID\VID_045E&PID_02FF&IG_" + n.ToString("00"), true));
-            return Only(nodes.Where(n => !IsVirtual(n)).Select(Parent));
+            return Only(nodes.Where(n => !IsVirtual(n)).Select(n => Above(n, Parent)));
+        }
+
+        // Windows can put one more device with the shared ID between the gamepad and the controller.
+        internal static string Above(string id, Func<string, string> parent)
+        {
+            int v, p;
+            do id = parent(id);
+            while (id != null && TryId(id, out v, out p) && v == Models.Microsoft && p == Models.AnyXboxOne);
+            return id;
         }
 
         internal static int Only(IEnumerable<string> devices)

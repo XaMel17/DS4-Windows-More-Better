@@ -71,14 +71,23 @@ namespace MoreBetter
         {
             public bool There;
             public int Answer, Changes, Wakes;
-            readonly System.IO.Pipes.AnonymousPipeServerStream pipe = new System.IO.Pipes.AnonymousPipeServerStream();
+            System.IO.Pipes.AnonymousPipeServerStream pipe = new System.IO.Pipes.AnonymousPipeServerStream();
+            bool used;
             public FakeDirect() { }
             public FakeDirect(Func<double> clock) : base(clock) { }
             public override bool Installed { get { return There; } }
             public override int Change(bool add) { System.Threading.Thread.Sleep(50); Changes++; if (Answer == 0) There = add; return Answer; }
-            protected override Stream Connect() { return new System.IO.Pipes.AnonymousPipeClientStream(System.IO.Pipes.PipeDirection.In, pipe.ClientSafePipeHandle); }
+            protected override Stream Connect()
+            {
+                lock (this)
+                {
+                    if (used) { pipe.Dispose(); pipe = new System.IO.Pipes.AnonymousPipeServerStream(); }
+                    used = true;
+                    return new System.IO.Pipes.AnonymousPipeClientStream(System.IO.Pipes.PipeDirection.In, pipe.ClientSafePipeHandle);
+                }
+            }
             protected override void Wake(int slot) { Wakes++; }
-            public void Say(byte[] m) { pipe.Write(m, 0, m.Length); }
+            public void Say(byte[] m) { lock (this) pipe.Write(m, 0, m.Length); }
         }
 
         static void DirectLogic()
@@ -134,8 +143,11 @@ namespace MoreBetter
             Check(d.Now == DirectGyro.Step.Waiting, "it disconnects to change mode: still waiting");
             for (int i = 0; i < 5; i++) { now += 11000; d.Watch(g7, true); }
             Check(d.Wakes == 3 && d.Now == DirectGyro.Step.Silent && !d.Settling, "no answer after three attempts: it says so");
-            now += 61000; d.Watch(g7, true);
-            Check(d.Wakes == 4, "and tries again later");
+            now += 600000; d.Watch(g7, true);
+            Check(d.Wakes == 3, "and leaves it alone");
+            for (int i = 0; i < 15; i++) { now += 400; d.Watch(null, true); }
+            d.Watch(g7, true);
+            Check(d.Wakes == 4, "unplugged, then plugged back in: tries again");
             for (int i = 0; i < 5; i++) { now += 11000; d.Watch(new PadInfo { Vid = Models.GameSir, Pid = 0x090B }, true); }
             Check(d.Wakes == 4 && !d.Settling, "right mode but nothing comes: not waited for without end");
             var part = Told(64, false, 1 << 8, 0, 0, 0, 0, 8192, 0);
@@ -145,6 +157,39 @@ namespace MoreBetter
             Check(d.Wakes == 4, "already in the right mode: not woken again");
             d.Watch(new PadInfo { Vid = Models.Sony, Pid = 0x0CE6 }, true);
             Check(d.Now == DirectGyro.Step.Off && held.Last() == "", "another controller is used: everything is let go");
+
+            Check(Changes(true, 600) == 1, "Windows doesn't say at once which controller came back: woken once, and kept");
+            Check(Changes(false, 600) == 3, "it never stays in the right mode: left alone after three attempts");
+        }
+
+        // The G7 Pro over so many seconds: gone for a moment at each change of mode, then named late by Windows.
+        // It goes back to its usual mode soon after the tool stops listening. Returns how often it was woken.
+        static int Changes(bool stays, int seconds)
+        {
+            double now = 0, changed = -1e9, heard = 0;
+            bool xbox = false;
+            int woken = 0;
+            var d = new FakeDirect(() => now) { There = true };
+            Func<bool> linked = () =>
+            {
+                try { d.Say(new byte[Telemetry.Length]); }
+                catch (IOException) { } // the service has not opened again yet
+                return d.Now != DirectGyro.Step.Starting;
+            };
+            for (; now < seconds * 1000; now += 400)
+            {
+                double since = now - changed;
+                var pad = since < 3400 ? null : !xbox ? new PadInfo { Vid = Models.GameSir, Pid = 0x6700 }
+                    : since < 6000 ? new PadInfo { Vid = Models.Microsoft, Pid = Models.AnyXboxOne } : new PadInfo { Vid = Models.GameSir, Pid = 0x090B };
+                d.Watch(pad, true);
+                if (d.Now == DirectGyro.Step.Starting) Until(linked);
+                if (d.Now != DirectGyro.Step.Off) heard = now;
+                if (xbox && stays && since > 2000 && d.Now != DirectGyro.Step.Off) d.Take(Told(80, false, 0, 0, 0, 0, 0, 8192, 0));
+                if (d.Wakes > woken) { woken = d.Wakes; xbox = true; changed = now; }
+                else if (xbox && since > 3400 && (!stays || now - heard > 1200)) { xbox = false; changed = now; }
+            }
+            d.Dispose();
+            return woken;
         }
 
         static void MotionTests(string folder)
@@ -260,6 +305,80 @@ namespace MoreBetter
                 }
                 Check(gone && clock.ElapsedMilliseconds > 9000, "the tool closed: stops by itself after " + clock.ElapsedMilliseconds / 1000 + " s");
             }
+        }
+
+        // The whole way with the real controller and the service, once visible and once hidden. The tool must be closed.
+        static void RealGyro()
+        {
+            System.Threading.Mutex other;
+            if (System.Threading.Mutex.TryOpenExisting("G7ProTurbo-single-instance", out other)) { other.Dispose(); throw new InvalidOperationException("Close the tool first."); }
+            if (!GyroSetup.Installed) throw new InvalidOperationException("The service is not there: turn on the gyroscope in the tool once.");
+            var exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            var journal = Path.Combine(Path.GetDirectoryName(exe), "hidhide-undo.txt");
+            if (File.Exists(journal)) throw new InvalidOperationException("An old hidhide-undo.txt exists: open the tool first to show the controller again.");
+            Func<string> state = () => HidHide.Run("--cloak-state").Trim() + " # " + HidHide.Run("--app-list").Trim() + " # " + HidHide.Run("--dev-list").Trim();
+            var before = state();
+            var clock = Stopwatch.StartNew();
+            var hide = new HidHide(journal);
+            using (var pads = new Pads())
+                try
+                {
+                    Kept(pads, pads.Find, clock, "visible");
+                    pads.Direct.Watch(null, false);
+                    Check(WaitFor(clock, 12000, () => { var p = pads.Find(); return p != null && p.Pid == 0x6700; }), "turned off: back to its usual mode by itself");
+                    var real = pads.Find();
+                    hide.Hide(exe, real);
+                    using (var host = new Host(new Profile(), pads, () => None, () => new VirtualPad()))
+                    {
+                        int reconnections = 0;
+                        Kept(pads, () =>
+                        {
+                            if (host.Slot >= 0 && host.Current.IsVague) host.Recognise(pads.List());
+                            if (host.Slot >= 0 && host.Reconnections != reconnections)
+                            {
+                                reconnections = host.Reconnections;
+                                if (!hide.CoversConnected(host.Current)) { report.Add("      hidden in this mode for the first time"); hide.Hide(exe, host.Current); }
+                            }
+                            return host.Slot >= 0 ? host.Current : null;
+                        }, clock, "hidden");
+                        var game = SeenByGame();
+                        report.Add("      game: " + game);
+                        Check(game.Contains("045E/028E") && !game.Contains("3537/") && !game.Contains("02FF"), "the game only sees the virtual controller");
+                    }
+                }
+                finally { pads.Direct.Watch(null, false); hide.Restore(); }
+            Check(state() == before, "HidHide settings back as before");
+        }
+
+        static bool WaitFor(Stopwatch clock, int ms, Func<bool> done)
+        {
+            for (long end = clock.ElapsedMilliseconds + ms; clock.ElapsedMilliseconds < end; System.Threading.Thread.Sleep(200)) if (done()) return true;
+            return false;
+        }
+
+        static void Kept(Pads pads, Func<PadInfo> seen, Stopwatch clock, string how)
+        {
+            const int KeptMs = 12000;
+            string last = null;
+            bool live = false;
+            int lost = 0;
+            long start = clock.ElapsedMilliseconds, since = 0;
+            var senses = new Senses();
+            for (; clock.ElapsedMilliseconds - start < 35000 && !(live && clock.ElapsedMilliseconds - since > KeptMs); System.Threading.Thread.Sleep(100))
+            {
+                var pad = seen();
+                pads.Direct.Watch(pad, true);
+                var now = (pad == null ? "gone" : pad.Id) + ", " + pads.Direct.Now;
+                if (now != last) report.Add("      " + clock.ElapsedMilliseconds + " ms: " + now);
+                last = now;
+                if (live && (pad == null || !pads.Direct.Live)) lost++;
+                if (!live && pad != null && pads.Direct.Live) { live = true; since = clock.ElapsedMilliseconds; }
+                var copy = new Pad();
+                senses.Read(clock.Elapsed.TotalMilliseconds, ref copy, pads.Direct.Block(), true);
+            }
+            report.Add("      battery " + pads.Direct.Battery + "%, turning " + senses.Yaw.ToString("0.0") + ", leaning " + senses.LeanRight.ToString("0") + ", front " + senses.LeanUp.ToString("0"));
+            Check(live && senses.HasMotion, how + ": movements received from the real controller");
+            Check(live && lost == 0, how + ": it stays connected for " + KeptMs / 1000 + " seconds");
         }
 
         static bool Until(Func<bool> done)
