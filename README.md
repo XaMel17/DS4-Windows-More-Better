@@ -1,95 +1,104 @@
 # DS4 Windows More Better
 
-Turbo, macros, remaps and gyroscope for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, PS4 and PS5 ones, and the Joy-Con and Pro Controller of the Switch.
+Turbo, macros, remaps, gyroscope and vibration for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, PS4 and PS5 ones, and the Joy-Con and Pro Controller of the Switch.
+
+This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360, PS4 or PS5 controller. It is a single file, free, in six languages.
 
 This is a separate project, written from scratch. It is not made by the authors of DS4Windows and has no link with them. It used to be called G7 Pro Turbo.
 
-GameSir Nexus only offers a basic remap for the rear buttons. This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360, PS4 or PS5 controller.
-
 ![Controller view](controller.png)
 
-![Controller view with a PS5 controller](playstation.png)
+**[Download the latest version](https://github.com/XaMel17/DS4-Windows-More-Better/releases/latest)**, then see [Setup](#setup).
 
-![Controller view with two Joy-Con](joycon.png)
-
-![List of rules](screenshot.png)
-
-![Stick drift measured and corrected](drift.png)
-
-![Three controllers at the same time](several.png)
-
-![The keyboard and the mouse as a controller](keys.png)
-
-![Two controllers that play as one](pair.png)
-
-![Vibration made from the sound of the game](sound.png)
-
-![Health of the controller](health.png)
-
-![Radial menu](radial.png)
-
-![Recoil rule](recoil.png)
-
-![Gyroscope of the G7 Pro](gyroscope.png)
-
-![Gyroscope and touchpad of a PS5 controller](motion.png)
-
-![The page of the controllers, with a PS5 one](options.png)
-
-![The page of the tool](app.png)
-
-![The controller drawn over the game](overlay.png)
+- Buttons: [Macros](#macros), [Recoil](#recoil), [Radial menu](#radial-menu), [Rear buttons and paddles](#rear-buttons-and-paddles)
+- Sticks: [Stick drift](#stick-drift), [Flick stick](#flick-stick)
+- Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
+- Controllers: [All of them](#controllers), [Modes](#controller-modes), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
+- The rest: [Profiles](#profiles), [Over the game](#over-the-game), [Good to know](#good-to-know)
 
 ## What it does
 
+### Buttons
+
 - A view of the controller that tells what each button does, click one to change it. It takes the shape of the one plugged in: Xbox, PS5 or Joy-Con
-- Joy-Con connected over Bluetooth from the tool, with one button
-- Stick drift: a few movements show how each stick is worn, then it is corrected, and the tool remembers it for that controller
-- Several controllers at the same time, each with its own profile and its own virtual controller
-- Two controllers that play as one: a friend helps you, or you hold one in each hand
-- Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
-- Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
 - Macros, recorded on the controller or built step by step, with the movements of the sticks: their direction and how far they are pushed
 - Remaps to other buttons, stick directions, keyboard keys and mouse buttons, and disabled buttons
-- Any rule copied to another button, to another profile or to all of them, with one button in the list
 - Radial menu: hold a button, a wheel with up to eight choices shows up over the game, and the stick chooses. Each choice has a name and sends the buttons or keys you want
 - Recoil rules: choose a strength, and change it with the D-pad while you play
-- Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, show or hide the controller over the game, recentre the gyroscope, take a picture or a video with Windows, turn the controller off
+- Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, show or hide the controller over the game, turn the gyroscope on or off, recentre it, take a picture or a video with Windows, turn the controller off
 - Short, long and double presses, combinations of up to three buttons, and rules that only work while another button is held
-- Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
+- Finds paddles and other extra buttons, even on a controller it doesn't know. A rule made for one also works on another controller that has the same one
+- Any rule copied to another button, to another profile or to all of them, with one button in the list
+- Filter for a worn button that presses twice, and speed of the mouse moved by buttons
+
+![List of rules](screenshot.png)
+
+### Sticks
+
+- Stick drift: a few movements show how each stick is worn, then it is corrected, and the tool remembers it for that controller
+- Dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
 - The full turn of the flick stick is set in the game: turn around once, the tool repeats it, and you correct it
-- Health of each controller: presses of every button, time played, contacts that press twice, and how far the sticks rest from the middle over the months. Kept on your PC only
-- A button that disconnects a Bluetooth controller
-- Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
-- Vibration made from the sound of the game, even when the game has none
+
+### Triggers and vibration
+
+- Trigger range, response, instant trigger, a second action when it is pressed all the way
+- Vibration up to 200%, motors swapped, and a vibration that never ends cut after three seconds
 - Vibration in the triggers, for controllers with a motor in each one: shots in the trigger you hold, explosions in the grips
-- Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
-- Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
-- A profile sent to a friend as a code to paste in a message
-- A base profile that comes back when you leave the game, and a ready-made Desktop profile to use Windows with the controller: mouse, scrolling, clicks and arrows
-- A rule made for a rear button also works on another controller that has the same one
-- PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
-- PS5 output: games see a DualSense, and the effects they ask for reach the triggers of a real one
+- Vibration made from the sound of the game, even when the game has none
+
+### Movements
+
 - Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller
 - Steering wheel that can turn several times, on a stick or on the triggers
+- PS4 and PS5 controllers: gyroscope as a mouse, a stick or a steering wheel, touchpad as a mouse, a stick or the whole screen, tap to click, drag, swipes and tilts as buttons
 - A controller in 3D that moves like the one in your hands: Xbox, PS5 or Joy-Con
-- PS4 and PS5 controllers: gyroscope as a mouse, a stick or a steering wheel, touchpad as a mouse, a stick or the whole screen, tap to click, drag, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
 - Motion server for emulators (Cemuhook protocol)
+
+![Gyroscope and touchpad of a PS5 controller](motion.png)
+
+### Your controllers
+
+- Several controllers at the same time, each with its own profile and its own virtual controller
+- Two controllers that play as one: a friend helps you, or you hold one in each hand
+- Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
+- Joy-Con connected over Bluetooth from the tool, with one button
+- A button that disconnects a Bluetooth controller. It can also turn off by itself when it is not used, or when you click Stop
+- PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
+- PS5 output: games see a DualSense, and the effects they ask for reach the triggers of a real one
+- Light bar of PS4 and PS5 controllers: fixed colour, battery level, rainbow, one per profile. Resistance of the PS5 triggers
+- Health of each controller: presses of every button, time played, contacts that press twice, and how far the sticks rest from the middle over the months
 - Response time shown live, in milliseconds, and PS4 and PS5 controllers taken from 250 to 1000 messages per second by cable with one button
-- Short messages over the game: profile, strength of the recoil, turbo or macro left on, gyroscope, controller unplugged, battery. A short vibration can come with them
+- Battery level, with a warning when it is low
+- Exact values sent by the controller, to check a stick or a trigger
+- If the tool is killed or crashes, the real controller stops being hidden at once
+
+![Three controllers at the same time](several.png)
+
+### Your profiles
+
+- Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
+- A base profile that comes back when you leave the game, and a ready-made Desktop profile to use Windows with the controller
+- A profile sent to a friend as a code to paste in a message
+- A profile that only sends keys and mouse
+
+### Drawn over the game
+
+- Short messages: profile, strength of the recoil, turbo or macro left on, gyroscope, controller unplugged, battery. A short vibration can come with them
 - The controller drawn over the game, lighting up as you press, for videos and streams
 - An edit mode for both: drag them anywhere on the screen, pull a corner to resize, choose their colours, their background and their opacity
-- Battery level, with a warning when it is low
-- Can start with Windows, and keep running next to the clock when its window is closed
+
+### The tool
+
+- Can start with Windows, start your rules by itself, and keep running next to the clock when its window is closed
 - Stops drawing when a game covers its window, so it can stay open
 - Five themes, any background colour and any accent colour
-- Exact values sent by the controller, to check a stick or a trigger
 - Backup of all the settings in one file, and automatic copies of the last ten days to go back to
-- If the tool is killed or crashes, the real controller stops being hidden at once
 - Tells you when a new version is out, with a small popup: install it in one click, or keep yours. Can be turned off
 - English, French, Spanish, German, Italian and Portuguese
+
+![The page of the tool](app.png)
 
 ## Setup
 
@@ -116,7 +125,17 @@ Any controller that Windows treats as an Xbox controller should work, on any USB
 
 With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. The Controllers tab has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
+![The page of the controllers, with a PS5 one](options.png)
+
+### Disconnect a controller
+
+Over Bluetooth, the Disconnect button of the Controllers tab, or the small one next to the name of the controller, cuts the link so that it turns off. Turn it on again to bring it back. On a cable or a receiver, only your hand can do that. Windows can't cut the link of recent Xbox controllers either: hold their own button. In both cases the tool says so.
+
+"Turn off when not used" does it after 5, 15 or 30 minutes, and "Turn off when I click Stop" when you are done.
+
 ### Two controllers, one player
+
+![Two controllers that play as one](pair.png)
 
 With two controllers plugged in, click "Play as one" at the top of the window, or turn on "Two controllers, one player" in the Controllers tab. Games then see a single controller that receives the buttons of both. If both push the same stick, the two movements are added together. Each one keeps its own profile, its rules and its correction of stick drift, and both vibrate. If the profile of one of them makes the sound of the game felt, both feel it.
 
@@ -124,9 +143,13 @@ If one is unplugged, the other keeps playing and the game notices nothing. This 
 
 ### PS4 and PS5
 
+![Controller view with a PS5 controller](playstation.png)
+
 DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360, a PS4 or a PS5 controller. With the last two, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
 ### Joy-Con
+
+![Controller view with two Joy-Con](joycon.png)
 
 1. Click Connect Joy-Con.
 2. Hold the small round button on the rail of each Joy-Con until its green lights run. The tool finds it and connects it.
@@ -147,13 +170,15 @@ The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 suppor
 
 PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
-Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet. Windows can't tell whether a controller has these motors, so the tool shakes each trigger once and asks what you felt.
+Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet.
 
 Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
 
 A real pair of Joy-Con has been used as one controller: connection in one click, buttons, movements in 3D and vibration.
 
-The correction of stick drift has been tested with simulated worn sticks, not with a worn controller yet.
+The correction of stick drift has been tested with simulated worn sticks, not with a worn controller yet. The same goes for the health of the controller, whose presses and sticks were simulated over several months.
+
+The full turn of the flick stick and the Disconnect button are new, and have only been tested with simulated controllers.
 
 The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
@@ -170,6 +195,126 @@ The colour of the Xbox button on the G7 Pro cannot be changed: no known command 
 With several controllers, each one is hidden on its own. If one is slow to appear or changes mode, the others keep playing. "Do it for me" unplugs and plugs back in the wired ones through Windows, which asks for an administrator. The virtual controller then takes the first place, because many games only listen to that one.
 
 **Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once. PlayStation and Switch controllers over Bluetooth work better in the hidden mode: once the tool reads their movements, some games no longer understand them directly.
+
+## Macros
+
+New rule, Macro, then Record: play the sequence on the controller and click Finish. The buttons, their timing and both sticks are recorded. Turn "Record the sticks too" off to keep only the buttons.
+
+![A macro with sticks](macro.png)
+
+- Click a step to change it: its buttons, its length, and the direction of each stick by dragging the dot.
+- A stick that a step doesn't move stays free, so you can keep walking or aiming while the macro plays.
+- The sticks are recorded as the game gets them, with the settings of the profile.
+- A macro can have 500 steps. A stick that moves without a stop takes about ten of them per second.
+- Copy gives a text to share. `A+LS 0/-100:300` means A with the left stick all the way forward for 300 ms: to the side, then down, in percent.
+
+## Recoil
+
+![Recoil rule](recoil.png)
+
+A recoil rule adds a push to the right stick while its button is held, on top of what you do with the stick. The button still reaches the game.
+
+1. New rule, Recoil. RT is chosen by default.
+2. Pick Weak, Medium or Strong, and "Only while I aim" if you want.
+3. Shoot at a wall. If the weapon still climbs, increase the strength. With "Adjust while playing", D-pad up and down do it without leaving the game.
+
+Fine tuning has the rest: the dead zone of the game, a push to the side, and steps that change the strength over time. Record makes the steps for you: hold the button in your game and pull the stick yourself.
+
+Many online games treat this as cheating and ban for it.
+
+## Radial menu
+
+![Radial menu](radial.png)
+
+Choose Radial menu in a rule. Hold the button: a wheel shows up in the middle of the screen. Push the stick towards a choice and let go of the button to send it. With the stick back in the middle, nothing is sent. The game doesn't receive that stick until it is back in the middle.
+
+The wheel is a window drawn over the game. Nothing is added to the game itself, so it can't be seen in exclusive full screen: choose borderless window in the game. In simple mode, the stick still moves the view.
+
+## Rear buttons and paddles
+
+Click Detect and follow the steps: let go of the controller for a second, then press each button twice when asked. The + next to it adds any other button, on the front or in the middle, up to eight.
+
+During that time the tool listens to everything the controller says to the PC: keyboard keys, and each bit of its own messages. It leaves out what moves by itself, and keeps the bit that follows your presses. If an ordinary button moved with it, it asks for the real one to tell them apart. Afterwards it only listens to the part it needs, and remembers the buttons for this model.
+
+Two cases can't be solved by a program on the PC:
+
+- The paddle is a copy of A, B or another button made inside the controller. The PC receives A and nothing else. The tool says so.
+- The paddle sends nothing at all, like those of the G7 Pro without a key in Nexus (step 3).
+
+In both cases, give the paddle a function or a keyboard key with the app or the shortcut of the controller, then click Detect again. Each button needs its own.
+
+A rule belongs to a button name, such as L4. With another controller that has an L4 too, the same rule works without doing anything. If that controller has no such button, the list says so.
+
+The GameSir Tarantula Pro needs none of this on its cable, in PC mode: L4 and R4 are there as soon as it is plugged in, without giving them anything first. It only talks about them when asked, so the tool sends it the same request as GameSir Connect, which it forgets once unplugged. The messages of a real one were recorded by cable to check it. Its wireless receiver has not been tried.
+
+Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing at all for its paddles. No program can read them that way, so the tool asks for the cable.
+
+## Stick drift
+
+![Stick drift measured and corrected](drift.png)
+
+Open Sticks and click Measure and correct. For each stick:
+
+1. Let go of it for a second.
+2. Push it to each side shown on the screen and let it snap back. A worn stick does not stop at the same place each time.
+3. Turn it slowly all the way around, against the edge.
+
+The tool then tells where the stick rests, how far apart its stops are, whether it trembles and whether a side stays short. Games get the real middle, the smallest dead zone that hides the wear, and the full range on every side.
+
+The correction belongs to the controller, not to the profile. It is saved, and comes back each time this controller is connected. Joy-Con, PS4 and PS5 controllers over Bluetooth, and USB controllers that have a serial number are told apart, even two of the same model. The settings only keep a short code made from that number. A controller without one is known by its model.
+
+The tool has to be started, in the completely hidden mode. If a stick moves on its own while the window is open, the tool offers to measure it. No setting can repair a stick that no longer says where it is.
+
+## Flick stick
+
+Push the stick in a direction and the view turns there at once, then aim with the gyroscope. In the Sticks tab, choose Flick stick under "Used as".
+
+The tool has to know how far the mouse goes for a full turn in your game. Click Start, then "Set it in the game". The steps are written over the game:
+
+1. Look at something easy to find, and hold a stick to the right until it is back in front of you. Press A.
+2. The tool makes the same turn by itself.
+3. Back on the same thing? Press A to keep it. If not, put it back in front of you with the stick and press A: the tool then makes three turns in a row, so that the smallest mistake shows.
+
+B cancels, and nothing changes. This needs the completely hidden mode and a game that accepts the mouse. If the game turns too slowly, the tool asks you to raise the speed of the mouse in its settings.
+
+## Vibration in the triggers
+
+![Vibration in the triggers](triggers.png)
+
+Some controllers, like the G7 Pro and those of the Xbox One and Series, have a small motor in each trigger. Few PC games use them.
+
+1. In the Triggers tab, under Vibration, turn on "Vibration in the triggers". Keep the controller in your hands.
+2. The left trigger shakes, then the right one. Say whether you felt it. This is asked once for each controller.
+
+The light vibrations of the game then go to the trigger you hold, or to both if you hold none or both. The strong ones stay in the grips. "Strength in the triggers" goes up to 200%. With [Feel the sound of the game](#feel-the-sound-of-the-game), shots and other sharp sounds go to the triggers too, even in a game without vibration.
+
+There is nothing to install: the driver of Windows already knows these motors, only the usual way for games to ask for a vibration doesn't. It is turned on for each profile, and needs the completely hidden mode. If nothing is felt, everything stays in the grips.
+
+## Feel the sound of the game
+
+![Vibration made from the sound of the game](sound.png)
+
+In the Triggers tab, under Vibration, turn on "Feel the sound of the game". Deep sounds like explosions and engines turn the strong motor, sharp ones like shots turn the light one. It works with any controller that vibrates. When the game sends its own vibration too, the strongest of the two is felt.
+
+"Strength" is how hard it shakes. "Quiet sounds" is how small a sound can be and still be felt: lower it to only keep the big impacts. The bar below moves with what you hear, so both can be set with the game running behind. The volume of the PC doesn't matter.
+
+Only the program in front is heard, not your music or a call in another program. Voices from the chat of the game itself are part of its sound, but they are mostly left out. The sound is turned into two levels right away: it is not recorded or sent. Nothing is added to the game, Windows gives its sound to the tool. Versions of Windows that can't separate programs give all the sounds of the PC, and the page says so.
+
+It needs the completely hidden mode. If the controller isn't touched for three minutes, it stays still until the next press.
+
+It has been felt in a game with a G7 Pro. With two controllers that play as one, the vibration of the second has only been tested with simulated ones.
+
+## Health of the controller
+
+![Health of the controller](health.png)
+
+In the Controllers tab, this card shows how the controller wears out. It counts while the tool is started, and shows:
+
+- the presses of each button, and the time played;
+- the buttons that sometimes press twice within 14 ms, faster than any finger: their contact is worn. "Filter it" turns on the filter of the current profile;
+- how far each stick rests from the middle, with one point for each day of play. From 8%, "Correct it" opens the measure of [stick drift](#stick-drift).
+
+What your hands do is counted, not what turbo and macros send. Each controller has its own card, told apart in the same way as for stick drift. It is kept on this PC only, and the button at the top right of the card starts again from zero.
 
 ## Response time
 
@@ -195,45 +340,9 @@ Back to normal undoes it, and removes the driver when no controller uses it.
 
 An anti-cheat can block this driver or refuse to start a game. The controller then stays off: the tool says so and offers to go back to normal. If you play online games with an anti-cheat, use Bluetooth instead.
 
-## Stick drift
-
-Open Sticks and click Measure and correct. For each stick:
-
-1. Let go of it for a second.
-2. Push it to each side shown on the screen and let it snap back. A worn stick does not stop at the same place each time.
-3. Turn it slowly all the way around, against the edge.
-
-The tool then tells where the stick rests, how far apart its stops are, whether it trembles and whether a side stays short. Games get the real middle, the smallest dead zone that hides the wear, and the full range on every side.
-
-The correction belongs to the controller, not to the profile. It is saved, and comes back each time this controller is connected. Joy-Con, PS4 and PS5 controllers over Bluetooth, and USB controllers that have a serial number are told apart, even two of the same model. The settings only keep a short code made from that number. A controller without one is known by its model.
-
-The tool has to be started, in the completely hidden mode. If a stick moves on its own while the window is open, the tool offers to measure it. No setting can repair a stick that no longer says where it is.
-
-## Macros
-
-New rule, Macro, then Record: play the sequence on the controller and click Finish. The buttons, their timing and both sticks are recorded. Turn "Record the sticks too" off to keep only the buttons.
-
-![A macro with sticks](macro.png)
-
-- Click a step to change it: its buttons, its length, and the direction of each stick by dragging the dot.
-- A stick that a step doesn't move stays free, so you can keep walking or aiming while the macro plays.
-- The sticks are recorded as the game gets them, with the settings of the profile.
-- A macro can have 500 steps. A stick that moves without a stop takes about ten of them per second.
-- Copy gives a text to share. `A+LS 0/-100:300` means A with the left stick all the way forward for 300 ms: to the side, then down, in percent.
-
-## Recoil
-
-A recoil rule adds a push to the right stick while its button is held, on top of what you do with the stick. The button still reaches the game.
-
-1. New rule, Recoil. RT is chosen by default.
-2. Pick Weak, Medium or Strong, and "Only while I aim" if you want.
-3. Shoot at a wall. If the weapon still climbs, increase the strength. With "Adjust while playing", D-pad up and down do it without leaving the game.
-
-Fine tuning has the rest: the dead zone of the game, a push to the side, and steps that change the strength over time. Record makes the steps for you: hold the button in your game and pull the stick yourself.
-
-Many online games treat this as cheating and ban for it.
-
 ## Gyroscope of the G7 Pro
+
+![Gyroscope of the G7 Pro](gyroscope.png)
 
 Open Motion and click Turn on. The controller disconnects for a few seconds, comes back in its Xbox mode, and the page shows it in 3D. Then choose what the movements do.
 
@@ -260,26 +369,9 @@ To use it as the gyroscope of a PS4 controller, with an emulator, or with the bu
 3. Windows also moves its pointer with them. Click Keep them to stop that. It gives the mouse inside the controller the plain HID driver that comes with Windows, needs an administrator, and has to be done once for each USB port. Give them back undoes it.
 4. Click Measure and turn the controller by a quarter, so that the tool knows its speed.
 
-## Rear buttons and paddles
-
-Click Detect and follow the steps: let go of the controller for a second, then press each button twice when asked. The + next to it adds any other button, on the front or in the middle, up to eight.
-
-During that time the tool listens to everything the controller says to the PC: keyboard keys, and each bit of its own messages. It leaves out what moves by itself, and keeps the bit that follows your presses. If an ordinary button moved with it, it asks for the real one to tell them apart. Afterwards it only listens to the part it needs, and remembers the buttons for this model.
-
-Two cases can't be solved by a program on the PC:
-
-- The paddle is a copy of A, B or another button made inside the controller. The PC receives A and nothing else. The tool says so.
-- The paddle sends nothing at all, like those of the G7 Pro without a key in Nexus (step 3).
-
-In both cases, give the paddle a function or a keyboard key with the app or the shortcut of the controller, then click Detect again. Each button needs its own.
-
-A rule belongs to a button name, such as L4. With another controller that has an L4 too, the same rule works without doing anything. If that controller has no such button, the list says so.
-
-The GameSir Tarantula Pro needs none of this on its cable, in PC mode: L4 and R4 are there as soon as it is plugged in, without giving them anything first. It only talks about them when asked, so the tool sends it the same request as GameSir Connect, which it forgets once unplugged. The messages of a real one were recorded by cable to check it. Its wireless receiver has not been tried.
-
-Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing at all for its paddles. No program can read them that way, so the tool asks for the cable.
-
 ## Keyboard and mouse
+
+![The keyboard and the mouse as a controller](keys.png)
 
 For a game that only takes a controller, or for a second player without one.
 
@@ -304,19 +396,16 @@ The tool only looks for the keys that have a button. It listens while it is star
 
 This has been tested with simulated keys and movements, not in a game yet.
 
-## Feel the sound of the game
+## Profiles
 
-In the Triggers tab, under Vibration, turn on "Feel the sound of the game". Deep sounds like explosions and engines turn the strong motor, sharp ones like shots turn the light one. It works with any controller that vibrates. When the game sends its own vibration too, the strongest of the two is felt.
+A profile holds the rules and the settings. The + next to Profiles makes an empty one or the Desktop one, and the menu of each profile has the rest.
 
-"Strength" is how hard it shakes. "Quiet sounds" is how small a sound can be and still be felt: lower it to only keep the big impacts. The bar below moves with what you hear, so both can be set with the game running behind. The volume of the PC doesn't matter.
+- **Switch on with a game**: it comes on when the game is in front, and can start a program with it.
+- **Come back to it after a game**: this one becomes the base profile. It comes back when you leave a game that has its own.
+- **Desktop**: the left stick moves the mouse, the right one scrolls, A clicks, X is the right click, and the D-pad gives the arrows.
+- **Copy a rule**: the copy button of a rule asks where: another button, one of your profiles, all of them, or a new one. If the other profile already has a rule for this button, the copy takes its place, and Cancel brings the old one back.
 
-Only the program in front is heard, not your music or a call in another program. Voices from the chat of the game itself are part of its sound, but they are mostly left out. The sound is turned into two levels right away: it is not recorded or sent. Nothing is added to the game, Windows gives its sound to the tool. Versions of Windows that can't separate programs give all the sounds of the PC, and the page says so.
-
-It needs the completely hidden mode. If the controller isn't touched for three minutes, it stays still until the next press.
-
-It has been felt in a game with a G7 Pro. With two controllers that play as one, the vibration of the second has only been tested with simulated ones.
-
-## Share a profile
+### Share a profile
 
 In the menu of a profile, "Share with a code" shows a line of text that starts with `MB1-`, with a button to copy it. Paste it in a message. Your friend copies that message, then presses Ctrl + V in the window of the tool, or chooses "Paste a code from a friend" in the + menu. Words around the code don't matter.
 
@@ -324,13 +413,9 @@ The code holds the rules, the settings, and the name of the program of the game 
 
 A rule that starts a program or uses the Windows key arrives switched off, from a code or from a file. Look at it before switching it on.
 
-## Radial menu
-
-Choose Radial menu in a rule. Hold the button: a wheel shows up in the middle of the screen. Push the stick towards a choice and let go of the button to send it. With the stick back in the middle, nothing is sent. The game doesn't receive that stick until it is back in the middle.
-
-The wheel is a window drawn over the game. Nothing is added to the game itself, so it can't be seen in exclusive full screen: choose borderless window in the game. In simple mode, the stick still moves the view.
-
 ## Over the game
+
+![The controller drawn over the game](overlay.png)
 
 The messages and the controller are turned on and off in the App tab, under "Over the game". "Edit" there opens the edit mode over the whole screen: drag them to where you want them, pull a corner to resize, and choose their colours in the panel. Enter keeps the changes, Esc drops them. The place suits any screen, whatever its size.
 
