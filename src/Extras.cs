@@ -345,7 +345,7 @@ namespace MoreBetter
         void WatchExtras(double now)
         {
             ReadBattery();
-            if (!loading && now >= nextUpdate) { nextUpdate = now + 3600000; LookForUpdate(); }
+            if (!loading && now >= nextUpdate) { LookForUpdate(nextUpdate == 0); nextUpdate = now + 3600000; }
             var seat = GyroSeat;
             var moving = seat != null ? seat.Pad : Several ? null : Seen;
             if (moving != null && moving.Id != gyroPad) { gyroPad = moving.Id; pads.FromMouse.Forget(); }

@@ -175,6 +175,9 @@ namespace MoreBetter
         public int Pid { get; private set; }
         public bool Bluetooth { get; internal set; }
         public bool Ended { get { return ended; } }
+        // Bluetooth addresses of GameSir controllers start like this.
+        const string GameSirAddress = "A05A5E";
+        public readonly bool Poses;
 
         readonly object gate = new object();
         readonly AutoResetEvent wake = new AutoResetEvent(false);
@@ -202,6 +205,7 @@ namespace MoreBetter
         {
             Path = path; Vid = vid; Pid = pid; Slot = slot;
             dualSense = vid == Models.Sony && Models.IsDualSense(pid);
+            Poses = DeviceTree.OwnNumber(DeviceTree.Unit(Hid.DeviceOf(path))).StartsWith(GameSirAddress);
             writer = Work.Make("sony write", WriteLoop);
             reader = Work.Make("sony read", ReadLoop, ThreadPriority.AboveNormal);
             reader.Start();
@@ -445,7 +449,7 @@ namespace MoreBetter
                 if (unchecked(now - scannedAt) >= ScanMs) { scannedAt = now; Scan(now); }
                 shown = JoyPair.Join(open, Apart).ToArray();
             }
-            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging }).ToList();
+            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging, Poses = p is SonyPad && ((SonyPad)p).Poses }).ToList();
         }
 
         public string[] UnitsOf(int slot)

@@ -266,7 +266,7 @@ namespace MoreBetter
             timer.Tick += (s, e) => Tick();
             timer.Interval = TimeSpan.FromMilliseconds(16);
             timer.Start();
-            autoPending = config.StartOnOpen;
+            autoPending = config.StartOnOpen || Updater.Resumes;
             if (problem != null) Toast(problem, isProblem: true);
         }
 
@@ -738,11 +738,14 @@ namespace MoreBetter
             padDot.Fill = Ui.Brush(found ? "Accent" : "Red");
             padText.Text = seen != null ? NameOf(chosen) + (battery >= 0 ? ", " + BatteryText() : "") : L.T("Not plugged in");
             bool standard = StandardMode, other = seen != null && !Models.IsG7Pro(seen.Pid);
-            Get<FrameworkElement>("RearBox").Visibility = seen != null && seen.IsReadHere ? Visibility.Collapsed : Visibility.Visible;
-            rearHelp.Text = standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
+            bool poses = seen != null && seen.Poses;
+            Get<FrameworkElement>("RearBox").Visibility = seen != null && seen.IsReadHere && !poses ? Visibility.Collapsed : Visibility.Visible;
+            Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses ? Visibility.Collapsed : Visibility.Visible;
+            rearHelp.Text = poses ? L.T("Over Bluetooth, this controller passes itself off as a PS4 one and doesn't send its paddles. Connect it with its cable, in PC mode, to use them.")
+                : standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
                 : rearChips.Count == 0 && other ? L.T("Paddles or other extra buttons? Click Detect, even if the tool doesn't know this controller.")
                 : rearChips.Count == 0 ? L.T("Press a rear button: it will show up here. If not, assign it a key in GameSir Nexus.") : "";
-            rearHelp.Foreground = Ui.Brush(standard ? "Amber" : "Muted");
+            rearHelp.Foreground = Ui.Brush(standard || poses ? "Amber" : "Muted");
             rearHelp.Visibility = rearHelp.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             Title = running && found ? L.T("{0} (active)", AppName) : AppName;
             tray.Update(running, title);
@@ -760,7 +763,7 @@ namespace MoreBetter
             if (show) { editingIn = config.Profile; tabs[0].IsChecked = true; }
             ShowPage(false);
             if (show != was) { if (show) Motion.Enter(editorHost, 28, 0); else Motion.Enter(pagesBox, -28, 0); }
-            toast.Margin = new Thickness(0, 0, 0, show ? 84 : 24);
+            PlaceToast();
             if (show) HideToast(); else Keyboard.ClearFocus();
         }
 

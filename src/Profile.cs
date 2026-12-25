@@ -465,6 +465,8 @@ namespace MoreBetter
         // Two Joy-Con for two players instead of one controller.
         public bool JoyConsApart;
         public string AskedOn = "";
+        // The day the last offer was put off: it comes back the next one.
+        public string LaterOn = "";
         // Bluetooth: turned off after this many minutes without a press (0 never), or when the tool stops.
         public int IdleMinutes;
         public bool OffOnStop;
@@ -507,6 +509,7 @@ namespace MoreBetter
             Window = Window ?? new double[0];
             Controller = Controller ?? "";
             AskedOn = AskedOn ?? "";
+            LaterOn = LaterOn ?? "";
             if (!(GyroScale >= MouseGyro.LeastScale && GyroScale <= MouseGyro.MostScale)) GyroScale = 0;
             Theme = Palette.Find(Theme).Id;
             System.Windows.Media.Color ignored;

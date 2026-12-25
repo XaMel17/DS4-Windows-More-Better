@@ -139,8 +139,10 @@ namespace MoreBetter
         // Those of the first versions belong to the G7 Pro, or to a controller without a name.
         Dictionary<string, string> Taught(Seat s)
         {
-            if (s != null && s.Setup.Rear.Count > 0) return s.Setup.Rear;
-            return s == null || Models.IsG7Pro(s.Pad.Pid) || !s.Pad.IsGameSir ? config.Rear : new Dictionary<string, string>();
+            if (s == null) return config.Rear;
+            var known = s.Setup.Rear.Count > 0 ? s.Setup.Rear : Models.IsG7Pro(s.Pad.Pid) || !s.Pad.IsGameSir ? config.Rear : new Dictionary<string, string>();
+            var own = Models.OwnRear(s.Pad).Where(r => !known.ContainsKey(r.Key) && !known.ContainsValue(r.Value)).ToList();
+            return own.Count == 0 ? known : known.Concat(own).ToDictionary(r => r.Key, r => r.Value);
         }
 
         // Every rear button, with the key it would type when nothing says otherwise.
@@ -249,7 +251,8 @@ namespace MoreBetter
             else if (step == PaddleFinder.Step.Copy)
                 Toast(L.T("This button sends {0}: the controller copies it by itself, and the PC can't tell them apart. Give it another function, or a keyboard key, with the app or the shortcut of the controller.", Labels.Short(finder.Copied)), isProblem: true);
             else if (step == PaddleFinder.Step.Nothing)
-                Toast(L.T("Nothing reaches the PC when you press it. Give it a function or a keyboard key with the app of the controller, then click Detect again."), isProblem: true);
+                Toast(Seen != null && Seen.Wireless ? L.T("Over Bluetooth, this controller sends nothing when you press it. Connect it with its cable, then click Detect again.")
+                    : L.T("Nothing reaches the PC when you press it. Give it a function or a keyboard key with the app of the controller, then click Detect again."), isProblem: true);
             else toastText.Text = FinderText(name);
         }
 

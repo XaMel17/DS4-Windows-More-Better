@@ -44,7 +44,7 @@ namespace MoreBetter
         // Some controllers only talk about their extra buttons when asked, as their own app does. Forgotten once unplugged.
         static readonly byte[] TellOn = { 7, 4, 0x0A, 2, 1 }, TellOff = { 7, 4, 0x0A, 2, 0 };
         const string TellSide = "MI_01&COL04";
-        static bool MustBeAsked(PadInfo pad) { return pad.IsGameSir && pad.Pid == 0x1050; }
+        static bool MustBeAsked(PadInfo pad) { return pad.IsGameSir && pad.Pid == Models.TarantulaPro; }
 
         static readonly Regex Place = new Regex(@"(MI_\d+)?&?(COL\d+)?(?=\\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -306,11 +306,12 @@ namespace MoreBetter
                     Forget(now);
                     return step = Step.Compare;
                 }
-                if (held.Count == 0 && presses.Count == 0 && moved.Count > 0)
+                if (held.Count == 0 && copies.Count == 0 && moved.Count > 0)
                 {
                     var both = moved.Where(m => candidates.Contains(m.Signal)).ToList();
                     if (both.Count > 0) return Find(both[0].Signal);
                     if (!moved[0].Doubtful && moved.All(m => Together(m.Ends, moved[0].Ends))) return Find(moved[0].Signal);
+                    if (presses.Count > 0) return step; // an ordinary button may be on its way to a second press
                     candidates = moved.Select(m => m.Signal).ToList();
                     Forget(now);
                     return step = Step.Repeat;

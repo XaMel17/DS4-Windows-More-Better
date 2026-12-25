@@ -59,6 +59,54 @@ namespace MoreBetter
         {
             Finding();
             PaddleWindow(folder);
+            KnownPaddles(folder);
+        }
+
+        // A Tarantula Pro on its cable, with messages of a real one.
+        static void KnownPaddles(string folder)
+        {
+            const string side = "MI_01&COL04", rest = "061a0a03787e7a820000000000004000d706870ff5013afdaa013e00", left = "061a0a03787e7a820000000000014000d706870ff5013afdaa013e00", right = "061a0a03787e7a820000000000024000d706870ff5013afdaa013e00";
+            var work = Path.Combine(folder, "tarantula");
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            var pads = new FakePads { Product = Models.TarantulaPro };
+            var outs = new List<FakeOut>();
+            var services = new SafeServices(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } };
+            var w = OpenWindow(services);
+            var root = (FrameworkElement)w.Content;
+            Action<string> say = hex => { var r = new byte[64]; for (int i = 0; i < hex.Length / 2; i++) r[i] = Convert.ToByte(hex.Substring(2 * i, 2), 16); services.Ears.Last().Say(side, r); Pump(40); };
+            Check(WaitFor(() => services.Ears.Count == 1 && services.Ears[0].Started, 2000) && services.Ears[0].Sides.Single() == side && w.Learning == null, "Tarantula Pro on its cable: read at once, nothing asked");
+            Check(Labels.Source("BIT:" + side + ":6:13:0") == "L4" && Labels.Source("BIT:" + side + ":6:13:1") == "R4" && Find<Panel>(root, "RearList").Children.Count == 2, "its two paddles are there by themselves");
+            Shoot(w, Path.Combine(folder, "4-tarantula.png"));
+            w.Config.Profile.Rules.Add(new Rule { Source = "BIT:" + side + ":6:13:0", Mode = RuleMode.Remap, Target = "X" });
+            w.Config.Profile.Rules.Add(new Rule { Source = "BIT:" + side + ":6:13:1", Mode = RuleMode.Remap, Target = "B" });
+            w.SwitchProfile(w.Config.Profile, null);
+            w.StartAsync().Wait(1);
+            WaitFor(() => !w.Busy && outs.Count == 1);
+            say(rest); say(left);
+            Check(outs[0].Last.SameAs(With(Btn.X)), "left paddle: its rule");
+            say(right);
+            Check(outs[0].Last.SameAs(With(Btn.B)), "right paddle: its own");
+            say(rest);
+            Check(outs[0].Last.SameAs(new Pad()), "let go: nothing left");
+            w.StopAsync().Wait(1);
+            WaitFor(() => !w.Busy);
+
+            pads.Present = false;
+            WaitFor(() => services.Ears.All(x => x.Disposed), 2000);
+            var fake = new PadInfo { Slot = HidPads.FirstSlot, Vid = Models.Sony, Pid = Models.DualShock4, Wireless = true, Poses = true };
+            lock (pads.Others) pads.Others.Add(fake);
+            var help = Find<TextBlock>(root, "RearHelp");
+            Check(WaitFor(() => help.Text.StartsWith("Over Bluetooth"), 3000) && help.IsVisible && !Find<Button>(root, "DetectRear").IsVisible, "the same one over Bluetooth, disguised as a PS4 one: the cable is advised");
+            Check(Labels.Source("BIT:" + side + ":6:13:1") == "R4", "its rules keep the names of the paddles");
+            Shoot(w, Path.Combine(folder, "5-bluetooth.png"));
+            lock (pads.Others) { pads.Others.Clear(); pads.Others.Add(new PadInfo { Slot = HidPads.FirstSlot, Vid = Models.Sony, Pid = Models.DualShock4, Wireless = true }); }
+            Check(WaitFor(() => !Find<FrameworkElement>(root, "RearBox").IsVisible, 3000), "a real PS4 controller: nothing about paddles");
+            w.SetLanguage(L.French);
+            Pump(50);
+            Check(L.Missing.Count == 0, "no missing translation " + string.Join(" / ", L.Missing));
+            w.SetLanguage(L.English);
+            w.Close();
+            Pump(50);
         }
 
         static void Finding()
@@ -145,6 +193,12 @@ namespace MoreBetter
             Check(t.Finder.Now == PaddleFinder.Step.Press, "a stick, two bits at once or a single press prove nothing");
             t.Run(16000);
             Check(t.Finder.Now == PaddleFinder.Step.Nothing, "nothing comes: it gives up after a while");
+
+            t = new Talker();
+            t.Run(1300);
+            t.Pads = new[] { Btn.A }; t.Run(100); t.Pads = new Btn[0]; t.Run(300);
+            t.Twice(() => t.High = 2, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:1", "an ordinary button pressed once before doesn't stop the search: " + t.Finder.Signal);
 
             t = new Talker("BIT:MI_01&COL04:6:6:3", "KEY:98");
             t.Run(1300);

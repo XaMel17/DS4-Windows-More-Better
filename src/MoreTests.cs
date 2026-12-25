@@ -82,7 +82,8 @@ namespace MoreBetter
             public bool Blocked;
             public override Release Ask() { Asked++; if (Fails) throw new System.Net.WebException("no network"); return Answer; }
             public override void Install(Release r, string exe, Action<double> progress) { progress(.5); if (Fails) throw new IOException("disk"); Installed++; }
-            public override void Restart(string exe) { if (Blocked) throw new System.ComponentModel.Win32Exception(5); Restarted++; }
+            public bool Resumed;
+            public override void Restart(string exe, bool running) { Resumed = running; if (Blocked) throw new System.ComponentModel.Win32Exception(5); Restarted++; }
             public override void Undo(string exe) { Undone++; }
         }
 

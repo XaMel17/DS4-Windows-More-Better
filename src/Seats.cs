@@ -143,7 +143,7 @@ namespace MoreBetter
         // Extra buttons found by Detect that Windows doesn't show as keys.
         void Listen(Seat s)
         {
-            var bits = s.Slot < 0 || finder != null && s == chosen ? new List<BitSignal>() : s.Setup.Rear.Values.Select(BitSignal.Read).Where(b => b != null).ToList();
+            var bits = s.Slot < 0 || finder != null && s == chosen ? new List<BitSignal>() : Taught(s).Values.Select(BitSignal.Read).Where(b => b != null).ToList();
             bool twin = seats.Any(o => o != s && o.Pad.Id == s.Pad.Id);
             var unit = raw.UnitOf(s.Slot);
             if (twin && unit == null) bits.Clear(); // nothing says yet which one it is

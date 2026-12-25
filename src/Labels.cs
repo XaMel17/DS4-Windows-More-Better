@@ -112,7 +112,7 @@ namespace MoreBetter
             string name;
             var parts = Rule.Parts(s);
             if (parts.Length > 1) return string.Join(" + ", parts.Select(Source));
-            return s != null && (Names.TryGetValue(s, out name) || Rear.TryGetValue(s, out name)) ? name : Signal(s);
+            return s != null && (Names.TryGetValue(s, out name) || Rear.TryGetValue(s, out name)) ? name : Models.OwnRearName(s) ?? Signal(s);
         }
 
         public static string With(string source, string hold) { return hold.Length == 0 ? source : L.T("{0} with {1} held", source, Source(hold)); }

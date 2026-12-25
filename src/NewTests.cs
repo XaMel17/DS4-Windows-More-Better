@@ -132,23 +132,43 @@ namespace MoreBetter
 
             // Options: readings, update, languages.
             Click(Find<RadioButton>(root, "TabOptions"));
-            Check(services.Page.Asked <= 1, "GitHub asked once at most");
+            Check(services.Page.Asked == 1 && !Find<FrameworkElement>(root, "Offer").IsVisible && !Find<Button>(root, "CheckUpdate").IsVisible, "GitHub asked once, by itself: nothing newer, nothing shown");
             Click(Find<Button>(root, "ShowReadings"));
             pads.Now = new Pad { LX = 16384, RT = 77 };
             Check(WaitFor(() => Find<TextBlock>(root, "Readings").Text.Contains("50") && Find<TextBlock>(root, "Readings").Text.Contains("77")), "exact values of the controller");
             services.Page.Answer = new Release { Version = new Version(99, 1), Page = "https://github.com/", Address = "https://github.com/x.exe", Bytes = 10 };
-            Click(Find<Button>(root, "CheckUpdate"));
-            Check(WaitFor(() => Find<TextBlock>(root, "UpdateText").Text.Contains("99.1")) && (string)Find<Button>(root, "CheckUpdate").Content == "Update", "new version offered");
+            Func<bool> offered = () => Find<FrameworkElement>(root, "Offer").IsVisible;
+            var ignored = w.AskForUpdate();
+            Check(WaitFor(offered) && Find<TextBlock>(root, "OfferText").Text.Contains("99.1") && (string)Find<Button>(root, "OfferInstall").Content == "Install", "a newer version: the popup offers it (" + Find<TextBlock>(root, "OfferText").Text + ")");
+            Pump(350);
+            Shoot(w, Path.Combine(folder, "8-offer.png"));
+            w.Toast("Something to say meanwhile, long enough to be as wide as a message of the tool can be, over two lines.");
+            Pump(300);
+            var offer = Find<FrameworkElement>(root, "Offer"); var said = Find<FrameworkElement>(root, "Toast");
+            Check(said.TranslatePoint(new Point(0, said.ActualHeight), root).Y <= offer.TranslatePoint(new Point(), root).Y, "messages stay above it");
+            Click(Find<Button>(root, "OfferLater"));
+            Check(!offered() && Config.Load(path).LaterOn.Length > 0 && services.Page.Installed == 0, "later: closed, nothing installed");
+            ignored = w.AskForUpdate();
+            Pump(300);
+            Check(!offered(), "not offered again the same day");
+            Check(Find<TextBlock>(root, "UpdateText").Text.Contains("99.1") && (string)Find<Button>(root, "CheckUpdate").Content == "Install" && Find<Button>(root, "CheckUpdate").IsVisible, "but still there in the options");
+            w.Config.LaterOn = "2026-01-01";
+            ignored = w.AskForUpdate();
+            Check(WaitFor(offered), "offered again another day");
+            Click(Find<CheckBox>(root, "Updates"));
+            int before = services.Page.Asked;
+            Check(!offered() && !w.Config.Updates, "turned off in the options: closed");
+            ignored = w.AskForUpdate();
+            Pump(300);
+            Check(!offered(), "and it stays closed");
+            Click(Find<CheckBox>(root, "Updates"));
+            Check(WaitFor(offered) && services.Page.Asked > before + 1, "turned on: asked at once");
             Bottom(w, "OptionsPage");
             Shoot(w, Path.Combine(folder, "8-options.png"));
             Check(w.Config.AskedOn.Length > 0, "asked for the day, GitHub having answered");
             services.Page.Fails = true;
-            w.Config.AskedOn = "";
-            var ignored = w.AskForUpdate(false);
-            Pump(300);
-            Check(w.Config.AskedOn == "", "no network: asked again later");
-            Click(Find<Button>(root, "CheckUpdate"));
-            Check(WaitFor(() => Find<FrameworkElement>(root, "Toast").IsVisible && Find<TextBlock>(root, "ToastText").Text.Contains("disk")) && w.IsVisible, "it can't be installed: said, and the tool goes on");
+            Click(Find<Button>(root, "OfferInstall"));
+            Check(WaitFor(() => Find<FrameworkElement>(root, "Toast").IsVisible && Find<TextBlock>(root, "ToastText").Text.Contains("disk")) && w.IsVisible && Find<Button>(root, "OfferInstall").IsEnabled, "it can't be installed: said, and the tool goes on");
             services.Page.Fails = false;
             pads.Now = new Pad();
 
@@ -172,13 +192,13 @@ namespace MoreBetter
             services.Page.Installed = 0;
             Click(Find<RadioButton>(root, "TabOptions"));
             services.Page.Blocked = true;
-            Click(Find<Button>(root, "CheckUpdate"));
+            Click(Find<Button>(root, "OfferInstall"));
             Check(WaitFor(() => services.Page.Undone == 1 && outs.Count == 2 && !w.Busy, 5000) && w.IsVisible && Find<TextBlock>(root, "ToastText").Text.Contains("could not be installed"), "the new version can't be opened: the old one is put back and goes on");
             services.Page.Blocked = false;
             services.Page.Installed = 0;
             game = outs[1];
-            Click(Find<Button>(root, "CheckUpdate"));
-            Check(WaitFor(() => services.Page.Installed == 1 && services.Page.Restarted == 1 && !w.IsVisible, 5000) && game.Disposed, "update installed: the tool stops, closes and starts again");
+            Click(Find<Button>(root, "OfferInstall"));
+            Check(WaitFor(() => services.Page.Installed == 1 && services.Page.Restarted == 1 && !w.IsVisible, 5000) && game.Disposed && services.Page.Resumed, "update installed: the tool stops, closes, and the new one goes on");
         }
 
         static void Bottom(MainWindow w, string page)

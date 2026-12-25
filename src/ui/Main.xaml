@@ -414,7 +414,7 @@
               </StackPanel>
             </DockPanel>
             <CheckBox x:Name="Updates" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-                      <StackPanel><TextBlock Text="Look for a new version"/><TextBlock Style="{StaticResource Help}" Text="Once a day, on the GitHub page of the tool. Nothing about you or your PC is sent."/></StackPanel>
+                      <StackPanel><TextBlock Text="Tell me when a new version is out"/><TextBlock Style="{StaticResource Help}" Text="The tool looks at its GitHub page when it opens, then once a day. Nothing about you or your PC is sent, and nothing is installed without your click."/></StackPanel>
             </CheckBox>
           </StackPanel>
         </Border>
@@ -432,6 +432,28 @@
         <TextBlock x:Name="ToastIcon" DockPanel.Dock="Left" Style="{StaticResource Icon}" Margin="0,0,10,0"/>
         <TextBlock x:Name="ToastText" TextWrapping="Wrap" VerticalAlignment="Center"/>
       </DockPanel>
+    </Border>
+
+    <Border x:Name="Offer" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" Width="348" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="18,14,14,14" Visibility="Collapsed">
+      <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.35"/></Border.Effect>
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="OfferClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE711;" ToolTip="Close" VerticalAlignment="Top" Margin="8,-6,-4,0"/>
+          <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE896;" Foreground="{StaticResource Accent}" FontSize="18" VerticalAlignment="Top" Margin="0,1,12,0"/>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="New version available"/>
+            <TextBlock x:Name="OfferText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+          </StackPanel>
+        </DockPanel>
+        <Border x:Name="OfferTrack" Height="4" CornerRadius="2" Background="{StaticResource Line}" Margin="0,14,4,0" Visibility="Collapsed">
+          <Border x:Name="OfferDone" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource Accent}" Width="0"/>
+        </Border>
+        <DockPanel x:Name="OfferButtons" Margin="0,14,4,0" LastChildFill="False">
+          <Button x:Name="OfferInstall" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="8,0,0,0"/>
+          <Button x:Name="OfferLater" DockPanel.Dock="Right" Style="{StaticResource Button}" Content="Later"/>
+          <Button x:Name="OfferNews" DockPanel.Dock="Left" Style="{StaticResource Quiet}" Content="What's new" Margin="-10,0,0,0"/>
+        </DockPanel>
+      </StackPanel>
     </Border>
   </Grid>
 </Grid>

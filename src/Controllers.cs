@@ -14,6 +14,8 @@ namespace MoreBetter
         // In percent, below 0 when the controller does not say.
         public int Battery = -1;
         public bool Charging;
+        // A controller of another maker that calls itself a PS4 one, and keeps its paddles to itself.
+        public bool Poses;
 
         public string Id { get { return Vid.ToString("X4") + ":" + Pid.ToString("X4"); } }
         public string Name { get { return Models.Name(Vid, Pid); } }
@@ -49,6 +51,7 @@ namespace MoreBetter
     static class Models
     {
         public const int GameSir = 0x3537, Microsoft = 0x045E, Sony = 0x054C, Xbox360 = 0x028E, AnyXboxOne = 0x02FF, DualShock4 = 0x05C4, DualShock3 = 0x0268;
+        public const int TarantulaPro = 0x1050; // on its cable
         public const int Nintendo = 0x057E, SwitchPro = 0x2009, LeftJoyCon = 0x2006, RightJoyCon = 0x2007, JoyCons = 0x200E;
         // The driver that lets Windows use PS3 controllers.
         public const int MiniDriver = 0x7331;
@@ -61,7 +64,7 @@ namespace MoreBetter
             Tuple.Create(GameSir, "GameSir G7 Pro 8K", new[] { 0x0913, 0x0914, 0x1032, 0x1033, 0x1034, 0x1035, 0x10B7, 0x10B9, 0x10C5, 0x10C6, 0x10C7, 0x10C8 }),
             Tuple.Create(GameSir, "GameSir G7 SE", new[] { 0x1010, 0x1069 }),
             Tuple.Create(GameSir, "GameSir Cyclone 2", new[] { 0x0575, 0x100B, 0x1053 }),
-            Tuple.Create(GameSir, "GameSir Tarantula Pro", new[] { 0x103C, 0x103D, 0x1050, 0x10FF }),
+            Tuple.Create(GameSir, "GameSir Tarantula Pro", new[] { 0x103C, 0x103D, TarantulaPro, 0x10FF }),
             Tuple.Create(GameSir, "GameSir Kaleid", new[] { 0x1012, 0x1086 }),
             Tuple.Create(GameSir, "GameSir Nova 2 Lite", new[] { 0x100F, 0x1098 }),
             Tuple.Create(GameSir, "GameSir Super Nova", new[] { 0x100E, 0x103E }),
@@ -125,6 +128,12 @@ namespace MoreBetter
             string x, y;
             return !Names.TryGetValue(GameSir << 16 | a, out x) || !Names.TryGetValue(GameSir << 16 | b, out y) || x == y;
         }
+
+        static readonly Dictionary<string, string> Paddles = new Dictionary<string, string> { { "L4", "BIT:MI_01&COL04:6:13:0" }, { "R4", "BIT:MI_01&COL04:6:13:1" } }, None = new Dictionary<string, string>();
+        // Rear buttons that need no search, because this controller tells about them.
+        public static Dictionary<string, string> OwnRear(PadInfo p) { return p.IsGameSir && p.Pid == TarantulaPro ? Paddles : None; }
+        // Said even when that controller is away.
+        public static string OwnRearName(string signal) { return Paddles.Where(r => r.Value == signal).Select(r => r.Key).FirstOrDefault(); }
 
         public static bool Knows(int vid, int pid) { return Names.ContainsKey(vid << 16 | pid); }
         public static bool IsPlayStation(int vid, int pid) { return vid == Sony && Knows(vid, pid) || PlayStationLike.ContainsKey(vid << 16 | pid); }

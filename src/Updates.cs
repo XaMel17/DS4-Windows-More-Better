@@ -26,8 +26,11 @@ namespace MoreBetter
     // Newer versions, from the page of the project on GitHub.
     public class Updater
     {
-        internal const string After = "--after", Owner = "https://github.com/XaMel17/", Project = "DS4-Windows-More-Better";
+        internal const string After = "--after", GoOn = "--go-on", Owner = "https://github.com/XaMel17/", Project = "DS4-Windows-More-Better";
         const string Latest = "https://api.github.com/repos/XaMel17/" + Project + "/releases/latest";
+
+        // This program has just replaced another version, which was running.
+        internal static bool Resumes;
 
         // Null when nothing was ever published.
         public virtual Release Ask()
@@ -91,7 +94,7 @@ namespace MoreBetter
             finally { if (File.Exists(next)) File.Delete(next); }
         }
 
-        public virtual void Restart(string exe) { using (Process.Start(new ProcessStartInfo(exe, After + " " + Process.GetCurrentProcess().Id) { UseShellExecute = false })) { } }
+        public virtual void Restart(string exe, bool running) { using (Process.Start(new ProcessStartInfo(exe, After + " " + Process.GetCurrentProcess().Id + (running ? " " + GoOn : "")) { UseShellExecute = false })) { } }
 
         internal static void WaitFor(string process)
         {
@@ -125,46 +128,77 @@ namespace MoreBetter
 
         void BuildUpdates()
         {
-            Option("Updates", on => { config.Updates = on; SaveConfig(); });
-            Get<Button>("CheckUpdate").Click += async (s, e) => { if (Updater.IsNewer(found)) await UpdateNow(); else await AskForUpdate(true); };
+            Option("Updates", on => { config.Updates = on; SaveConfig(); if (on) LookForUpdate(true); else ShowOffer(false); });
+            Get<Button>("CheckUpdate").Click += async (s, e) => await UpdateNow();
+            Get<Button>("OfferInstall").Click += async (s, e) => await UpdateNow();
+            Get<Button>("OfferNews").Click += (s, e) => Process.Start(found.Page);
+            Get<Button>("OfferLater").Click += (s, e) => PutOff();
+            Get<Button>("OfferClose").Click += (s, e) => PutOff();
+        }
+
+        static string Today { get { return DateTime.Now.ToString("yyyy-MM-dd"); } }
+
+        void PutOff()
+        {
+            ShowOffer(false);
+            config.LaterOn = Today;
+            SaveConfig();
+        }
+
+        void ShowOffer(bool show)
+        {
+            var offer = Get<FrameworkElement>("Offer");
+            bool was = offer.Visibility == Visibility.Visible;
+            offer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show && !was) Motion.Enter(offer, 0, 16);
+            PlaceToast();
+        }
+
+        // Above the offer and the buttons of the editor.
+        void PlaceToast()
+        {
+            var offer = Get<FrameworkElement>("Offer");
+            double free = EditorOpen ? 84 : 24;
+            offer.Margin = new Thickness(0, 0, 24, free);
+            offer.UpdateLayout();
+            toast.Margin = new Thickness(0, 0, 0, free + (offer.Visibility == Visibility.Visible ? offer.ActualHeight + 12 : 0));
         }
 
         void ShowUpdate()
         {
             Get<CheckBox>("Updates").IsChecked = config.Updates;
-            var button = Get<Button>("CheckUpdate");
             bool newer = Updater.IsNewer(found);
-            button.Content = newer ? (found.Address != null ? L.T("Update") : L.T("Open the page")) : L.T("Check now");
-            button.Style = Ui.Res<Style>(newer ? "Primary" : "Button");
-            button.IsEnabled = !asking && !updating;
+            var install = newer && found.Address == null ? L.T("Open the page") : L.T("Install");
+            foreach (var name in new[] { "CheckUpdate", "OfferInstall" }) { Get<Button>(name).Content = install; Get<Button>(name).IsEnabled = !updating; }
+            Get<Button>("CheckUpdate").Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("OfferLater").IsEnabled = Get<Button>("OfferClose").IsEnabled = !updating;
             var text = Get<TextBlock>("UpdateText");
-            text.Text = updating || !newer ? updateText : L.T("Version {0} is available.", found.Number);
+            text.Text = !newer ? "" : updating ? updateText : L.T("Version {0} is available.", found.Number);
             text.Visibility = text.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Get<TextBlock>("OfferText").Text = !newer ? "" : updating ? updateText : L.T("Version {0} is out, you have {1}. You can also keep yours.", found.Number, Release.Short(Updater.Mine));
+            Get<FrameworkElement>("OfferTrack").Visibility = updating ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        async void LookForUpdate()
+        // The page is asked when the tool opens, then once a day if it stays open.
+        async void LookForUpdate(bool opening)
         {
-            var today = DateTime.Now.ToString("yyyy-MM-dd");
-            if (!config.Updates || config.AskedOn == today) return;
-            if (!await AskForUpdate(false)) return;
-            config.AskedOn = today;
+            if (!config.Updates || !opening && config.AskedOn == Today) return;
+            if (!await AskForUpdate()) return;
+            config.AskedOn = Today;
             if (File.Exists(ConfigPath)) SaveConfig(); // nothing is written before the first setting
         }
 
-        internal async Task<bool> AskForUpdate(bool wanted)
+        internal async Task<bool> AskForUpdate()
         {
             if (asking || updating) return false;
             asking = true;
-            updateText = wanted ? L.T("One moment") : "";
-            ShowUpdate();
-            Exception error = null;
-            try { found = await Task.Run(() => services.Updater.Ask()); }
-            catch (Exception e) { error = e; }
+            bool answered = false;
+            try { found = await Task.Run(() => services.Updater.Ask()); answered = true; }
+            catch (Exception) { } // no network: asked again later
             asking = false;
-            updateText = !wanted ? "" : error != null ? L.T("GitHub can't be reached: {0}", error.Message) : L.T("You have the latest version.");
             ShowUpdate();
-            if (!wanted && Updater.IsNewer(found)) Toast(L.T("Version {0} is available.", found.Number), found.Address != null ? L.T("Update") : L.T("Open the page"), async () => await UpdateNow());
-            return error == null;
+            if (answered) ShowOffer(config.Updates && Updater.IsNewer(found) && config.LaterOn != Today);
+            return answered;
         }
 
         internal async Task UpdateNow()
@@ -173,8 +207,11 @@ namespace MoreBetter
             if (found.Address == null) { Process.Start(found.Page); return; }
             if (Installing || Busy) { Toast(L.T("One moment"), isProblem: true); return; }
             updating = true;
+            updateText = L.T("Downloading, {0}%", 0);
+            Get<FrameworkElement>("OfferDone").Width = 0;
+            ShowUpdate();
             Exception error = null;
-            try { await Task.Run(() => services.Updater.Install(found, exe, p => Dispatcher.BeginInvoke(new Action(() => { updateText = L.T("Downloading, {0}%", Math.Round(p * 100)); if (updating) ShowUpdate(); })))); }
+            try { await Task.Run(() => services.Updater.Install(found, exe, p => Dispatcher.BeginInvoke(new Action(() => Downloading(p))))); }
             catch (Exception e) { error = e; }
             updating = false;
             updateText = "";
@@ -182,13 +219,21 @@ namespace MoreBetter
             if (error != null) { NotInstalled(error); return; }
             bool was = state == RunState.Running;
             await StopAsync();
-            try { services.Updater.Restart(exe); }
+            try { services.Updater.Restart(exe, was); }
             catch (Exception e) { error = e; }
             if (error == null) { Close(); return; }
             try { services.Updater.Undo(exe); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (was) ToggleRun();
             NotInstalled(error);
+        }
+
+        void Downloading(double part)
+        {
+            if (!updating) return;
+            updateText = L.T("Downloading, {0}%", Math.Round(part * 100));
+            Get<FrameworkElement>("OfferDone").Width = Get<FrameworkElement>("OfferTrack").ActualWidth * part;
+            ShowUpdate();
         }
 
         void NotInstalled(Exception error) { Toast(L.T("The new version could not be installed: {0}", error.Message), L.T("Open the page"), () => Process.Start(found.Page), true); }

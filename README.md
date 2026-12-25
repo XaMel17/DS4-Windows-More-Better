@@ -56,7 +56,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Five themes and any accent colour
 - Exact values sent by the controller, to check a stick or a trigger
 - Backup of all the settings in one file
-- Looks for a new version once a day on this page, which can be turned off, and installs it when you click
+- Tells you when a new version is out, with a small popup: install it in one click, or keep yours. Can be turned off
 - English, French, Spanish, German, Italian and Portuguese
 
 ## Setup
@@ -182,7 +182,9 @@ Two cases can't be solved by a program on the PC:
 
 In both cases, give the paddle a function or a keyboard key with the app or the shortcut of the controller, then click Detect again. Each button needs its own.
 
-The GameSir Tarantula Pro only talks about its extra buttons when asked. The tool sends it the same request as GameSir Connect, which it forgets once unplugged. This has not been tried on a real one yet.
+The GameSir Tarantula Pro needs none of this on its cable, in PC mode: L4 and R4 are there as soon as it is plugged in, without giving them anything first. It only talks about them when asked, so the tool sends it the same request as GameSir Connect, which it forgets once unplugged. The messages of a real one were recorded by cable to check it. Its wireless receiver has not been tried.
+
+Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing at all for its paddles. No program can read them that way, so the tool asks for the cable.
 
 ## Good to know
 
