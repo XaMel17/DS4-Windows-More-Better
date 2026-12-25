@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace MoreBetter
 {
@@ -44,6 +45,32 @@ namespace MoreBetter
             Place(Btn.A, false, 184, 249, 192), Place(Btn.X, false, 214, 221, 177), Place(Btn.R3, false, 244, 210, 221), Place(Btn.Guide, false, 274, 163, 206, .3)
         }; }
 
+        static List<Note> JoyNotes() { return new List<Note>
+        {
+            Place(Btn.LT, true, 14, 74, 26), Place(Btn.LB, true, 46, 74, 56), Place(Btn.View, true, 72, 119, 89), Place(Btn.L3, true, 108, 85, 122), Place(Btn.Up, true, 152, 98, 159), Place(Btn.Left, true, 180, 78, 181),
+            Place(Btn.Down, true, 208, 97, 205), Place(Btn.Right, true, 236, 118, 190, .36), Place(Btn.Capture, true, 264, 113, 233),
+            Place(Btn.RT, false, 14, 246, 26), Place(Btn.RB, false, 46, 246, 56), Place(Btn.Menu, false, 72, 201, 89), Place(Btn.X, false, 94, 199, 123), Place(Btn.Y, false, 118, 225, 109), Place(Btn.B, false, 142, 242, 133),
+            Place(Btn.A, false, 166, 223, 153), Place(Btn.R3, false, 196, 236, 188), Place(Btn.Guide, false, 250, 207, 234)
+        }; }
+
+        // Held sideways: these places are those of the buttons of an Xbox controller.
+        static List<Note> LeftNotes() { return new List<Note>
+        {
+            Place(Btn.LB, true, 60, 72, 96), Place(Btn.Menu, true, 96, 52, 120), Place(Btn.RT, true, 130, 5, 138), Place(Btn.LT, true, 192, 22, 174), Place(Btn.L3, true, 218, 88, 168), Place(Btn.X, true, 246, 140, 158, .5),
+            Place(Btn.Y, false, 60, 172, 122), Place(Btn.RB, false, 88, 248, 96), Place(Btn.View, false, 116, 228, 128), Place(Btn.B, false, 148, 194, 150), Place(Btn.A, false, 200, 172, 179)
+        }; }
+
+        static List<Note> RightNotes() { return new List<Note>
+        {
+            Place(Btn.Y, true, 60, 214, 122), Place(Btn.LB, true, 88, 72, 96), Place(Btn.Guide, true, 124, 90, 128), Place(Btn.L3, true, 200, 141, 168), Place(Btn.X, true, 232, 194, 159, .36),
+            Place(Btn.RB, false, 88, 248, 96), Place(Btn.Menu, false, 112, 268, 120), Place(Btn.RT, false, 140, 315, 138), Place(Btn.LT, false, 192, 298, 174), Place(Btn.B, false, 224, 247, 158), Place(Btn.A, false, 252, 225, 179)
+        }; }
+
+        static List<Note> NotesOf(PadShape kind)
+        {
+            return kind == PadShape.PlayStation ? SonyNotes() : kind == PadShape.JoyCons ? JoyNotes() : kind == PadShape.LeftJoyCon ? LeftNotes() : kind == PadShape.RightJoyCon ? RightNotes() : XboxNotes();
+        }
+
         List<Note> notes = XboxNotes();
 
         static Note Place(Btn b, bool onLeft, double row, double x, double y, double slope = .6) { return new Note { Button = b, OnLeft = onLeft, Row = row, Spot = new Point(x, y), Slope = slope }; }
@@ -73,18 +100,21 @@ namespace MoreBetter
             view.Hovered += name => Hover(notes.FirstOrDefault(n => NameOf(n) == name));
             foreach (var n in notes) Build(n);
             SizeChanged += (s, e) => Arrange();
+            // Its size is not known while it is hidden, and Windows says nothing when it comes back the same.
+            IsVisibleChanged += (s, e) => { if (IsVisible) Dispatcher.BeginInvoke(new Action(Arrange), DispatcherPriority.Loaded); };
         }
 
         internal GamepadView View { get { return view; } }
+        internal double Zoom { get { return scale; } }
 
         // Also needed when only the names of the buttons change.
-        internal void SetLook(bool playStation)
+        internal void SetLook(PadShape kind)
         {
             foreach (var n in notes) Children.Remove(n.Control);
             hover = null;
-            view.PlayStation = playStation;
-            notes = playStation ? SonyNotes() : XboxNotes();
-            rows = playStation ? 294 : 322;
+            view.Kind = kind;
+            notes = NotesOf(kind);
+            rows = kind == PadShape.Xbox ? 322 : 294;
             foreach (var n in notes) Build(n);
             Arrange();
         }
@@ -161,6 +191,7 @@ namespace MoreBetter
 
         void Arrange()
         {
+            if (ActualWidth < 1 || ActualHeight < 1) return;
             double room = Math.Min(LabelWidth, Math.Max(120, ActualWidth * .22));
             scale = Math.Max(.1, Math.Min(MaxScale, Math.Min((ActualWidth - 2 * (room + Gap)) / W, ActualHeight / rows)));
             left = (ActualWidth - W * scale) / 2;

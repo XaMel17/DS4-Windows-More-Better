@@ -9,7 +9,7 @@
     </DockPanel>
     <UniformGrid Columns="2" Height="142" Margin="0,8,0,0">
       <g:StickView x:Name="Live" ToolTip="Ring: your thumb. Dot: what the game receives."/>
-      <g:CurveView x:Name="Curve" ToolTip="Drag the three points: dead zone, response, maximum. To the right: your movement. Upwards: what the game receives."/>
+      <g:CurveView x:Name="Curve" ToolTip="Drag the points: dead zone, response, maximum. To the right: your movement. Upwards: what the game receives."/>
     </UniformGrid>
     <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
 
@@ -23,6 +23,9 @@
       <TextBlock Text="Speed"/>
     </DockPanel>
     <Slider x:Name="Speed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed"/>
+    <CheckBox x:Name="Rush" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Faster and faster"/><TextBlock Style="{StaticResource Help}" Text="While the stick is pushed all the way."/></StackPanel>
+    </CheckBox>
     </StackPanel>
     <StackPanel x:Name="FlickRow">
     <DockPanel Margin="0,10,0,0">
@@ -30,6 +33,21 @@
       <TextBlock Text="Mouse distance of a full turn" ToolTip="Push the stick forward then make a full circle: the view must come back to the same place. Adjust until it does."/>
     </DockPanel>
     <Slider x:Name="FlickTurn" Minimum="500" Maximum="20000" SmallChange="100" LargeChange="500" TickFrequency="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Mouse distance of a full turn"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="FlickFromText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Starts at"/>
+    </DockPanel>
+    <Slider x:Name="FlickFrom" Minimum="50" Maximum="95" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Starts at"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="FlickMsText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Time of the turn"/>
+    </DockPanel>
+    <Slider x:Name="FlickMs" Minimum="0" Maximum="500" SmallChange="10" LargeChange="50" TickFrequency="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Time of the turn"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="FlickSkipText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Ignore a push close to the front" ToolTip="Pushed almost straight ahead, the stick does not turn the view."/>
+    </DockPanel>
+    <Slider x:Name="FlickSkip" Minimum="0" Maximum="60" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Ignore a push close to the front"/>
       <TextBlock Style="{StaticResource Help}" Text="Push the stick in a direction and the view turns there at once. Aim with the gyroscope."/>
     </StackPanel>
 
@@ -52,10 +70,11 @@
       <TextBlock Text="Response" ToolTip="Precise: fine movements near the centre, good for aiming. Fast: reacts strongly right away."/>
     </DockPanel>
     <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Margin="0,8,0,4">
-      <UniformGrid Columns="3">
+      <UniformGrid Columns="2">
         <RadioButton x:Name="CurveLinear" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 L 14,2" Content="Original"/>
         <RadioButton x:Name="CurvePrecise" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 C 9,13.5 13,10 14,2" Content="Precise"/>
         <RadioButton x:Name="CurveFast" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 C 3,6 7,2.5 14,2" Content="Fast"/>
+        <RadioButton x:Name="CurveOwn" Style="{StaticResource Segment}" Padding="2,6" g:Look.Icon="M 2,14 C 8,14 4,8 8,8 C 12,8 8,2 14,2" Content="Drawn" ToolTip="Drag the two points of the curve above."/>
       </UniformGrid>
     </Border>
     <Slider x:Name="Response" Style="{StaticResource Centered}" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Response"/>
@@ -77,6 +96,16 @@
     </DockPanel>
     <Slider x:Name="Max" Minimum="40" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Highest value sent"/>
     <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="VerticalText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Up and down" ToolTip="Speed up and down compared to left and right."/>
+    </DockPanel>
+    <Slider x:Name="Vertical" Style="{StaticResource Centered}" Minimum="0" Maximum="200" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Up and down"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="KickText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Quick movements go further" ToolTip="A quick push of the stick is made stronger for a moment. Slow movements stay the same."/>
+    </DockPanel>
+    <Slider x:Name="Kick" Minimum="0" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Quick movements go further"/>
+    <DockPanel Margin="0,10,0,0">
       <TextBlock x:Name="TurnText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
       <TextBlock Text="Rotation" ToolTip="For a stick that does not go straight up when you push it forward."/>
     </DockPanel>
@@ -92,11 +121,26 @@
     <CheckBox x:Name="Cross" Style="{StaticResource Switch}" Padding="0,8,12,8">
       <StackPanel><TextBlock Text="Dead zone for each direction"/><TextBlock Style="{StaticResource Help}" Text="Easier to go perfectly straight."/></StackPanel>
     </CheckBox>
+    <StackPanel x:Name="CrossRow">
+    <DockPanel Margin="0,2,0,0">
+      <TextBlock x:Name="CrossYText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Dead zone up and down"/>
+    </DockPanel>
+    <Slider x:Name="CrossY" Minimum="-1" Maximum="40" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Dead zone up and down"/>
+    </StackPanel>
     <CheckBox x:Name="Snap" Style="{StaticResource Switch}" Padding="0,8,12,8">
       <StackPanel><TextBlock Text="No rebound"/><TextBlock Style="{StaticResource Help}" Text="Ignores the small kick the other way when you let go of the stick."/></StackPanel>
     </CheckBox>
     <CheckBox x:Name="Centre" Style="{StaticResource Switch}" Padding="0,8,12,8">
       <StackPanel><TextBlock Text="Corrected centre"/><TextBlock Style="{StaticResource Help}" Text="For a worn stick that no longer rests in the middle. Measure sets it."/></StackPanel>
+    </CheckBox>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="EdgeText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Edge of the stick, for the rules" ToolTip="A rule can start when the stick is pushed all the way: choose from where."/>
+    </DockPanel>
+    <Slider x:Name="Edge" Minimum="20" Maximum="98" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Edge of the stick, for the rules"/>
+    <CheckBox x:Name="Inside" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Start before the edge instead"/><TextBlock Style="{StaticResource Help}" Text="The rule plays while the stick is pushed gently, to walk for example."/></StackPanel>
     </CheckBox>
     </StackPanel>
   </StackPanel>

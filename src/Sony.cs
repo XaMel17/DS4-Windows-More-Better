@@ -23,6 +23,8 @@ namespace MoreBetter
         static readonly Btn[] Extras = { Btn.Mute, Btn.FnLeft, Btn.FnRight, Btn.BackLeft, Btn.BackRight };
         static readonly int[] ExtraBits = { 2, 4, 5, 6, 7 };
 
+        public static short Side(byte v) { return (short)Axis(v); }
+        public static short Height(byte v) { return (short)Math.Min(32767, -Axis(v)); }
         static int Axis(byte v) { return v >= 128 ? (v - 128) * 32767 / 127 : (v - 128) * 256; }
 
         // "motion" is the whole report of a PS4 controller, with its gyroscope and touchpad. Null when the controller sends less.
@@ -39,10 +41,10 @@ namespace MoreBetter
             // Over Bluetooth, a PS5 controller first talks like a PS4 one.
             bool newer = dualSense && full;
             int buttons = start + (newer ? 7 : 4), triggers = start + (newer ? 4 : 7);
-            pad.LX = (short)Axis(r[start]);
-            pad.LY = (short)Math.Min(32767, -Axis(r[start + 1]));
-            pad.RX = (short)Axis(r[start + 2]);
-            pad.RY = (short)Math.Min(32767, -Axis(r[start + 3]));
+            pad.LX = Side(r[start]);
+            pad.LY = Height(r[start + 1]);
+            pad.RX = Side(r[start + 2]);
+            pad.RY = Height(r[start + 3]);
             pad.LT = r[triggers];
             pad.RT = r[triggers + 1];
             int hat = r[buttons] & 15, held = r[buttons] | r[buttons + 1] << 8 | r[buttons + 2] << 16;
@@ -163,12 +165,14 @@ namespace MoreBetter
     }
 
     // One controller. Reading and writing wait for the device, so each has its own thread.
-    sealed class SonyPad : IDisposable
+    sealed class SonyPad : IHidPad
     {
         const int UsbLength = 64, SilenceMs = 3000, Adapter = 0x0BA0;
 
-        public readonly string Path;
-        public readonly int Slot, Vid, Pid;
+        public string Path { get; private set; }
+        public int Slot { get; private set; }
+        public int Vid { get; private set; }
+        public int Pid { get; private set; }
         public bool Bluetooth { get; private set; }
         public bool Ended { get { return ended; } }
 
@@ -245,7 +249,8 @@ namespace MoreBetter
                     if (!Hid.HidD_GetPreparsedData(h, out data)) return;
                     Hid.HidP_GetCaps(data, caps);
                     Hid.HidD_FreePreparsedData(data);
-                    if (caps[0] != 5 || caps[1] != 1 || caps[2] < 10) return;
+                    // DsHidMini does not call the PS3 controller a gamepad, so that games leave it alone.
+                    if ((caps[0] != 5 || caps[1] != 1) && Vid != Models.MiniDriver || caps[2] < 10) return;
                     Bluetooth = caps[2] != UsbLength;
                     outputLength = caps[3];
                     if (Bluetooth) AskEverything(h, caps[4]);
@@ -292,7 +297,7 @@ namespace MoreBetter
         }
 
         // A stick at rest trembles a little.
-        static bool Moved(Pad a, Pad b)
+        internal static bool Moved(Pad a, Pad b)
         {
             const int stick = 3000;
             return a.Buttons != b.Buttons || a.LT != b.LT || a.RT != b.RT || Math.Abs(a.LX) > stick * 2 || Math.Abs(a.LY) > stick * 2 || Math.Abs(a.RX) > stick * 2 || Math.Abs(a.RY) > stick * 2;
@@ -333,12 +338,7 @@ namespace MoreBetter
         public bool TurnOff()
         {
             var h = input;
-            if (!Bluetooth || h == null || h.IsClosed) return false;
-            var text = new char[64];
-            long address;
-            if (!Hid.HidD_GetSerialNumberString(h, text, text.Length * 2)) return false;
-            var hex = new string(text).TrimEnd('\0').Replace(":", "").Replace("-", "");
-            return hex.Length == 12 && long.TryParse(hex, System.Globalization.NumberStyles.AllowHexSpecifier, null, out address) && BluetoothRadio.Disconnect(address);
+            return Bluetooth && h != null && !h.IsClosed && BluetoothRadio.TurnOff(h);
         }
 
         static void Send(SafeFileHandle h, byte[] report) { int written; Hid.WriteFile(h, report, report.Length, out written, IntPtr.Zero); }
@@ -368,6 +368,30 @@ namespace MoreBetter
 
         const uint DisconnectDevice = 0x41000C;
 
+        // False when Bluetooth is missing or turned off.
+        public static bool Present
+        {
+            get
+            {
+                int size = 4;
+                IntPtr radio, find = BluetoothFindFirstRadio(ref size, out radio);
+                if (find == IntPtr.Zero) return false;
+                CloseHandle(radio);
+                BluetoothFindRadioClose(find);
+                return true;
+            }
+        }
+
+        // The serial number of a wireless controller is its Bluetooth address.
+        public static bool TurnOff(SafeFileHandle h)
+        {
+            var text = new char[64];
+            long address;
+            if (!Hid.HidD_GetSerialNumberString(h, text, text.Length * 2)) return false;
+            var hex = new string(text).TrimEnd('\0').Replace(":", "").Replace("-", "");
+            return hex.Length == 12 && long.TryParse(hex, System.Globalization.NumberStyles.AllowHexSpecifier, null, out address) && Disconnect(address);
+        }
+
         public static bool Disconnect(long address)
         {
             int size = 4, ignored;
@@ -385,8 +409,8 @@ namespace MoreBetter
         }
     }
 
-    // PS4 and PS5 controllers are not XInput ones: they get the slots after the four of XInput.
-    sealed class SonyPads : IDisposable
+    // Controllers that are not XInput ones: they get the slots after the four of XInput.
+    sealed class HidPads : IDisposable
     {
         public const int FirstSlot = 4;
         const int ScanMs = 250, RetryMs = 2000;
@@ -394,14 +418,16 @@ namespace MoreBetter
 
         readonly object gate = new object();
         readonly Dictionary<string, int> refused = new Dictionary<string, int>();
-        volatile SonyPad[] open = new SonyPad[0];
+        volatile IHidPad[] open = new IHidPad[0], shown = new IHidPad[0];
+        // Two Joy-Con for two players, instead of one controller.
+        public volatile bool Apart;
         int scannedAt = Environment.TickCount - ScanMs;
 
-        public void SetLight(int slot, Color? color) { var p = At(slot); if (p != null) p.SetLight(color); }
+        public void SetLight(int slot, Color? color) { var p = At(slot) as SonyPad; if (p != null) p.SetLight(color); }
 
         public void Feel(int slot, TriggerSettings l, TriggerSettings r)
         {
-            var p = At(slot);
+            var p = At(slot) as SonyPad;
             var now = l.Feel + " " + l.Force + " " + r.Feel + " " + r.Force;
             if (p == null || now == p.Feel) return;
             p.Feel = now;
@@ -417,11 +443,12 @@ namespace MoreBetter
             {
                 int now = Environment.TickCount;
                 if (unchecked(now - scannedAt) >= ScanMs) { scannedAt = now; Scan(now); }
+                shown = JoyPair.Join(open, Apart).ToArray();
             }
-            return open.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging }).ToList();
+            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging }).ToList();
         }
 
-        SonyPad At(int slot) { return open.FirstOrDefault(p => p.Slot == slot); }
+        IHidPad At(int slot) { return shown.FirstOrDefault(p => p.Slot == slot); }
         public bool TryRead(int slot, out Pad pad) { var p = At(slot); if (p != null) return p.TryRead(out pad); pad = new Pad(); return false; }
         public byte[] Motion(int slot) { var p = At(slot); return p == null ? null : p.Motion; }
         public void Shake(int slot, byte large, byte small) { var p = At(slot); if (p != null) p.Shake(large, small); }
@@ -429,7 +456,7 @@ namespace MoreBetter
         void Scan(int now)
         {
             var paths = Hid.Paths();
-            var kept = new List<SonyPad>();
+            var kept = new List<IHidPad>();
             foreach (var p in open)
             {
                 if (!p.Ended && paths.Contains(p.Path)) { kept.Add(p); continue; }
@@ -439,14 +466,20 @@ namespace MoreBetter
             foreach (var path in paths)
             {
                 int vid, pid, when;
-                if (kept.Any(p => p.Path == path) || !DeviceTree.TryId(path, out vid, out pid) || !Models.IsPlayStation(vid, pid)) continue;
+                if (kept.Any(p => p.Path == path) || !DeviceTree.TryId(path, out vid, out pid) || !Models.IsReadHere(vid, pid)) continue;
                 if (refused.TryGetValue(path, out when) && unchecked(now - when) < RetryMs) continue;
                 if (!AllowVirtual && !DeviceTree.IsReal(Hid.DeviceOf(path))) continue; // the one made by this tool or another one
                 int slot = FirstSlot;
                 while (kept.Any(p => p.Slot == slot)) slot++;
-                kept.Add(new SonyPad(path, vid, pid, slot));
+                kept.Add(Open(path, vid, pid, slot));
             }
             open = kept.ToArray();
+        }
+
+        static IHidPad Open(string path, int vid, int pid, int slot)
+        {
+            if (vid == Models.Nintendo) return new SwitchPad(path, pid, slot, () => HidWire.Open(path));
+            return vid == Models.Sony && pid == Models.DualShock3 ? new OldSonyPad(path, slot) : (IHidPad)new SonyPad(path, vid, pid, slot);
         }
 
         public void Dispose()
@@ -454,7 +487,7 @@ namespace MoreBetter
             lock (gate)
             {
                 foreach (var p in open) p.Dispose();
-                open = new SonyPad[0];
+                open = shown = new IHidPad[0];
             }
         }
     }

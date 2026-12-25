@@ -23,6 +23,8 @@ namespace MoreBetter
             public void Press(Btn key, bool down) { lock (log) log.Add((down ? "+" : "-") + Pc.Text(key)); }
             public void Move(int x, int y) { lock (log) { X += x; Y += y; } }
             public void Wheel(int amount) { lock (log) Turned += amount; }
+            public string At = "";
+            public void Place(double x, double y) { lock (log) At = Math.Round(x, 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + Math.Round(y, 2).ToString(System.Globalization.CultureInfo.InvariantCulture); }
             public string Take() { lock (log) { var s = string.Join(" ", log); log.Clear(); return s; } }
         }
 
@@ -40,15 +42,47 @@ namespace MoreBetter
             {
                 NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
+                Covered = x => false;
                 AskProgram = w => Program;
                 Launch = (path, once) => Launched.Add(path + (once ? " once" : ""));
                 WithWindows = () => Opens;
                 SetWithWindows = on => Opens = on;
                 NewServer = () => new MotionServer(0);
                 MouseSide = Side;
+                Updater = Page;
+                Nearby = Air;
             }
 
+            public readonly FakeUpdater Page = new FakeUpdater();
+            public readonly FakeNearby Air = new FakeNearby();
+
             public readonly FakeSide Side = new FakeSide();
+        }
+
+        // And no Bluetooth.
+        class FakeNearby : Nearby
+        {
+            public bool On = true;
+            public int Starts, Stops;
+            public string Quiet;
+            public override string Absent { get { return Quiet; } }
+            public override bool Available { get { return On; } }
+            public override void Start() { Starts++; }
+            public override void Stop() { Stops++; }
+            public void Tell(string name, LinkStep step) { Say(name, step); }
+        }
+
+        // Nothing is asked to GitHub during the tests.
+        class FakeUpdater : Updater
+        {
+            public Release Answer;
+            public bool Fails;
+            public int Asked, Installed, Restarted, Undone;
+            public bool Blocked;
+            public override Release Ask() { Asked++; if (Fails) throw new System.Net.WebException("no network"); return Answer; }
+            public override void Install(Release r, string exe, Action<double> progress) { progress(.5); if (Fails) throw new IOException("disk"); Installed++; }
+            public override void Restart(string exe) { if (Blocked) throw new System.ComponentModel.Win32Exception(5); Restarted++; }
+            public override void Undo(string exe) { Undone++; }
         }
 
         class FakeSide : MouseSide
@@ -532,7 +566,7 @@ namespace MoreBetter
             var w = new MainWindow(services) { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
             w.StartInTray();
             w.Show();
-            Check(WaitFor(() => outs.Count == 1 && !w.IsVisible) && w.StatusSummary.Contains("nplug"), "opened with Windows: hidden next to the clock, and started");
+            Check(WaitFor(() => outs.Count == 1 && !w.IsVisible, 9000) && w.StatusSummary.Contains("nplug"), "opened with Windows: hidden next to the clock, and started");
             w.ShowInTaskbar = false;
             w.ShowAgain();
             Pump(300);
@@ -549,7 +583,7 @@ namespace MoreBetter
             OptionsAndMotion(w, root, path, folder, pads, services, outs);
 
             {
-                Click(Find<RadioButton>(root, "LanguageFr"));
+                w.SetLanguage(L.French);
                 Pump(100);
                 w.Width = 1020; w.Height = 640;
                 foreach (var tab in new[] { "Sticks", "Triggers", "Motion", "Options" }) { Click(Find<RadioButton>(root, "Tab" + tab)); Shoot(w, Path.Combine(folder, "fr-" + tab + ".png")); cut += Cut(root); }

@@ -377,7 +377,7 @@ namespace MoreBetter
         {
             int slot;
             if (s.Unit != null && units.TryGetValue(s.Unit, out slot)) return slot;
-            if (Models.IsPlayStation(s.Vid, s.Pid)) return Nobody;
+            if (Models.IsReadHere(s.Vid, s.Pid)) return Nobody;
             var same = pads.Where(p => p.Vid == s.Vid && p.Pid == s.Pid).ToList();
             if (same.Count == 0 && s.Vid == Models.GameSir)
             {
@@ -664,7 +664,7 @@ namespace MoreBetter
         // Windows sometimes gives the gamepad node a shared product ID, so the nodes above it are compared too.
         internal static List<List<string>> Pick(List<List<string>> chains, PadInfo pad)
         {
-            Func<string, bool, bool> match = (id, exact) => { int v, p; return DeviceTree.TryId(id, out v, out p) && v == pad.Vid && (!exact || p == pad.Pid); };
+            Func<string, bool, bool> match = (id, exact) => { int v, p; return DeviceTree.TryId(id, out v, out p) && (exact ? pad.Holds(v, p) : v == pad.Vid); };
             foreach (var exact in new[] { true, false })
             {
                 var found = chains.Where(c => c.Any(id => match(id, exact))).ToList();
@@ -695,6 +695,8 @@ namespace MoreBetter
             if (pad.SharesId) return new string[0]; // it would hide the virtual controller too
             var kinds = ids.Select(id => id.Substring(0, id.LastIndexOf('\\'))).SelectMany(k =>
             {
+                // The other Joy-Con may be connected later.
+                if (pad.IsJoyCon) return new[] { k, k.Replace("2006", "2007"), k.Replace("2007", "2006") };
                 int ig = k.IndexOf("&IG_", StringComparison.OrdinalIgnoreCase);
                 return ig < 0 ? new[] { k } : Enumerable.Range(0, 8).Select(n => k.Substring(0, ig) + "&IG_" + n.ToString("00") + k.Substring(ig + 6));
             });

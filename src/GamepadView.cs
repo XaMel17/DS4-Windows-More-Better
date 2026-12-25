@@ -60,6 +60,50 @@ namespace MoreBetter
             Key(Btn.View, 96, 45, 7, 12), Key(Btn.Menu, 217, 45, 7, 12), Round(Btn.Guide, 160, 112, 7.5)
         };
 
+        // Joy-Con: both of them, then each one held sideways, its rail at the top.
+        static readonly Geometry[] JoyBodies =
+        {
+            Shape("M 131,76 L 104,76 A 34,34 0 0 0 70,110 L 70,246 A 34,34 0 0 0 104,280 L 131,280 A 3,3 0 0 0 134,277 L 134,79 A 3,3 0 0 0 131,76 Z"),
+            Shape("M 131,76 L 104,76 A 34,34 0 0 0 70,110 L 70,246 A 34,34 0 0 0 104,280 L 131,280 A 3,3 0 0 0 134,277 L 134,79 A 3,3 0 0 0 131,76 Z", 0, true)
+        };
+        static readonly Geometry[] JoyRails = { Rounded(new Rect(134, 92, 5, 180), 1.5), Rounded(new Rect(181, 92, 5, 180), 1.5) };
+        static readonly Geometry[] HalfBody = { Shape("M 35,110 L 285,110 A 3,3 0 0 1 288,113 L 288,148 A 42,42 0 0 1 246,190 L 74,190 A 42,42 0 0 1 32,148 L 32,113 A 3,3 0 0 1 35,110 Z") };
+        static readonly Geometry[] HalfRail = { Rounded(new Rect(46, 102, 228, 8), 2) };
+
+        const string JoyTrigger = "M 73,40 C 71,20 80,7 99,5 L 125,4 C 129,4 131,6 131,10 L 131,37 C 131,40 129,41.5 126,41.5 L 76,42.5 C 74,42.5 73.2,42 73,40 Z";
+        const string JoyBumper = "M 71,66 C 71,54 79,48 93,47.5 L 128,47 C 131,47 133,49 133,52 L 133,64 C 133,67 131,68.5 128,68.5 L 75,69.5 C 72,69.5 71,68.5 71,66 Z";
+
+        static readonly Part[] JoyParts =
+        {
+            new Part { Button = Btn.LT, Shape = Shape(JoyTrigger), Middle = new Point(103, 24), Dot = new Point(128, 8), TextSize = 11 },
+            new Part { Button = Btn.RT, Shape = Shape(JoyTrigger, 0, true), Middle = new Point(217, 24), Dot = new Point(241, 12), TextSize = 11 },
+            new Part { Button = Btn.LB, Shape = Shape(JoyBumper), Middle = new Point(103, 58), Dot = new Point(130, 50), TextSize = 10 },
+            new Part { Button = Btn.RB, Shape = Shape(JoyBumper, 0, true), Middle = new Point(217, 58), Dot = new Point(243, 53), TextSize = 10 },
+            Round(Btn.L3, 102, 42, 20), Round(Btn.R3, 218, 94, 20),
+            Round(Btn.Up, 102, 77.5, 9), Round(Btn.Down, 102, 110.5, 9), Round(Btn.Left, 85.5, 94, 9), Round(Btn.Right, 118.5, 94, 9),
+            Round(Btn.Y, 218, 25.5, 9), Round(Btn.A, 218, 58.5, 9), Round(Btn.X, 201.5, 42, 9), Round(Btn.B, 234.5, 42, 9),
+            Key(Btn.View, 116, 1.5, 11, 5), Round(Btn.Menu, 198, 4, 5.5), Key(Btn.Capture, 111, 133, 14, 14), Round(Btn.Guide, 202, 140, 8),
+            Key(Btn.LeftSL, 139, 28, 5, 24), Key(Btn.LeftSR, 139, 134, 5, 24), Key(Btn.RightSR, 176, 28, 5, 24), Key(Btn.RightSL, 176, 134, 5, 24)
+        };
+
+        static Part[] Half(bool left)
+        {
+            double stick = left ? 100 : 155, face = left ? 165 : 220, end = left ? 16 : 291, far = left ? 1 : 306;
+            var all = new List<Part>
+            {
+                Key(Btn.LB, 61, 4, 52, 13), Key(Btn.RB, 207, 4, 52, 13), Key(Btn.LT, end, 30, 13, 60), Key(Btn.RT, far, 34, 13, 52), Round(Btn.L3, stick, 62, 24),
+                Round(Btn.Y, face, 42, 11), Round(Btn.X, face - 20, 62, 11), Round(Btn.B, face + 20, 62, 11), Round(Btn.A, face, 82, 11), Round(Btn.Menu, left ? 56 : 264, 36, 6),
+                left ? Key(Btn.View, 214, 35, 16, 16) : Round(Btn.Guide, 98, 43, 10)
+            };
+            foreach (var p in all.Take(4)) p.TextSize = 8.5;
+            return all.ToArray();
+        }
+
+        static Part[] PartsOf(PadShape kind)
+        {
+            return kind == PadShape.Xbox ? Parts : kind == PadShape.PlayStation ? SonyParts : kind == PadShape.JoyCons ? JoyParts : Half(kind == PadShape.LeftJoyCon);
+        }
+
         static Part Key(Btn b, double x, double y, double width, double height)
         {
             return new Part { Button = b, Shape = Rounded(new Rect(x, y + FrontY, width, height), 3.5), Middle = new Point(x + width / 2, y + height / 2 + FrontY), Dot = new Point(x + width - 1, y + 1 + FrontY) };
@@ -117,22 +161,23 @@ namespace MoreBetter
         ICollection<string> rearKnown = new string[0], rearMarked = new string[0], rearDown = new string[0];
         HashSet<Btn> marked = new HashSet<Btn>();
         Pen line, strong, thick, sentRing;
-        bool playStation;
+        PadShape kind;
         Brush lightBar;
         Part[] parts = Parts;
         RearPart[] rearParts = RearParts;
 
-        internal bool PlayStation
+        internal PadShape Kind
         {
-            get { return playStation; }
+            get { return kind; }
             set
             {
-                playStation = value;
-                parts = value ? SonyParts : Parts;
-                rearParts = value ? new RearPart[0] : RearParts;
+                kind = value;
+                parts = PartsOf(value);
+                rearParts = value == PadShape.Xbox ? RearParts : new RearPart[0];
                 InvalidateVisual();
             }
         }
+        internal bool PlayStation { get { return kind == PadShape.PlayStation; } }
 
         internal Color? LightBar { set { lightBar = value.HasValue && value.Value != Colors.Black ? new SolidColorBrush(value.Value) : null; InvalidateVisual(); } }
 
@@ -142,7 +187,9 @@ namespace MoreBetter
         public Func<string, string> DescribeRear;
         internal string Learning { get; private set; }
         internal bool KnowsRear(string name) { return rearKnown.Contains(name); }
-        internal int LightOf(Btn b) { return glow[(int)b] > .5 ? 2 : input.IsDown(b) ? 1 : 0; }
+        // The extra buttons are never sent.
+        double Glow(Btn b) { return (int)b < glow.Length ? glow[(int)b] : 0; }
+        internal int LightOf(Btn b) { return Glow(b) > .5 ? 2 : input.IsDown(b) ? 1 : 0; }
 
         internal void SetRear(ICollection<string> known, ICollection<string> withRule, string learning)
         {
@@ -252,15 +299,23 @@ namespace MoreBetter
             dc.PushTransform(new ScaleTransform(k, k));
             if (!connected) dc.PushOpacity(.4);
 
-            dc.DrawGeometry(Ui.Brush("Raised"), line, TopBody);
-            dc.DrawGeometry(Ui.Brush("Bg"), line, Port);
-            dc.DrawGeometry(Ui.Brush("Raised"), line, playStation ? SonyBody : Body);
-            if (playStation)
+            if (kind > PadShape.PlayStation)
+            {
+                foreach (var r in kind == PadShape.JoyCons ? JoyRails : HalfRail) dc.DrawGeometry(Ui.Brush("LineStrong"), null, r);
+                foreach (var b in kind == PadShape.JoyCons ? JoyBodies : HalfBody) dc.DrawGeometry(Ui.Brush("Raised"), line, b);
+            }
+            else
+            {
+                dc.DrawGeometry(Ui.Brush("Raised"), line, TopBody);
+                dc.DrawGeometry(Ui.Brush("Bg"), line, Port);
+                dc.DrawGeometry(Ui.Brush("Raised"), line, PlayStation ? SonyBody : Body);
+            }
+            if (PlayStation)
             {
                 dc.DrawGeometry(Ui.Brush("Surface"), Ui.Pen("LineStrong", 1), SonyPanel);
                 foreach (var l in SonyLights) dc.DrawGeometry(lightBar ?? Ui.Brush("LineStrong"), null, l);
             }
-            else dc.DrawGeometry(Ui.Brush("Bg"), line, Cross);
+            else if (kind == PadShape.Xbox) dc.DrawGeometry(Ui.Brush("Bg"), line, Cross);
             foreach (var p in parts)
             {
                 if (p.Button == Btn.LT) DrawTrigger(dc, p, input.LT, leftSent);
@@ -278,12 +333,12 @@ namespace MoreBetter
         }
 
         Pen Edge(Btn b) { return hover == b ? strong : line; }
-        bool Lit(Btn b) { return input.IsDown(b) || glow[(int)b] > .5; }
+        bool Lit(Btn b) { return input.IsDown(b) || Glow(b) > .5; }
 
         void Light(DrawingContext dc, Btn b, Geometry shape)
         {
             bool down = input.IsDown(b);
-            double g = glow[(int)b];
+            double g = Glow(b);
             if (down && g <= 0) dc.DrawGeometry(Ui.Brush("Text"), null, shape);
             if (g > 0) { dc.PushOpacity(g); dc.DrawGeometry(Ui.Brush("Accent"), null, shape); dc.Pop(); }
             if (down) dc.DrawGeometry(null, thick, shape);
@@ -291,18 +346,29 @@ namespace MoreBetter
 
         void DrawButton(DrawingContext dc, Part p)
         {
-            bool arm = !playStation && p.Button >= Btn.Up && p.Button <= Btn.Right;
+            bool arm = kind == PadShape.Xbox && p.Button >= Btn.Up && p.Button <= Btn.Right;
             if (!arm) dc.DrawGeometry(Ui.Brush("Bg"), Edge(p.Button), p.Shape);
             else if (hover == p.Button) dc.DrawGeometry(Ui.Brush("LineStrong"), null, p.Shape);
             Light(dc, p.Button, p.Shape);
+            if (kind == PadShape.JoyCons && p.Button >= Btn.Up && p.Button <= Btn.Right) dc.DrawGeometry(Ui.Brush(Lit(p.Button) ? "OnLight" : "Neutral"), null, Arrow(p));
             if (p.Button > Btn.RB) return;
-            var color = Lit(p.Button) ? "OnLight" : p.Button <= Btn.Y ? Ui.TintName(p.Button, playStation) : "Neutral";
-            if (playStation && p.Button <= Btn.Y) DrawSymbol(dc, p.Button, p.Middle, Ui.Pen(color, 1.7));
+            var color = Lit(p.Button) ? "OnLight" : p.Button <= Btn.Y ? Ui.TintName(p.Button, PlayStation) : "Neutral";
+            if (PlayStation && p.Button <= Btn.Y) DrawSymbol(dc, p.Button, p.Middle, Ui.Pen(color, 1.7));
             else Ui.Centered(dc, Ui.Text(TextOf(p.Button), p.TextSize, Ui.Brush(color)), p.Middle.X, p.Middle.Y);
         }
 
+        static Geometry Arrow(Part p)
+        {
+            var g = Geometry.Parse("M -3.6,1.9 L 0,-3.1 L 3.6,1.9 Z").Clone();
+            var t = Matrix.Identity;
+            t.Rotate(p.Button == Btn.Right ? 90 : p.Button == Btn.Down ? 180 : p.Button == Btn.Left ? -90 : 0);
+            t.Translate(p.Middle.X, p.Middle.Y);
+            g.Transform = new MatrixTransform(t);
+            return g;
+        }
+
         static readonly string[] SonyShoulders = { "L1", "R1", "L2", "R2" };
-        string TextOf(Btn b) { return playStation && b >= Btn.LB && b <= Btn.RT ? SonyShoulders[b - Btn.LB] : b.ToString(); }
+        string TextOf(Btn b) { return PlayStation && b >= Btn.LB && b <= Btn.RT ? SonyShoulders[b - Btn.LB] : Labels.HeldNintendo ? Labels.Short(b) : b.ToString(); }
 
         static void DrawSymbol(DrawingContext dc, Btn b, Point c, Pen pen)
         {

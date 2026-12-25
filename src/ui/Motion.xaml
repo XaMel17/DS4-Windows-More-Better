@@ -71,7 +71,7 @@
         <WrapPanel>
           <RadioButton x:Name="GyroGame" GroupName="GyroUse" Style="{StaticResource Segment}" Content="For the game"/>
           <RadioButton x:Name="GyroMouse" GroupName="GyroUse" Style="{StaticResource Segment}" Content="Mouse"/>
-          <RadioButton x:Name="GyroStick" GroupName="GyroUse" Style="{StaticResource Segment}" Content="Right stick"/>
+          <RadioButton x:Name="GyroStick" GroupName="GyroUse" Style="{StaticResource Segment}" Content="Stick"/>
           <RadioButton x:Name="GyroWheel" GroupName="GyroUse" Style="{StaticResource Segment}" Content="Steering wheel"/>
         </WrapPanel>
       </Border>
@@ -84,10 +84,17 @@
               <RadioButton x:Name="WhenAlways" GroupName="GyroWhen" Style="{StaticResource Segment}" Content="Always"/>
               <RadioButton x:Name="WhenHeld" GroupName="GyroWhen" Style="{StaticResource Segment}" Content="While I hold"/>
               <RadioButton x:Name="WhenNot" GroupName="GyroWhen" Style="{StaticResource Segment}" Content="Except while I hold"/>
+              <RadioButton x:Name="WhenSwitch" GroupName="GyroWhen" Style="{StaticResource Segment}" Content="On / off" ToolTip="One press starts, another stops."/>
             </StackPanel>
           </Border>
           <Button x:Name="GyroButton" Style="{StaticResource Button}" Margin="0,0,0,8"/>
         </WrapPanel>
+        <Border x:Name="StickSide" Style="{StaticResource SegmentBox}" Margin="0,14,0,0">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="GyroRight" GroupName="GyroSide" Style="{StaticResource Segment}" Content="Right stick"/>
+            <RadioButton x:Name="GyroLeft" GroupName="GyroSide" Style="{StaticResource Segment}" Content="Left stick"/>
+          </StackPanel>
+        </Border>
         <StackPanel x:Name="GyroSpeedRow">
         <DockPanel Margin="0,14,0,0">
           <TextBlock x:Name="GyroSpeedText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
@@ -96,11 +103,22 @@
         <Slider x:Name="GyroSpeed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed"/>
         </StackPanel>
         <StackPanel x:Name="AngleRow">
+        <Border Style="{StaticResource SegmentBox}" Margin="0,14,0,0">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="WheelLeft" GroupName="WheelOn" Style="{StaticResource Segment}" Content="Left stick"/>
+            <RadioButton x:Name="WheelRight" GroupName="WheelOn" Style="{StaticResource Segment}" Content="Right stick"/>
+            <RadioButton x:Name="WheelTriggers" GroupName="WheelOn" Style="{StaticResource Segment}" Content="Triggers" ToolTip="To the left the left trigger, to the right the right one."/>
+          </StackPanel>
+        </Border>
         <DockPanel Margin="0,14,0,0">
           <TextBlock x:Name="AngleText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
           <TextBlock Text="Tilt for a full turn of the wheel"/>
         </DockPanel>
-        <Slider x:Name="Angle" Minimum="20" Maximum="85" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Tilt for a full turn of the wheel"/>
+        <Slider x:Name="Angle" Minimum="20" Maximum="900" SmallChange="5" LargeChange="45" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Tilt for a full turn of the wheel"/>
+        <DockPanel Margin="0,8,0,0">
+          <Button x:Name="Straight" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" Margin="12,0,0,0" Content="Straight ahead" ToolTip="Hold the controller straight, then click. A rule can do it too, with a special action."/>
+          <TextBlock x:Name="AngleHelp" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+        </DockPanel>
         </StackPanel>
         <Button x:Name="More" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,8,0,-6"/>
         <StackPanel x:Name="MoreRow">
@@ -115,22 +133,45 @@
             <TextBlock Text="Ignore trembling" ToolTip="Slower movements than this do nothing."/>
           </DockPanel>
           <Slider x:Name="Still" Minimum="0" Maximum="10" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Ignore trembling"/>
-          <DockPanel Margin="0,10,0,0">
-            <TextBlock x:Name="SmoothText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-            <TextBlock Text="Smoothing" ToolTip="Softer, but the aim follows your hands a little later."/>
-          </DockPanel>
-          <Slider x:Name="Smooth" Minimum="0" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Smoothing"/>
           <StackPanel x:Name="FirstRow">
           <DockPanel Margin="0,10,0,0">
             <TextBlock x:Name="FirstText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
             <TextBlock Text="Dead zone of the game" ToolTip="Games ignore small movements of the stick. The tool skips that part."/>
           </DockPanel>
           <Slider x:Name="First" Minimum="0" Maximum="30" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Dead zone of the game"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="MaxText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Highest value sent"/>
+    </DockPanel>
+    <Slider x:Name="Max" Minimum="20" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Highest value sent"/>
           </StackPanel>
+          <TextBlock Text="Directions" Margin="0,10,0,0"/>
+          <Border Style="{StaticResource SegmentBox}" Margin="0,8,0,0">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="WayBoth" GroupName="GyroWay" Style="{StaticResource Segment}" Content="All"/>
+              <RadioButton x:Name="WaySide" GroupName="GyroWay" Style="{StaticResource Segment}" Content="Left and right"/>
+              <RadioButton x:Name="WayUp" GroupName="GyroWay" Style="{StaticResource Segment}" Content="Up and down"/>
+            </StackPanel>
+          </Border>
           <CheckBox x:Name="Lean" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
             <StackPanel><TextBlock Text="Turn by leaning the controller"/><TextBlock Style="{StaticResource Help}" Text="Instead of turning it like a door."/></StackPanel>
           </CheckBox>
           </StackPanel>
+          <StackPanel x:Name="MiddleRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="MiddleText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Dead zone in the middle"/>
+    </DockPanel>
+    <Slider x:Name="Middle" Minimum="0" Maximum="20" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Dead zone in the middle"/>
+          </StackPanel>
+          <DockPanel Margin="0,10,0,0">
+            <TextBlock x:Name="SmoothText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+            <TextBlock Text="Smoothing" ToolTip="Softer, but the aim follows your hands a little later."/>
+          </DockPanel>
+          <Slider x:Name="Smooth" Minimum="0" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Smoothing"/>
+    <CheckBox x:Name="Quick" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Only smooth slow movements"/><TextBlock Style="{StaticResource Help}" Text="Steady when you aim, without any delay when you turn quickly."/></StackPanel>
+    </CheckBox>
           <CheckBox x:Name="InvertX" Style="{StaticResource Switch}" Content="Invert left and right" Padding="0,8,12,8"/>
           <CheckBox x:Name="InvertY" Style="{StaticResource Switch}" Content="Invert up and down" Padding="0,8,12,8"/>
         </StackPanel>
@@ -145,21 +186,52 @@
         <WrapPanel>
           <RadioButton x:Name="TouchGame" GroupName="TouchUse" Style="{StaticResource Segment}" Content="For the game"/>
           <RadioButton x:Name="TouchMouse" GroupName="TouchUse" Style="{StaticResource Segment}" Content="Mouse"/>
-          <RadioButton x:Name="TouchStick" GroupName="TouchUse" Style="{StaticResource Segment}" Content="Right stick"/>
+          <RadioButton x:Name="TouchStick" GroupName="TouchUse" Style="{StaticResource Segment}" Content="Stick"/>
+          <RadioButton x:Name="TouchPoint" GroupName="TouchUse" Style="{StaticResource Segment}" Content="Screen" ToolTip="The whole touchpad is the whole screen: the pointer jumps under your finger."/>
         </WrapPanel>
       </Border>
       <TextBlock x:Name="TouchHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
       <StackPanel x:Name="TouchRow">
+      <Border x:Name="TouchSide" Style="{StaticResource SegmentBox}" Margin="0,14,0,0">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="TouchRight" GroupName="TouchSides" Style="{StaticResource Segment}" Content="Right stick"/>
+          <RadioButton x:Name="TouchLeft" GroupName="TouchSides" Style="{StaticResource Segment}" Content="Left stick"/>
+        </StackPanel>
+      </Border>
+      <StackPanel x:Name="TouchSpeedRow">
       <DockPanel Margin="0,14,0,0">
         <TextBlock x:Name="TouchSpeedText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
         <TextBlock Text="Speed"/>
       </DockPanel>
       <Slider x:Name="TouchSpeed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed"/>
+      </StackPanel>
         <StackPanel x:Name="TouchMouseRow">
         <CheckBox x:Name="Tap" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
           <StackPanel><TextBlock Text="Tap to click"/><TextBlock Style="{StaticResource Help}" Text="One finger for a left click, two for a right click."/></StackPanel>
         </CheckBox>
         <CheckBox x:Name="Scroll" Style="{StaticResource Switch}" Content="Scroll with two fingers" Padding="0,8,12,8"/>
+    <CheckBox x:Name="Corner" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Right click in the corner"/><TextBlock Style="{StaticResource Help}" Text="When you press at the bottom right of the touchpad."/></StackPanel>
+    </CheckBox>
+        </StackPanel>
+        <StackPanel x:Name="GlideRow">
+    <CheckBox x:Name="Drag" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Tap twice to drag"/><TextBlock Style="{StaticResource Help}" Text="Tap, then put the finger back at once: the click is held until you lift it."/></StackPanel>
+    </CheckBox>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="GlideText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="The pointer keeps rolling" ToolTip="Like a ball, when your finger leaves the touchpad while moving."/>
+    </DockPanel>
+    <Slider x:Name="Glide" Minimum="0" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="The pointer keeps rolling"/>
+        </StackPanel>
+        <StackPanel x:Name="TouchWayRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="TouchTurnText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Rotation" ToolTip="For a thumb that comes from the side."/>
+    </DockPanel>
+    <Slider x:Name="TouchTurn" Style="{StaticResource Centered}" Minimum="-45" Maximum="45" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Rotation"/>
+    <CheckBox x:Name="TouchInvertX" Style="{StaticResource Switch}" Content="Invert left and right" Padding="0,8,12,8"/>
+    <CheckBox x:Name="TouchInvertY" Style="{StaticResource Switch}" Content="Invert up and down" Padding="0,8,12,8"/>
         </StackPanel>
       </StackPanel>
     </StackPanel>

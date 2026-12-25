@@ -12,6 +12,8 @@ using System.Windows.Media.Media3D;
 
 namespace MoreBetter
 {
+    public enum PadShape { Xbox, PlayStation, JoyCons, LeftJoyCon, RightJoyCon }
+
     // Which way the controller is held. The gyroscope gives the quick part, gravity keeps it upright.
     public sealed class Attitude
     {
@@ -112,12 +114,12 @@ namespace MoreBetter
         readonly QuaternionRotation3D turn = new QuaternionRotation3D();
         readonly PerspectiveCamera camera = new PerspectiveCamera { Position = new Point3D(0, 470, 520), LookDirection = new Vector3D(0, -472, -524), UpDirection = new Vector3D(0, 1, 0), NearPlaneDistance = 200, FarPlaneDistance = 1400 };
         readonly Attitude attitude = new Attitude();
-        readonly Dictionary<bool, Look> looks = new Dictionary<bool, Look>();
+        readonly Dictionary<PadShape, Look> looks = new Dictionary<PadShape, Look>();
         Look look;
         double last = -1, back;
 
         internal Quaternion Shown { get { return turn.Quaternion; } }
-        internal bool PlayStation { get; private set; }
+        internal PadShape Kind { get; private set; }
         internal int Lit { get { return look == null ? 0 : look.Pieces.Where(p => p.Lit).Select(p => p.Rear ?? p.Button.ToString()).Distinct().Count(); } }
 
         public PadModel()
@@ -147,10 +149,10 @@ namespace MoreBetter
         public void Forget() { attitude.Forget(); }
 
         // "rear": the rear buttons held. "has": those that this controller has.
-        internal void Show(double now, Senses senses, Pad input, ICollection<string> rear, ICollection<string> has, bool playStation, Color? lightBar)
+        internal void Show(double now, Senses senses, Pad input, ICollection<string> rear, ICollection<string> has, PadShape kind, Color? lightBar)
         {
             attitude.Feed(now, senses);
-            if (!Use(playStation)) return;
+            if (!Use(kind)) return;
             back *= last < 0 ? 0 : Math.Exp(-(now - last) / BackMs);
             last = now;
             turn.Quaternion = Math.Abs(back) < .002 ? attitude.Now : new Quaternion(new Vector3D(0, 1, 0), back * 180 / Math.PI) * attitude.Now;
@@ -164,8 +166,8 @@ namespace MoreBetter
                 bool on = p.Rear != null ? rear.Contains(p.Rear) : p.Button.HasValue && input.IsDown(p.Button.Value);
                 if (p.Button == Btn.L3) Lean(p, input.LX, input.LY);
                 else if (p.Button == Btn.R3) Lean(p, input.RX, input.RY);
-                else if (p.Button == Btn.LT) Pull(p, input.LT);
-                else if (p.Button == Btn.RT) Pull(p, input.RT);
+                else if (p.Button == Btn.LT && p.Lean != null) Pull(p, input.LT);
+                else if (p.Button == Btn.RT && p.Lean != null) Pull(p, input.RT);
                 if (on == p.Lit && (!on || p.Skin.Color == accent)) continue;
                 p.Lit = on;
                 Paint(p, on ? accent : p.Plain, on ? .33 : 0);
@@ -192,16 +194,17 @@ namespace MoreBetter
         class Shape { public string Name, Color, Role; public MeshGeometry3D Mesh; }
 
         // Unpacking takes a moment, so another thread does it.
-        static readonly Dictionary<bool, Task<List<Shape>>> Shapes = new Dictionary<bool, Task<List<Shape>>>();
+        static readonly Dictionary<PadShape, Task<List<Shape>>> Shapes = new Dictionary<PadShape, Task<List<Shape>>>();
+        static readonly string[] Files = { "xbox.pad", "ps5.pad", "joycons.pad", "joyleft.pad", "joyright.pad" };
 
-        static Task<List<Shape>> ShapesOf(bool playStation)
+        static Task<List<Shape>> ShapesOf(PadShape kind)
         {
             Task<List<Shape>> shapes;
-            if (!Shapes.TryGetValue(playStation, out shapes)) Shapes[playStation] = shapes = Task.Run(() => Load(playStation ? "ps5.pad" : "xbox.pad"));
+            if (!Shapes.TryGetValue(kind, out shapes)) Shapes[kind] = shapes = Task.Run(() => Load(Files[(int)kind]));
             return shapes;
         }
 
-        internal static void Prepare(bool playStation) { ShapesOf(playStation).Wait(); }
+        internal static void Prepare(PadShape kind) { ShapesOf(kind).Wait(); }
 
         static List<Shape> Load(string file)
         {
@@ -255,19 +258,19 @@ namespace MoreBetter
             return all;
         }
 
-        bool Use(bool playStation)
+        bool Use(PadShape kind)
         {
             Look wanted;
-            if (!looks.TryGetValue(playStation, out wanted))
+            if (!looks.TryGetValue(kind, out wanted))
             {
-                var shapes = ShapesOf(playStation);
+                var shapes = ShapesOf(kind);
                 if (!shapes.IsCompleted) return look != null;
-                looks[playStation] = wanted = new Maker(playStation, shapes.Result).Look;
+                looks[kind] = wanted = new Maker(kind, shapes.Result).Look;
             }
             if (wanted == look) return true;
             if (look == null) Motion.Enter(view, 0, 0);
             look = wanted;
-            PlayStation = playStation;
+            Kind = kind;
             holder.Content = wanted.Group;
             return true;
         }
@@ -285,16 +288,22 @@ namespace MoreBetter
                 { "bumper", Rgb(0xBFC3CB) }, { "trigger", Rgb(0xBFC3CB) }, { "key", Rgb(0xC6C9D0) }, { "symbol", Rgb(0x7A808C) }, { "rear", Rgb(0x6A707C) }
             };
 
+            static readonly Dictionary<string, Color> Nintendo = new Dictionary<string, Color>
+            {
+                { "left", Rgb(0x12A9CF) }, { "right", Rgb(0xE8463A) }, { "rail", Rgb(0x4A4F5A) }, { "stick", Rgb(0x3A3F49) }, { "grip", Rgb(0x2B2E35) },
+                { "bumper", Rgb(0x3D424C) }, { "key", Rgb(0x30343C) }, { "symbol", Rgb(0xD7DCE4) }, { "led", Rgb(0x6EE16E) }
+            };
+
             public readonly Look Look = new Look();
-            readonly bool playStation;
+            readonly PadShape kind;
             readonly Dictionary<Btn, Transform3D> places = new Dictionary<Btn, Transform3D>();
             readonly Dictionary<Btn, Piece> sticks = new Dictionary<Btn, Piece>();
 
             static Color Rgb(int c) { return Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c); }
 
-            public Maker(bool playStation, List<Shape> shapes)
+            public Maker(PadShape kind, List<Shape> shapes)
             {
-                this.playStation = playStation;
+                this.kind = kind;
                 foreach (var s in shapes) Make(s, shapes);
             }
 
@@ -325,7 +334,8 @@ namespace MoreBetter
                 Btn b;
                 bool button = Enum.TryParse(s.Role, out b) && s.Role.Length > 0;
                 Color color;
-                if (!(playStation ? Sony : Xbox).TryGetValue(s.Color, out color) || button && s.Color == "symbol" && b <= Btn.Y) color = ((SolidColorBrush)Ui.Brush(Ui.TintName(b, playStation))).Color;
+                bool known = (kind == PadShape.Xbox ? Xbox : kind == PadShape.PlayStation ? Sony : Nintendo).TryGetValue(s.Color, out color);
+                if (!known || kind == PadShape.PlayStation && button && s.Color == "symbol" && b <= Btn.Y) color = ((SolidColorBrush)Ui.Brush(Ui.TintName(b, kind == PadShape.PlayStation))).Color;
                 if (s.Color == "light") { Look.Lights.Add(Add(s, color, null)); return; }
                 if (s.Color == "symbol" || s.Color.StartsWith("letter"))
                 {

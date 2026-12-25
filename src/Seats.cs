@@ -30,6 +30,8 @@ namespace MoreBetter
         public bool Gone, Refused;
         // Unplugged since it was hidden, so no program still has it open.
         public bool Replugged;
+        // One of two Joy-Con came or left. Windows may not have known it when the other one was hidden from games.
+        public bool HalfChanged, HalfSeen;
         public int SeenReconnections;
         public int Battery = -1;
         public bool Charging, LowTold;
@@ -99,7 +101,7 @@ namespace MoreBetter
                 PadInfo found;
                 if (s.Host != null)
                 {
-                    if (s.Host.Slot >= 0 && s.Host.Current.IsVague) s.Host.Recognise(list);
+                    if (s.Host.Slot >= 0 && (s.Host.Current.IsVague || s.Host.Current.IsJoyCon)) s.Host.Recognise(list);
                     found = s.Host.Slot >= 0 ? s.Host.Current : null;
                 }
                 else
@@ -110,6 +112,7 @@ namespace MoreBetter
                 if (found == null) { if (!s.Gone) { s.Gone = true; s.GoneAt = now; } continue; }
                 if (s.Gone) nextBattery = 0;
                 s.Gone = false;
+                s.HalfChanged |= found.Pid != s.Pad.Pid && found.IsJoyCon;
                 s.Pad = found;
                 if (!found.IsVague && s.Setup.Id != found.Model) Use(s, SetupOf(found));
             }
@@ -120,6 +123,7 @@ namespace MoreBetter
             if (chosen == null || !seats.Contains(chosen)) Choose(seats.FirstOrDefault(IsWanted) ?? seats.FirstOrDefault(), false);
             else if (!IsWanted(chosen) && !EditorOpen) { var wanted = seats.FirstOrDefault(IsWanted); if (wanted != null) Choose(wanted, false); }
             foreach (var s in seats) Listen(s);
+            FollowSearch(list, now);
             raw.Follow(seats.Where(s => s.Slot >= 0).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
             pads.GyroSlot = Several && moving != null ? moving.Slot : -1;
@@ -327,6 +331,8 @@ namespace MoreBetter
                 padTabs.Children.Add(tab);
                 padRows.Children.Add(PadRow(s));
             }
+            Get<FrameworkElement>("JoinHere").Visibility = seats.All(s => s.Gone) ? Visibility.Visible : Visibility.Collapsed;
+            if (seats.Any(s => s.Pad.IsJoyCon)) Get<FrameworkElement>("JoyConsApart").Visibility = Visibility.Visible;
             Get<FrameworkElement>("NoPad").Visibility = seats.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("PadPlaces").Visibility = seats.Count(s => s.Pad.UsesSlot) > 1 ? Visibility.Visible : Visibility.Collapsed;
         }

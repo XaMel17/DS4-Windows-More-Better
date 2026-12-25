@@ -30,7 +30,21 @@ namespace MoreBetter
         public static bool PlayStation;
 
         // The controller in your hands.
-        public static bool HeldPlayStation, HeldDualSense;
+        public static bool HeldPlayStation, HeldDualSense, HeldNintendo, HeldMotion;
+        internal static PadShape HeldShape;
+
+        // False when it is drawn and named like the one before.
+        public static bool Hold(PadInfo p)
+        {
+            bool nintendo = p.IsNintendo && !p.IsHalf, moves = p.IsReadHere || DirectGyro.Fits(p);
+            if (p.IsPlayStation == HeldPlayStation && p.IsDualSense == HeldDualSense && nintendo == HeldNintendo && moves == HeldMotion && p.Shape == HeldShape) return false;
+            HeldPlayStation = p.IsPlayStation;
+            HeldDualSense = p.IsDualSense;
+            HeldNintendo = nintendo;
+            HeldMotion = moves;
+            HeldShape = p.Shape;
+            return true;
+        }
 
         // Name on the controller seen by the game. The one in your hands keeps its own names.
         public static string Sent(Btn b) { return ShortOf(b, PlayStation); }
@@ -42,14 +56,17 @@ namespace MoreBetter
         static readonly string[] ExtraShort =
         {
             "{0} full", "{0} full", "LS edge", "RS edge", "Mute", "Fn left", "Fn right", "Back left", "Back right", "Pad left", "Pad right", "Pad top", "Two fingers",
-            "Swipe \u2191", "Swipe \u2193", "Swipe \u2190", "Swipe \u2192", "Tilt \u2191", "Tilt \u2193", "Tilt \u2190", "Tilt \u2192"
+            "Swipe \u2191", "Swipe \u2193", "Swipe \u2190", "Swipe \u2192", "Tilt \u2191", "Tilt \u2193", "Tilt \u2190", "Tilt \u2192",
+            "Flick \u2191", "Flick \u2193", "Flick \u2190", "Flick \u2192", "Capture", "SL left", "SR left", "SL right", "SR right"
         };
         static readonly string[] ExtraLong =
         {
             "{0} fully pressed", "{0} fully pressed", "Left stick pushed all the way", "Right stick pushed all the way", "Mute button", "Fn button, left", "Fn button, right", "Back button, left", "Back button, right",
             "Touchpad click, left side", "Touchpad click, right side", "Touchpad click, top", "Touchpad click with two fingers",
             "Swipe up on the touchpad", "Swipe down on the touchpad", "Swipe left on the touchpad", "Swipe right on the touchpad",
-            "Controller tilted up", "Controller tilted down", "Controller tilted left", "Controller tilted right"
+            "Controller tilted up", "Controller tilted down", "Controller tilted left", "Controller tilted right",
+            "Quick turn of the controller, up", "Quick turn of the controller, down", "Quick turn of the controller, left", "Quick turn of the controller, right",
+            "Capture button (Switch)", "SL button of the left Joy-Con", "SR button of the left Joy-Con", "SL button of the right Joy-Con", "SR button of the right Joy-Con"
         };
 
         static string Extra(string[] names, Btn b, bool playStation)
@@ -72,10 +89,17 @@ namespace MoreBetter
             return Translated(playStation && (int)b < PlayStationLong.Length ? PlayStationLong[(int)b] : LongNames[(int)b]);
         }
 
-        public static string Short(Btn b) { return HeldDualSense && b == Btn.View ? "Create" : ShortOf(b, HeldPlayStation); }
+        // Letters printed on a Nintendo controller, for our A, B, X, Y and the others.
+        static readonly Dictionary<Btn, string> Nintendo = new Dictionary<Btn, string>
+        {
+            { Btn.A, "B" }, { Btn.B, "A" }, { Btn.X, "Y" }, { Btn.Y, "X" }, { Btn.LB, "L" }, { Btn.RB, "R" }, { Btn.LT, "ZL" }, { Btn.RT, "ZR" }, { Btn.View, "\u2212" }, { Btn.Menu, "+" }, { Btn.Guide, "Home" }
+        };
+        static string OnNintendo(Btn b) { string s; return HeldNintendo && Nintendo.TryGetValue(b, out s) ? s : null; }
+
+        public static string Short(Btn b) { return OnNintendo(b) ?? (HeldDualSense && b == Btn.View ? "Create" : ShortOf(b, HeldPlayStation)); }
         public static string Short(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Short)); }
 
-        public static string Long(Btn b) { return HeldDualSense && b == Btn.View ? "Create" : LongOf(b, HeldPlayStation); }
+        public static string Long(Btn b) { return OnNintendo(b) ?? (HeldDualSense && b == Btn.View ? "Create" : LongOf(b, HeldPlayStation)); }
 
         static readonly string[] Words = { "Cross", "Circle", "Square", "Triangle" };
         static string Translated(string name)
@@ -90,6 +114,9 @@ namespace MoreBetter
             if (parts.Length > 1) return string.Join(" + ", parts.Select(Source));
             return s != null && (Names.TryGetValue(s, out name) || Rear.TryGetValue(s, out name)) ? name : Signal(s);
         }
+
+        public static string With(string source, string hold) { return hold.Length == 0 ? source : L.T("{0} with {1} held", source, Source(hold)); }
+        public static string Source(Rule r) { return With(Source(r.Source), r.While); }
 
         public static string Signal(string s)
         {
@@ -164,6 +191,9 @@ namespace MoreBetter
                 case Act.Run: return L.T("Start a program");
                 case Act.Battery: return L.T("Show the battery");
                 case Act.Gyro: return L.T("Gyroscope on / off");
+                case Act.Centre: return L.T("Recentre the gyroscope");
+                case Act.Picture: return L.T("Take a picture of the game");
+                case Act.Film: return L.T("Film the game, or stop");
                 case Act.Off: return L.T("Turn the controller off");
                 default: return L.T("Choose an action");
             }

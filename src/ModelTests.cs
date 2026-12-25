@@ -152,7 +152,7 @@ namespace MoreBetter
             Check(d.Wakes == 4 && !d.Settling, "right mode but nothing comes: not waited for without end");
             var part = Told(64, false, 1 << 8, 0, 0, 0, 0, 8192, 0);
             d.Say(part.Take(25).ToArray()); d.Say(part.Skip(25).ToArray());
-            Check(Until(() => d.Live) && d.Now == DirectGyro.Step.Live && d.Battery == 64 && held.Last() == "L5", "message received in two pieces");
+            Check(Until(() => d.Live && held.Last() == "L5") && d.Now == DirectGyro.Step.Live && d.Battery == 64, "message received in two pieces");
             now += 700; d.Watch(new PadInfo { Vid = Models.GameSir, Pid = 0x090B }, true);
             Check(d.Wakes == 4, "already in the right mode: not woken again");
             d.Watch(new PadInfo { Vid = Models.Sony, Pid = 0x0CE6 }, true);
@@ -214,7 +214,7 @@ namespace MoreBetter
             pads.Present = false;
             WaitFor(() => w.StatusSummary.Contains("not found"));
             pads.Vid = Models.Sony; pads.Product = 0x0CE6; pads.Gyro = Moves(0, 0, 0, -.4, .9, 0); pads.Present = true;
-            Check(WaitFor(() => w.MotionTab.Model.PlayStation && w.MotionTab.Model.Shown.Z < -.1), "PS5 controller: PS5 model, leaning too");
+            Check(WaitFor(() => w.MotionTab.Model.Kind == PadShape.PlayStation && w.MotionTab.Model.Shown.Z < -.1), "PS5 controller: PS5 model, leaning too");
             pads.Now = With(Btn.B, Btn.Down, Btn.LB);
             Shoot(w, Path.Combine(folder, "8-model-ps5.png"));
             w.Close();
@@ -245,7 +245,7 @@ namespace MoreBetter
             }) { IsBackground = true };
             talk.Start();
             Check(WaitFor(() => text("DirectTitle") == "Gyroscope received") && WaitFor(() => seen("ModelCard")) && !seen("Nexus") && Find<Button>(page, "DirectOn").Content as string == "Turn off", "movements received: the controller appears in three dimensions");
-            Check(WaitFor(() => w.MotionTab.Model.Lit == 0 && !w.MotionTab.Model.PlayStation && !w.MotionTab.Model.Shown.IsIdentity || w.MotionTab.Model.Shown.IsIdentity), "Xbox model");
+            Check(WaitFor(() => w.MotionTab.Model.Lit == 0 && w.MotionTab.Model.Kind == PadShape.Xbox && !w.MotionTab.Model.Shown.IsIdentity || w.MotionTab.Model.Shown.IsIdentity), "Xbox model");
             lean = 30;
             Check(WaitFor(() => text("GyroLive").Contains("leaning 30") && w.MotionTab.Model.Shown.Z < -.2), "it leans with the real one: " + text("GyroLive"));
             yaw = 90; Pump(300);
@@ -392,10 +392,10 @@ namespace MoreBetter
         {
             Ui.Start();
             var ways = new[] { new[] { 0, 0, 0 }, new[] { 50, 0, 0 }, new[] { -45, 0, 0 }, new[] { 0, 60, 0 }, new[] { 0, 0, 50 }, new[] { 120, 0, 0 } };
-            foreach (var playStation in new[] { false, true })
+            foreach (PadShape kind in Enum.GetValues(typeof(PadShape)))
             {
                 var clock = Stopwatch.StartNew();
-                PadModel.Prepare(playStation);
+                PadModel.Prepare(kind);
                 report.Add("      body made in " + clock.ElapsedMilliseconds + " ms");
                 clock.Restart();
                 var all = new DrawingVisual();
@@ -417,20 +417,20 @@ namespace MoreBetter
                             var none = new Pad();
                             a.Read(now, ref none, MotionBlock.Make(k, now, ways[i][0] * part, ways[i][1] * part, ways[i][2] * part, up.X * 8192, up.Y * 8192, up.Z * 8192), true);
                             hold.Feed(now, a);
-                            model.Show(now, a, pad, i == 1 ? new[] { "R4", "L5" } : None, playStation ? new[] { "L4", "R4" } : GamepadView.RearNames, playStation, null);
+                            model.Show(now, a, pad, i == 1 ? new[] { "R4", "L5" } : None, kind == PadShape.PlayStation ? new[] { "L4", "R4" } : GamepadView.RearNames, kind, null);
                         }
                         box.UpdateLayout();
                         var picture = new RenderTargetBitmap(1240, 540, 192, 192, PixelFormats.Pbgra32);
                         picture.Render(box);
                         dc.DrawImage(picture, new Rect(i % 2 * 620, i / 2 * 270, 620, 270));
                         if (i == 0) report.Add("      made in " + clock.ElapsedMilliseconds + " ms");
-                        if (i == 1) Check(model.Lit >= 5 && model.PlayStation == playStation, "3D: pressed buttons light up, " + model.Lit);
+                        if (i == 1) Check(model.Lit >= (kind >= PadShape.LeftJoyCon ? 3 : 5) && model.Kind == kind, "3D " + kind + ": pressed buttons light up, " + model.Lit);
                     }
                 var sheet = new RenderTargetBitmap(1240, 810, 96, 96, PixelFormats.Pbgra32);
                 sheet.Render(all);
                 var png = new PngBitmapEncoder();
                 png.Frames.Add(BitmapFrame.Create(sheet));
-                using (var f = File.Create(Path.Combine(folder, playStation ? "3d-ps5.png" : "3d-xbox.png"))) png.Save(f);
+                using (var f = File.Create(Path.Combine(folder, "3d-" + kind + ".png"))) png.Save(f);
             }
         }
     }

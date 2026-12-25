@@ -98,13 +98,18 @@ namespace MoreBetter
             for (int i = 0; i < Curves.Length; i++)
             {
                 int value = Curves[i];
-                Get<RadioButton>(CurveNames[i]).Click += (o, e) => { s.Curve = value; Edited(); };
+                Get<RadioButton>(CurveNames[i]).Click += (o, e) => { s.Curve = value; s.Bent = false; Edited(); };
             }
+            Get<RadioButton>("CurveOwn").Click += (o, e) => { s.Bent = true; Edited(); };
             Watch(Get<Slider>("AntiDead"), v => s.AntiDead = v);
             Watch(Get<CheckBox>("InvertX"), v => s.InvertX = v);
             Watch(Get<CheckBox>("InvertY"), v => s.InvertY = v);
             curve.Dragged += Edited;
             HideMore();
+            Watch(Get<CheckBox>("Rush"), v => s.Rush = v);
+            Watch(Get<Slider>("FlickFrom"), v => s.FlickFrom = v); Watch(Get<Slider>("FlickMs"), v => s.FlickMs = v); Watch(Get<Slider>("FlickSkip"), v => s.FlickSkip = v);
+            Watch(Get<Slider>("Vertical"), v => s.Vertical = v); Watch(Get<Slider>("Kick"), v => s.Kick = v); Watch(Get<Slider>("CrossY"), v => s.CrossY = v);
+            Watch(Get<Slider>("Edge"), v => s.Edge = v); Watch(Get<CheckBox>("Inside"), v => s.Inside = v);
             Watch(Get<Slider>("Speed"), v => s.Speed = v); Watch(Get<Slider>("FlickTurn"), v => s.FlickTurn = v);
             Watch(Get<Slider>("Max"), v => s.Max = v); Watch(Get<Slider>("Turn"), v => s.Turn = v); Watch(Get<Slider>("Steady"), v => s.Steady = v);
             Watch(Get<CheckBox>("Square"), v => s.Square = v); Watch(Get<CheckBox>("Cross"), v => s.Cross = v); Watch(Get<CheckBox>("Snap"), v => s.Snap = v);
@@ -148,7 +153,14 @@ namespace MoreBetter
             Get<Slider>("DeadZone").Value = s.DeadZone; Get<Slider>("Response").Value = s.Curve;
             Get<Slider>("Outer").Value = s.Outer; Get<Slider>("AntiDead").Value = s.AntiDead;
             Get<CheckBox>("InvertX").IsChecked = s.InvertX; Get<CheckBox>("InvertY").IsChecked = s.InvertY;
-            for (int i = 0; i < Curves.Length; i++) Get<RadioButton>(CurveNames[i]).IsChecked = s.Curve == Curves[i];
+            for (int i = 0; i < Curves.Length; i++) Get<RadioButton>(CurveNames[i]).IsChecked = !s.Bent && s.Curve == Curves[i];
+            Get<RadioButton>("CurveOwn").IsChecked = s.Bent;
+            Shown("Response", !s.Bent);
+            Get<CheckBox>("Rush").IsChecked = s.Rush; Get<CheckBox>("Inside").IsChecked = s.Inside;
+            Set("FlickFrom", s.FlickFrom, Percent(s.FlickFrom)); Set("FlickMs", s.FlickMs, s.FlickMs + " ms"); Set("FlickSkip", s.FlickSkip, s.FlickSkip == 0 ? L.T("none") : s.FlickSkip + "°");
+            Set("Vertical", s.Vertical, Percent(s.Vertical)); Set("Kick", s.Kick, s.Kick == 0 ? L.T("no") : Percent(s.Kick));
+            Set("CrossY", s.CrossY, s.CrossY == StickSettings.Same ? L.T("the same") : Percent(s.CrossY)); Set("Edge", s.Edge, Percent(s.Edge));
+            Shown("CrossRow", s.Cross);
             Set("Speed", s.Speed, Percent(s.Speed)); Set("FlickTurn", s.FlickTurn, L.T("{0} pixels", s.FlickTurn));
             Set("Max", s.Max, Percent(s.Max)); Set("Turn", s.Turn, s.Turn == 0 ? L.T("none") : s.Turn + "°"); Set("Steady", s.Steady, s.Steady == 0 ? L.T("none") : Percent(s.Steady));
             Get<CheckBox>("Square").IsChecked = s.Square; Get<CheckBox>("Cross").IsChecked = s.Cross; Get<CheckBox>("Snap").IsChecked = s.Snap;
@@ -161,7 +173,7 @@ namespace MoreBetter
             Filling = false;
             Get<RangeTrack>("Range").Show(s.DeadZone, s.Outer);
             Get<TextBlock>("DeadZoneText").Text = s.DeadZone == 0 ? L.T("No dead zone") : L.T("Dead zone {0}", Percent(s.DeadZone));
-            Get<TextBlock>("ResponseText").Text = s.Curve == 0 ? L.T("original") : s.Curve > 0 ? L.T("more precise, {0}", Percent(s.Curve)) : L.T("faster, {0}", Percent(-s.Curve));
+            Get<TextBlock>("ResponseText").Text = s.Bent ? L.T("drawn") : s.Curve == 0 ? L.T("original") : s.Curve > 0 ? L.T("more precise, {0}", Percent(s.Curve)) : L.T("faster, {0}", Percent(-s.Curve));
             Get<TextBlock>("OuterText").Text = L.T("Maximum at {0}", Percent(s.Outer));
             Get<TextBlock>("AntiDeadText").Text = s.AntiDead == 0 ? L.T("normal") : Percent(s.AntiDead);
             Get<Button>("Reset").IsEnabled = !s.IsDefault();
@@ -231,6 +243,10 @@ namespace MoreBetter
         readonly TextBlock liveText;
         bool on;
 
+        // What the end of the travel does, or null, and the click that chooses it.
+        public Func<string> FullAction = () => null;
+        public event Action FullAsked;
+
         static readonly string[] Feels = { "FeelNone", "FeelStiff", "FeelClick", "FeelShake" };
 
         public TriggerCard(string title, string copyHelp, Say say) : base("Trigger.xaml", title, copyHelp, say)
@@ -238,6 +254,14 @@ namespace MoreBetter
             live = Get<TriggerView>("Live"); liveText = Get<TextBlock>("LiveText");
             Pair(Get<Slider>("Start"), Get<Slider>("End"));
             HideMore();
+            Watch(Get<Slider>("FullAt"), v => s.FullAt = v); Watch(Get<Slider>("StageMs"), v => s.StageMs = v);
+            Get<Button>("FullAction").Click += (o, e) => { if (FullAsked != null) FullAsked(); };
+            Get<Button>("StageChoice").Click += (o, e) =>
+            {
+                var menu = MainWindow.Menu((Button)o);
+                foreach (TriggerStage stage in Enum.GetValues(typeof(TriggerStage))) { var x = stage; MainWindow.Add(menu, s.Stage == x ? "\uE73E" : "", NameOf(x), () => ChooseStage(x)); }
+                menu.IsOpen = true;
+            };
             Watch(Get<Slider>("First"), v => { s.First = v; s.Repair(); }); Watch(Get<Slider>("Max"), v => { s.Max = v; s.Repair(); });
             Watch(Get<Slider>("Response"), v => s.Curve = v); Watch(Get<Slider>("Force"), v => s.Force = v);
             for (int i = 0; i < Feels.Length; i++) { var feel = (TriggerFeel)i; Get<RadioButton>(Feels[i]).Click += (o, e) => { s.Feel = feel; Edited(); }; }
@@ -246,12 +270,36 @@ namespace MoreBetter
             Watch(Get<CheckBox>("Instant"), v => { s.Instant = v; if (v && s.Start == 0) s.Start = 5; }); // 0 would fire on a trembling finger
         }
 
+        internal void ChooseStage(TriggerStage stage) { s.Stage = stage; Edited(); }
+
+        static string NameOf(TriggerStage stage)
+        {
+            return stage == TriggerStage.Replace ? L.T("is let go") : stage == TriggerStage.Choose ? L.T("is skipped when I am quick") : stage == TriggerStage.One ? L.T("only one of the two") : L.T("stays on");
+        }
+
+        // Also when the rules have changed.
+        public void ShowStage()
+        {
+            var action = FullAction();
+            var button = Get<Button>("FullAction");
+            button.Content = action ?? L.T("Add");
+            button.ToolTip = action != null ? L.T("Click to edit.") : L.T("Click to give it an action.");
+            Shown("StageRow", action != null || s.Stage != TriggerStage.Both);
+            Shown("StageMsRow", s.Stage == TriggerStage.Choose || s.Stage == TriggerStage.One);
+            Get<Button>("StageChoice").Content = Ui.WithArrow(NameOf(s.Stage));
+            Get<TextBlock>("StageHelp").Text = s.Stage == TriggerStage.Replace ? L.T("It ends when the trigger gets all the way.")
+                : s.Stage == TriggerStage.Choose ? L.T("Pressed all the way at once, only the second action plays. Pressed gently first, both can.")
+                : s.Stage == TriggerStage.One ? L.T("The first one reached decides, until you let go.") : L.T("It goes on while the trigger is pressed all the way.");
+        }
+
         public void Open(TriggerSettings settings) { s = settings; CloseMore(); Fill(); ShowMore(s.HasMore()); }
 
         protected override void Fill()
         {
             Filling = true;
             Get<Slider>("Start").Value = s.Start; Get<Slider>("End").Value = s.End; Get<CheckBox>("Instant").IsChecked = s.Instant;
+            Set("FullAt", s.FullAt, Percent(s.FullAt)); Set("StageMs", s.StageMs, s.StageMs + " ms");
+            ShowStage();
             Set("First", s.First, s.First == 0 ? L.T("normal") : Percent(s.First)); Set("Max", s.Max, Percent(s.Max)); Set("Force", s.Force, Percent(s.Force));
             Set("Response", s.Curve, s.Curve == 0 ? L.T("original") : s.Curve > 0 ? L.T("more precise, {0}", Percent(s.Curve)) : L.T("faster, {0}", Percent(-s.Curve)));
             for (int i = 0; i < Feels.Length; i++) Get<RadioButton>(Feels[i]).IsChecked = (int)s.Feel == i;

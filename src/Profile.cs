@@ -34,14 +34,29 @@ namespace MoreBetter
         public int CentreX, CentreY, Steady;
         // Square: the corners reach the maximum both ways. Cross: a dead zone for each direction. Snap: no rebound when let go.
         public bool Square, Cross, Snap;
+        // Up and down compared to left and right, and its own dead zone with Cross (-1: the same one).
+        public int Vertical = 100, CrossY = Same;
+        public const int Same = -1;
+        // Response drawn by hand: two points that pull the curve.
+        public bool Bent;
+        public int BendX1 = 30, BendY1 = 10, BendX2 = 70, BendY2 = 90;
+        // A quick movement of the stick goes further, by up to this much.
+        public int Kick;
+        // Where the edge of the stick starts, for the rules. Inside: they start before the edge instead.
+        public int Edge = 92;
+        public bool Inside;
         public StickUse Use;
         // Of the mouse or the scrolling. FlickTurn: mouse distance of a full turn in the game, in pixels.
         public int Speed = 100, FlickTurn = 5000;
+        // The mouse goes faster the longer the stick is pushed all the way.
+        public bool Rush;
+        // Flick stick: tilt that starts it, time of the turn in milliseconds, and angle around the front that does nothing.
+        public int FlickFrom = 85, FlickMs = 90, FlickSkip;
 
-        public bool IsDefault() { return Use == StickUse.Stick && IsPlain() && Steady == 0 && !Snap; }
-        bool IsPlain() { return DeadZone == 0 && Outer == 100 && Curve == 0 && AntiDead == 0 && !InvertX && !InvertY && Max == 100 && Turn == 0 && CentreX == 0 && CentreY == 0 && !Square && !Cross; }
+        public bool IsDefault() { return Use == StickUse.Stick && IsPlain() && Steady == 0 && !Snap && Kick == 0 && Edge == 92 && !Inside; }
+        bool IsPlain() { return DeadZone == 0 && Outer == 100 && Curve == 0 && !Bent && AntiDead == 0 && !InvertX && !InvertY && Max == 100 && Vertical == 100 && Turn == 0 && CentreX == 0 && CentreY == 0 && !Square && !Cross; }
         // Settings shown under "More settings".
-        public bool HasMore() { return Max != 100 || Turn != 0 || CentreX != 0 || CentreY != 0 || Steady != 0 || Square || Cross || Snap; }
+        public bool HasMore() { return Max != 100 || Vertical != 100 || Turn != 0 || CentreX != 0 || CentreY != 0 || Steady != 0 || Square || Cross || Snap || Kick != 0 || Edge != 92 || Inside; }
 
         static int Within(int v, int low, int high) { return Math.Max(low, Math.Min(high, v)); }
 
@@ -56,6 +71,15 @@ namespace MoreBetter
             CentreX = Within(CentreX, -MaxCentre, MaxCentre);
             CentreY = Within(CentreY, -MaxCentre, MaxCentre);
             Steady = Within(Steady, 0, MaxSteady);
+            Vertical = Within(Vertical, 0, 200);
+            CrossY = Within(CrossY, Same, MaxDeadZone);
+            BendX1 = Within(BendX1, 0, 100); BendX2 = Within(BendX2, 0, 100);
+            BendY1 = Within(BendY1, 0, 100); BendY2 = Within(BendY2, 0, 100);
+            Kick = Within(Kick, 0, 100);
+            Edge = Within(Edge, 20, 98);
+            FlickFrom = Within(FlickFrom, 50, 95);
+            FlickMs = Within(FlickMs, 0, 500);
+            FlickSkip = Within(FlickSkip, 0, 60);
             if (!Enum.IsDefined(typeof(StickUse), Use)) Use = StickUse.Stick;
             Speed = Within(Speed, 10, 400);
             FlickTurn = Within(FlickTurn, 500, 30000);
@@ -67,8 +91,21 @@ namespace MoreBetter
         {
             double low = DeadZone / 100.0, high = Outer / 100.0, first = AntiDead / 100.0;
             if (tilt <= low) return 0;
-            double t = Math.Pow(Math.Min(1, (tilt - low) / (high - low)), Math.Pow(2, Curve * 1.5 / 100));
+            double t = Math.Min(1, (tilt - low) / (high - low));
+            t = Bent ? Bend(t, BendX1 / 100.0, BendY1 / 100.0, BendX2 / 100.0, BendY2 / 100.0) : Math.Pow(t, Math.Pow(2, Curve * 1.5 / 100));
             return first + t * (Max / 100.0 - first);
+        }
+
+        // A curve from corner to corner, pulled by two points like in a drawing program.
+        internal static double Bend(double x, double x1, double y1, double x2, double y2)
+        {
+            double low = 0, high = 1, t = x;
+            for (int i = 0; i < 24; i++)
+            {
+                t = (low + high) / 2;
+                if (3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t < x) low = t; else high = t;
+            }
+            return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
         }
 
         // From the real centre, which may not be zero, to each end.
@@ -78,7 +115,7 @@ namespace MoreBetter
             return c == 0 ? v : (v - c) / (v > c ? 1 - c : 1 + c);
         }
 
-        double OneWay(double v) { double low = DeadZone / 100.0; return Math.Abs(v) <= low ? 0 : (v - Math.Sign(v) * low) / (1 - low); }
+        static double OneWay(double v, int dead) { double low = dead / 100.0; return Math.Abs(v) <= low ? 0 : (v - Math.Sign(v) * low) / (1 - low); }
 
         public void Apply(ref short x, ref short y)
         {
@@ -90,14 +127,14 @@ namespace MoreBetter
                 a = a * cos - b * sin;
                 b = old * sin + b * cos;
             }
-            if (Cross) { a = OneWay(a); b = OneWay(b); }
+            if (Cross) { a = OneWay(a, DeadZone); b = OneWay(b, CrossY == Same ? DeadZone : CrossY); }
             double tilt = Math.Sqrt(a * a + b * b);
             // The dead zone is already taken away from each direction.
             double wanted = tilt <= 0 ? 0 : Respond(Cross ? (DeadZone + tilt * (100 - DeadZone)) / 100 : tilt);
             double k = tilt <= 0 ? 0 : (wanted >= 1 ? Math.Max(1, tilt) : wanted) / tilt;
             if (Square && tilt > 0) { double most = Math.Max(Math.Abs(a), Math.Abs(b)); k = Math.Min(k * tilt, 1) / most; }
             x = Limit(a * k * 32767 * (InvertX ? -1 : 1));
-            y = Limit(b * k * 32767 * (InvertY ? -1 : 1));
+            y = Limit(b * k * 32767 * Vertical / 100 * (InvertY ? -1 : 1));
         }
 
         static short Limit(double v) { return (short)Math.Round(Math.Max(-short.MaxValue, Math.Min(short.MaxValue, v))); }
@@ -105,6 +142,10 @@ namespace MoreBetter
 
     // Resistance added to the triggers of a PS5 controller.
     public enum TriggerFeel { None, Stiff, Click, Shake }
+
+    // What happens to the normal press of a trigger that also has an action when pressed all the way.
+    // Both: it stays. Replace: it is let go. Choose: a quick press all the way skips it. One: also, and then only one of the two counts.
+    public enum TriggerStage { Both, Replace, Choose, One }
 
     public class TriggerSettings
     {
@@ -116,10 +157,13 @@ namespace MoreBetter
         public int First, Max = 100, Curve;
         public TriggerFeel Feel;
         public int Force = 60;
+        public TriggerStage Stage;
+        // Time left to press all the way, and where that starts.
+        public int StageMs = 100, FullAt = 98;
 
-        public bool IsDefault() { return IsPlain() && Feel == TriggerFeel.None; }
+        public bool IsDefault() { return IsPlain() && Feel == TriggerFeel.None && Stage == TriggerStage.Both && FullAt == 98; }
         bool IsPlain() { return Start == 0 && End == 100 && !Instant && First == 0 && Max == 100 && Curve == 0; }
-        public bool HasMore() { return First != 0 || Max != 100 || Curve != 0; }
+        public bool HasMore() { return First != 0 || Max != 100 || Curve != 0 || FullAt != 98; }
 
         public void Repair()
         {
@@ -130,6 +174,9 @@ namespace MoreBetter
             Curve = Math.Max(-StickSettings.MaxCurve, Math.Min(StickSettings.MaxCurve, Curve));
             if (!Enum.IsDefined(typeof(TriggerFeel), Feel)) Feel = TriggerFeel.None;
             Force = Math.Max(10, Math.Min(100, Force));
+            if (!Enum.IsDefined(typeof(TriggerStage), Stage)) Stage = TriggerStage.Both;
+            StageMs = Math.Max(40, Math.Min(400, StageMs));
+            FullAt = Math.Max(50, Math.Min(99, FullAt));
         }
 
         public byte Apply(byte v, ref bool on)
@@ -145,6 +192,41 @@ namespace MoreBetter
         }
     }
 
+    // The two levels of a trigger: tells when it is pressed all the way, and what is left of the normal press.
+    public sealed class Stages
+    {
+        const double PulseMs = 60;
+        const int Lightest = 5;
+        enum Kept { Nothing, Normal, Full }
+
+        Kept kept;
+        bool pressed, full;
+        double since, pulseEnd = -1;
+
+        public bool Tick(double now, TriggerSettings s, byte raw, ref byte sent, bool acts = true)
+        {
+            double p = raw * 100 / 255.0;
+            // Let go a little lower than pressed, so that it does not tremble.
+            full = p >= (full ? s.FullAt - 4 : s.FullAt);
+            if (s.Stage == TriggerStage.Both || !acts) return full; // without a second action, there is nothing to choose
+            if (s.Stage == TriggerStage.Replace) { if (full) sent = 0; return full; }
+
+            bool was = pressed;
+            pressed = p > Math.Max(Lightest, s.Start) - (was ? 2 : 0);
+            if (!pressed)
+            {
+                if (was && kept == Kept.Nothing) pulseEnd = now + PulseMs; // too short to choose: a normal press
+                kept = Kept.Nothing;
+                sent = now < pulseEnd ? (byte)255 : (byte)0;
+                return false;
+            }
+            if (!was) since = now;
+            if (kept == Kept.Nothing) kept = full ? Kept.Full : now - since >= s.StageMs ? Kept.Normal : Kept.Nothing;
+            if (kept != Kept.Normal) sent = 0;
+            return full && (kept == Kept.Full || s.Stage == TriggerStage.Choose);
+        }
+    }
+
     public class Profile
     {
         public string Name = "Main";
@@ -157,6 +239,14 @@ namespace MoreBetter
         public int Vibration = 100;
         // The two motors exchanged, and a vibration that a game forgot to end cut after a few seconds.
         public bool SwapMotors, EndVibration;
+        // Time during which a button that has just changed cannot change again, for a worn one that presses twice.
+        public int Debounce;
+        public const int MaxDebounce = 60;
+        // The mouse moved by buttons.
+        public int MouseSpeed = 100;
+        public bool MouseRush;
+        // Only the keyboard and the mouse: the virtual controller stays still.
+        public bool NoPad;
         public GyroSettings Gyro = new GyroSettings();
         public TouchSettings Touch = new TouchSettings();
         // Colour of the light when each profile has its own.
@@ -168,7 +258,7 @@ namespace MoreBetter
 
         public bool IsPlain()
         {
-            return !HasMotion() && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
+            return !HasMotion() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
         }
 
         // The file can be edited by hand or come from someone else.
@@ -186,6 +276,8 @@ namespace MoreBetter
             Gyro = Gyro ?? new GyroSettings(); Touch = Touch ?? new TouchSettings();
             Gyro.Repair(); Touch.Repair();
             Vibration = Math.Max(0, Math.Min(MaxVibration, Vibration));
+            Debounce = Math.Max(0, Math.Min(MaxDebounce, Debounce));
+            MouseSpeed = Math.Max(10, Math.Min(400, MouseSpeed));
         }
 
         public Profile Clone()
@@ -198,7 +290,8 @@ namespace MoreBetter
     // What a stick does when it is not a stick for the game.
     public sealed class StickMotion
     {
-        const double MouseSpeed = 1.4, Notches = .014, Pressed = .4, Flicked = .85, Unflicked = .7, FlickMs = 90, SnapMs = 60, SnapFrom = .6;
+        const double MouseSpeed = 1.4, Notches = .014, Pressed = .4, Unflicked = .15, SnapMs = 60, SnapFrom = .6;
+        const double RushFrom = .95, RushMs = 700, RushMost = 1.5, KickEveryMs = 12, KickSlow = .003, KickFast = .013, KickMs = 90, KickMost = 1.5;
 
         public double X, Y, Wheel;
         public readonly HashSet<Btn> Keys = new HashSet<Btn>();
@@ -207,6 +300,7 @@ namespace MoreBetter
         short keptX, keptY;
         double farAt = -1000, farX, farY, angle, left;
         bool flicking;
+        double pushedMs, kickAt = -1, kickX, kickY, kick;
 
         // Before the settings: trembling and rebound need to know where the stick was.
         public void Calm(double now, StickSettings s, ref short x, ref short y)
@@ -223,6 +317,24 @@ namespace MoreBetter
             if (now - farAt <= SnapMs && a * farX + b * farY < 0) x = y = 0;
         }
 
+        // After the settings: a quick push outwards counts for more, for a moment.
+        public void Kick(double now, double ms, StickSettings s, ref short x, ref short y)
+        {
+            if (s.Kick == 0) return;
+            double a = x / 32767.0, b = y / 32767.0, tilt = Math.Sqrt(a * a + b * b);
+            kick *= Math.Exp(-ms / KickMs);
+            if (kickAt < 0 || now - kickAt >= KickEveryMs)
+            {
+                double speed = kickAt < 0 || now - kickAt > 5 * KickEveryMs ? 0 : (tilt - Math.Sqrt(kickX * kickX + kickY * kickY)) / (now - kickAt);
+                kick = Math.Max(kick, Math.Min(1, (speed - KickSlow) / (KickFast - KickSlow)));
+                kickAt = now; kickX = a; kickY = b;
+            }
+            if (kick <= .01 || tilt == 0) return;
+            double k = Math.Min(Math.Max(1, tilt), tilt * (1 + kick * KickMost * s.Kick / 100)) / tilt;
+            x = (short)Math.Max(-32767, Math.Min(32767, x * k));
+            y = (short)Math.Max(-32767, Math.Min(32767, y * k));
+        }
+
         public void Tick(double ms, StickSettings s, ref short x, ref short y)
         {
             X = Y = Wheel = 0;
@@ -230,6 +342,8 @@ namespace MoreBetter
             if (s.Use == StickUse.Stick) return;
             double a = x / 32767.0, b = y / 32767.0, speed = s.Speed / 100.0;
             x = y = 0;
+            pushedMs = s.Rush && Math.Max(Math.Abs(a), Math.Abs(b)) >= RushFrom ? Math.Min(RushMs, pushedMs + ms) : 0;
+            speed *= 1 + RushMost * pushedMs / RushMs;
             if (s.Use == StickUse.Mouse) { X = a * MouseSpeed * speed * ms; Y = -b * MouseSpeed * speed * ms; }
             else if (s.Use == StickUse.Scroll) Wheel = b * Notches * speed * ms;
             else if (s.Use == StickUse.Flick) Flick(ms, s, a, b);
@@ -247,39 +361,81 @@ namespace MoreBetter
         void Flick(double ms, StickSettings s, double a, double b)
         {
             double tilt = Math.Sqrt(a * a + b * b), now = Math.Atan2(a, b);
-            if (flicking && tilt < Unflicked) flicking = false;
+            if (flicking && tilt < s.FlickFrom / 100.0 - Unflicked) flicking = false;
             else if (flicking)
             {
                 double moved = Math.IEEERemainder(now - angle, 2 * Math.PI);
                 angle = now;
                 left += moved;
             }
-            else if (tilt >= Flicked) { flicking = true; angle = now; left += now; }
+            else if (tilt >= s.FlickFrom / 100.0) { flicking = true; angle = now; if (Math.Abs(now) * 180 / Math.PI > s.FlickSkip) left += now; }
             if (left == 0) return;
-            double part = Math.Abs(left) < .002 ? left : left * Math.Min(1, 3 * ms / FlickMs);
+            double part = Math.Abs(left) < .002 ? left : left * Math.Min(1, 3 * ms / Math.Max(1, s.FlickMs));
             left -= part;
             X = part / (2 * Math.PI) * s.FlickTurn;
+        }
+    }
+
+    // The edge of a stick, for the rules.
+    struct Rim
+    {
+        bool on;
+
+        public bool Tick(StickSettings s, short x, short y)
+        {
+            double tilt = StickSettings.Tilt(x, y) * 100;
+            if (!s.Inside) return on = tilt >= (on ? s.Edge - 3 : s.Edge);
+            return on = tilt > s.DeadZone + 10 && tilt < s.Edge;
+        }
+    }
+
+    // A worn button that trembles between pressed and released only changes once.
+    public sealed class Steady
+    {
+        readonly double[] until = new double[16];
+        ushort kept;
+
+        public ushort Tick(double now, int ms, ushort buttons)
+        {
+            int changed = ms <= 0 ? 0 : kept ^ buttons;
+            for (int i = 0; changed != 0 && i < until.Length; i++)
+            {
+                int bit = 1 << i;
+                if ((changed & bit) == 0) continue;
+                if (now < until[i]) buttons ^= (ushort)bit; else until[i] = now + ms;
+            }
+            return kept = buttons;
         }
     }
 
     public class Shaper
     {
         bool left, right;
+        Rim leftRim, rightRim;
+        readonly Stages leftStages = new Stages(), rightStages = new Stages();
         double last = -1;
         public readonly StickMotion LeftMotion = new StickMotion(), RightMotion = new StickMotion();
 
-        public Pad Shape(Pad p, Profile s, double now = 0)
+        public Pad Shape(Pad p, Profile s, double now = 0, Engine rules = null)
         {
             double ms = last < 0 ? 0 : Math.Min(50, now - last);
             last = now;
+            p.Set(Btn.LRing, leftRim.Tick(s.LeftStick, p.LX, p.LY));
+            p.Set(Btn.RRing, rightRim.Tick(s.RightStick, p.RX, p.RY));
             LeftMotion.Calm(now, s.LeftStick, ref p.LX, ref p.LY);
             RightMotion.Calm(now, s.RightStick, ref p.RX, ref p.RY);
             s.LeftStick.Apply(ref p.LX, ref p.LY);
             s.RightStick.Apply(ref p.RX, ref p.RY);
+            LeftMotion.Kick(now, ms, s.LeftStick, ref p.LX, ref p.LY);
+            RightMotion.Kick(now, ms, s.RightStick, ref p.RX, ref p.RY);
             LeftMotion.Tick(ms, s.LeftStick, ref p.LX, ref p.LY);
             RightMotion.Tick(ms, s.RightStick, ref p.RX, ref p.RY);
-            p.LT = s.LeftTrigger.Apply(p.LT, ref left);
-            p.RT = s.RightTrigger.Apply(p.RT, ref right);
+            byte rawLeft = p.LT, rawRight = p.RT;
+            p.LT = s.LeftTrigger.Apply(rawLeft, ref left);
+            p.RT = s.RightTrigger.Apply(rawRight, ref right);
+            p.Set(Btn.LTFull, leftStages.Tick(now, s.LeftTrigger, rawLeft, ref p.LT, rules == null || rules.LeftFull));
+            p.Set(Btn.RTFull, rightStages.Tick(now, s.RightTrigger, rawRight, ref p.RT, rules == null || rules.RightFull));
+            // The edge of a stick and the end of a trigger stay those of the hand that moves them.
             if (s.SwapSticks) { short x = p.LX, y = p.LY; p.LX = p.RX; p.LY = p.RY; p.RX = x; p.RY = y; }
             if (s.SwapTriggers) { byte t = p.LT; p.LT = p.RT; p.RT = t; }
             return p;
@@ -300,6 +456,13 @@ namespace MoreBetter
         // Light bar of PS4 and PS5 controllers, empty to leave it alone. See LightShow.
         public string Light = "";
         public bool LightPerProfile, BatteryAlert = true, Notices = true;
+        // Battery level that starts the warnings, in percent.
+        public int AlertAt = LightShow.LowBattery;
+        // Asks GitHub once a day whether there is a newer version.
+        public bool Updates = true;
+        // Two Joy-Con for two players instead of one controller.
+        public bool JoyConsApart;
+        public string AskedOn = "";
         // Bluetooth: turned off after this many minutes without a press (0 never), or when the tool stops.
         public int IdleMinutes;
         public bool OffOnStop;
@@ -330,7 +493,8 @@ namespace MoreBetter
             Rules = null;
             if (Profiles.Count == 0) Profiles.Add(new Profile());
             foreach (var p in Profiles) p.Repair();
-            Language = Language == L.French ? L.French : L.English;
+            if (!L.Knows(Language)) Language = L.English;
+            AlertAt = Math.Max(5, Math.Min(50, AlertAt));
             Current = Math.Max(0, Math.Min(Profiles.Count - 1, Current));
             Names = Names ?? new Dictionary<string, string>();
             Rear = Clean(Rear);
@@ -338,6 +502,7 @@ namespace MoreBetter
             foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; }
             Window = Window ?? new double[0];
             Controller = Controller ?? "";
+            AskedOn = AskedOn ?? "";
             if (!(GyroScale >= MouseGyro.LeastScale && GyroScale <= MouseGyro.MostScale)) GyroScale = 0;
             Theme = Palette.Find(Theme).Id;
             System.Windows.Media.Color ignored;

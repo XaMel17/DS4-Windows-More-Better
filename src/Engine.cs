@@ -13,7 +13,8 @@ namespace MoreBetter
         LUp, LDown, LLeft, LRight, RUp, RDown, RLeft, RRight,
         // These only trigger rules: a game knows nothing about them.
         LTFull, RTFull, LRing, RRing, Mute, FnLeft, FnRight, BackLeft, BackRight,
-        TouchLeft, TouchRight, TouchTop, TouchTwo, SwipeUp, SwipeDown, SwipeLeft, SwipeRight, TiltUp, TiltDown, TiltLeft, TiltRight
+        TouchLeft, TouchRight, TouchTop, TouchTwo, SwipeUp, SwipeDown, SwipeLeft, SwipeRight, TiltUp, TiltDown, TiltLeft, TiltRight,
+        TurnUp, TurnDown, TurnLeft, TurnRight, Capture, LeftSL, LeftSR, RightSL, RightSR
     }
     public enum RuleMode { Turbo, Macro, Remap, Block, Recoil, Action }
     public enum TriggerMode { Hold, Toggle, Once }
@@ -101,7 +102,7 @@ namespace MoreBetter
             var list = Held();
             if (Math.Max(Math.Abs((int)LX), Math.Abs((int)LY)) >= StickThreshold) list.Add(Math.Abs((int)LX) > Math.Abs((int)LY) ? (LX > 0 ? Btn.LRight : Btn.LLeft) : LY > 0 ? Btn.LUp : Btn.LDown);
             if (Math.Max(Math.Abs((int)RX), Math.Abs((int)RY)) >= StickThreshold) list.Add(Math.Abs((int)RX) > Math.Abs((int)RY) ? (RX > 0 ? Btn.RRight : Btn.RLeft) : RY > 0 ? Btn.RUp : Btn.RDown);
-            if (More != 0) for (var b = Btn.Mute; b <= Btn.BackRight; b++) if (IsDown(b)) list.Add(b);
+            if (More != 0) for (var b = Btn.Mute; b <= Btn.RightSR; b++) if ((b <= Btn.BackRight || b >= Btn.Capture) && IsDown(b)) list.Add(b);
             return list;
         }
 
@@ -200,8 +201,8 @@ namespace MoreBetter
     // What a rule can do besides pressing buttons.
     public static class Act
     {
-        public const string Hold = "hold", Profile = "profile", Next = "next", Previous = "previous", Run = "run", Battery = "battery", Gyro = "gyro", Off = "off";
-        public static readonly string[] All = { Hold, Profile, Next, Previous, Run, Battery, Gyro, Off };
+        public const string Hold = "hold", Profile = "profile", Next = "next", Previous = "previous", Run = "run", Battery = "battery", Gyro = "gyro", Centre = "centre", Picture = "picture", Film = "film", Off = "off";
+        public static readonly string[] All = { Hold, Profile, Next, Previous, Run, Battery, Gyro, Centre, Picture, Film, Off };
         public static bool NeedsProfile(string act) { return act == Hold || act == Profile; }
     }
 
@@ -210,6 +211,8 @@ namespace MoreBetter
         public bool Enabled = true;
         // "PAD:A", "KEY:124", "MEDIA:183", "MOUSE:4" or "HID:12", joined by "+" when held together.
         public string Source = "PAD:A";
+        // Another button that must be held, written like the source. The game keeps receiving that one.
+        public string While = "";
         public Gesture Gesture = Gesture.Press;
         public RuleMode Mode = RuleMode.Turbo;
         public TriggerMode Trigger = TriggerMode.Hold;
@@ -241,7 +244,7 @@ namespace MoreBetter
 
         public void Repair()
         {
-            Source = Source ?? ""; Target = Target ?? ""; Macro = Macro ?? ""; Recoil = Recoil ?? ""; Action = Action ?? ""; Argument = Argument ?? "";
+            Source = Source ?? ""; While = While ?? ""; Target = Target ?? ""; Macro = Macro ?? ""; Recoil = Recoil ?? ""; Action = Action ?? ""; Argument = Argument ?? "";
             Power = Math.Max(MinPower, Math.Min(MaxPower, Power));
             GameDead = Math.Max(0, Math.Min(MaxGameDead, GameDead));
             if (Validate() != null) Enabled = false;
@@ -250,6 +253,8 @@ namespace MoreBetter
         public static string[] Parts(string source) { return (source ?? "").Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries); }
 
         public static string Key(string source) { return string.Join("+", Parts(source).OrderBy(p => p, StringComparer.Ordinal)); }
+        // The same for two rules that start in the same way.
+        public string Start { get { return Key(Source) + (While.Length > 0 ? " while " + While : ""); } }
 
         public static bool TryButton(string part, out Btn b)
         {
@@ -266,7 +271,8 @@ namespace MoreBetter
                 if (parts.Length == 0) return L.T("Choose a trigger button.");
                 if (parts.Length > MaxParts) return L.T("A combination can have {0} buttons at most.", MaxParts);
                 if (parts.Distinct().Count() != parts.Length) return L.T("The same button is used twice.");
-                foreach (var p in parts) if (p.StartsWith("PAD:") && !TryButton(p, out b)) return L.T("Unknown trigger button: {0}", p);
+                foreach (var p in parts.Concat(Parts(While))) if (p.StartsWith("PAD:") && !TryButton(p, out b)) return L.T("Unknown trigger button: {0}", p);
+                if (Parts(While).Length > 1 || parts.Contains(While)) return L.T("The button to hold must be another one, on its own.");
                 if (Mode == RuleMode.Block)
                     return parts.Any(p => TryButton(p, out b) && !Pad.IsDirection(b)) ? null : L.T("Only a front button can be disabled.");
                 if (Mode == RuleMode.Action)
@@ -309,6 +315,10 @@ namespace MoreBetter
         {
             public string[] Parts, Signals;
             public Btn[] Buttons;
+            public string HoldSignal; // the other button to hold: a signal or a button, or neither
+            public Btn? Hold;
+            public int Weight { get { return Parts.Length * 2 + (IsHeld ? 1 : 0); } }
+            public bool IsHeld { get { return Hold.HasValue || HoldSignal != null; } }
             public bool HasPress, HasLong, HasDouble;
             public bool Passive; // recoil: the game still receives the buttons
             public bool All, Blocked, Raw; // Blocked: a longer combination took over until this one is released
@@ -359,6 +369,7 @@ namespace MoreBetter
 
         readonly List<Running> rules = new List<Running>();
         readonly Dictionary<string, Input> inputs = new Dictionary<string, Input>();
+        readonly List<Input> ordered; // those that need another button come last, and decide
         readonly bool[] swallowed = new bool[Pad.ButtonCount];
         readonly bool zones; // parts of the touchpad used as buttons
         bool upWas, downWas;
@@ -369,16 +380,21 @@ namespace MoreBetter
         public readonly List<KeyValuePair<Rule, int>> Notches = new List<KeyValuePair<Rule, int>>();
 
         // Rules that were already in the previous engine keep playing.
+        // Something happens when this trigger is pressed all the way.
+        public readonly bool LeftFull, RightFull;
+
         public Engine(IEnumerable<Rule> source, Engine previous = null)
         {
             foreach (var r in source.Where(x => x.Enabled))
             {
+                LeftFull |= Rule.Parts(r.Source).Contains("PAD:LTFull");
+                RightFull |= Rule.Parts(r.Source).Contains("PAD:RTFull");
                 var error = r.Validate();
                 if (error != null) throw new FormatException(error);
                 var run = new Running { Rule = r, Power = r.Power };
                 bool passive = r.Mode == RuleMode.Recoil;
-                var key = (passive ? "recoil " : "") + Rule.Key(r.Source);
-                if (!inputs.TryGetValue(key, out run.Input)) inputs[key] = run.Input = Read(r.Source);
+                var key = (passive ? "recoil " : "") + r.Start;
+                if (!inputs.TryGetValue(key, out run.Input)) inputs[key] = run.Input = Read(r.Source, r.While);
                 run.Input.Passive = passive;
                 if (r.Gesture == Gesture.Long) run.Input.HasLong = true;
                 else if (r.Gesture == Gesture.Double) run.Input.HasDouble = true;
@@ -391,6 +407,7 @@ namespace MoreBetter
                 else if (r.Mode != RuleMode.Block && r.Mode != RuleMode.Action) run.Targets = MacroText.ParseButtons(r.Target);
                 rules.Add(run);
             }
+            ordered = inputs.Values.OrderBy(i => i.IsHeld).ToList();
             zones = inputs.Values.Any(i => i.Buttons.Any(IsZone));
             if (previous == null) return;
             upWas = previous.upWas; downWas = previous.downWas;
@@ -406,12 +423,14 @@ namespace MoreBetter
 
         static bool IsZone(Btn b) { return b >= Btn.TouchLeft && b <= Btn.TouchTwo; }
 
-        static Input Read(string source)
+        static Input Read(string source, string hold)
         {
             Btn b;
             var parts = Rule.Parts(source);
+            bool button = Rule.TryButton(hold, out b);
             return new Input
             {
+                Hold = button ? b : (Btn?)null, HoldSignal = button || hold.Length == 0 ? null : hold,
                 Parts = parts,
                 Signals = parts.Where(p => !Rule.TryButton(p, out b)).ToArray(),
                 Buttons = parts.Where(p => Rule.TryButton(p, out b)).Select(p => { Btn x; Rule.TryButton(p, out x); return x; }).ToArray()
@@ -435,23 +454,25 @@ namespace MoreBetter
                 i.All = true;
                 foreach (var b in i.Buttons) if (!input.IsDown(b)) i.All = false;
                 foreach (var s in i.Signals) if (!extras.Contains(s)) i.All = false;
+                if (i.Hold.HasValue && !input.IsDown(i.Hold.Value) || i.HoldSignal != null && !extras.Contains(i.HoldSignal)) i.All = false;
                 if (!i.All || i.Passive) i.Blocked = false;
             }
             foreach (var big in inputs.Values)
             {
-                if (big.Parts.Length < 2 || !big.All) continue;
+                if (big.Weight < 3 || !big.All) continue;
                 if (!big.Passive) foreach (var b in big.Buttons) if (!Pad.IsDirection(b)) swallowed[(int)b] = true;
                 foreach (var small in inputs.Values)
-                    if (small.Parts.Length < big.Parts.Length && small.All && (small.Passive || !big.Passive) && small.Parts.All(big.Parts.Contains)) small.Blocked = true;
+                    if (small.Weight < big.Weight && small.All && (small.Passive || !big.Passive) && small.Parts.All(big.Parts.Contains)) small.Blocked = true;
             }
             for (int b = 0; b < swallowed.Length; b++)
             {
                 if (!swallowed[b]) continue;
                 if (input.IsDown((Btn)b)) output.Set((Btn)b, false); else swallowed[b] = false;
             }
-            foreach (var i in inputs.Values)
+            foreach (var i in ordered)
             {
                 i.Update(nowMs);
+                if (i.IsHeld && !i.Raw && !i.Press) continue; // the button is itself again
                 if (addOnly || i.Passive || i.Parts.Length > 1 || i.Buttons.Length == 0 || Pad.IsDirection(i.Buttons[0])) continue; // a stick used as a trigger still moves
                 output.Set(i.Buttons[0], !i.HasPress && i.Press); // a short press stays itself
             }

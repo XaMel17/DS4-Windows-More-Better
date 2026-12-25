@@ -42,9 +42,13 @@ namespace MoreBetter
 
     public partial class MainWindow
     {
-        const int LowBattery = LightShow.LowBattery;
         const double BatteryMs = 5000;
-        static readonly int[] IdleMinutes = { 0, 5, 15, 30 };
+        static readonly int[] IdleMinutes = { 0, 5, 15, 30 }, AlertLevels = { 10, 15, 20, 30 };
+        TextBlock readings;
+        bool openingProfile;
+        byte[] countedMotion;
+        int motions;
+        double motionsFrom, motionRate;
         readonly Senses senses = new Senses();
         MotionPage motion;
         MotionServer server;
@@ -67,12 +71,23 @@ namespace MoreBetter
             motion.KeepAsked += KeepGyro;
             motion.DirectAsked += UseDirect;
             motion.RemoveAsked += RemoveDirect;
+            motion.CentreAsked += () => { var h = host; if (h != null) h.Centre(); senses.Centre(); };
             pads.Direct.Held += names => Play(RawInput.DirectButtons, names.Where(directNames.ContainsKey).Select(n => directNames[n]).ToList());
             raw.Moved += (x, y, slot) => { if (pads.GyroSlot < 0 || slot < 0 || slot == pads.GyroSlot) pads.FromMouse.Add(x, y, true); };
             services.MouseSide.Moved += (x, y) => pads.FromMouse.Add(x, y, false);
             services.MouseSide.Held += buttons => Play(RawInput.KeptMouse, buttons);
             swapMotors = Option("SwapMotors", on => { config.Profile.SwapMotors = on; Tuned(); });
             endVibration = Option("EndVibration", on => { config.Profile.EndVibration = on; Tuned(); });
+            Option("MouseRush", on => { config.Profile.MouseRush = on; Tuned(); });
+            Option("KeysOnly", on => { config.Profile.NoPad = on; Tuned(); });
+            Get<Slider>("Debounce").ValueChanged += (s, e) => { if (openingProfile) return; config.Profile.Debounce = (int)Get<Slider>("Debounce").Value; Tuned(); };
+            Get<Slider>("MouseSpeed").ValueChanged += (s, e) => { if (openingProfile) return; config.Profile.MouseSpeed = (int)Get<Slider>("MouseSpeed").Value; Tuned(); };
+            var levels = Get<Panel>("AlertChoice").Children.Cast<RadioButton>().ToArray();
+            for (int i = 0; i < AlertLevels.Length; i++) { int at = AlertLevels[i]; levels[i].Click += (s, e) => { config.AlertAt = at; SaveConfig(); }; }
+            readings = Get<TextBlock>("Readings");
+            Get<Button>("ShowReadings").Click += (s, e) => { readings.Visibility = readings.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; NameReadings(); };
+            BuildUpdates();
+            BuildJoin();
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
             notices = Option("Notices", on => { config.Notices = on; SaveConfig(); });
             batteryAlert = Option("BatteryAlert", on => { config.BatteryAlert = on; SaveConfig(); });
@@ -169,10 +184,46 @@ namespace MoreBetter
             for (int i = 0; i < IdleMinutes.Length; i++) IdleButton(i).IsChecked = IdleMinutes[i] == config.IdleMinutes;
             Get<FrameworkElement>("BluetoothBox").Visibility = Labels.HeldPlayStation ? Visibility.Visible : Visibility.Collapsed;
             motion.ShowServer(server != null);
+            var levels = Get<Panel>("AlertChoice").Children.Cast<RadioButton>().ToArray();
+            for (int i = 0; i < AlertLevels.Length; i++) levels[i].IsChecked = AlertLevels[i] == config.AlertAt;
+            NameReadings();
+            ShowUpdate();
+            Get<CheckBox>("JoyConsApart").IsChecked = config.JoyConsApart;
+            pads.Apart = config.JoyConsApart;
+            ShowSearch();
+        }
+
+        void NameReadings() { Get<Button>("ShowReadings").Content = readings.IsVisible || readings.Visibility == Visibility.Visible ? L.T("Hide") : L.T("Show"); }
+
+        // Numbers only, for someone who wants to check the controller itself.
+        void ShowReadings(bool connected, double now, Pad p)
+        {
+            var motion = connected ? pads.Motion(Slot) : null;
+            if (!ReferenceEquals(motion, countedMotion)) { countedMotion = motion; motions++; }
+            if (now - motionsFrom >= 1000) { motionRate = motions * 1000 / (now - motionsFrom); motions = 0; motionsFrom = now; }
+            var copy = p;
+            senses.Read(now, ref copy, motion, pads.Corrected(Slot));
+            Func<short, string> axis = v => (v / 327.67).ToString("0.0", L.Culture).PadLeft(7) + " %";
+            var lines = new List<string> { L.T("Left stick").PadRight(16) + axis(p.LX) + axis(p.LY), L.T("Right stick").PadRight(16) + axis(p.RX) + axis(p.RY), L.T("Triggers").PadRight(16) + p.LT.ToString().PadLeft(7) + "  " + p.RT.ToString().PadLeft(7) };
+            if (senses.HasMotion)
+            {
+                Func<double, string> number = v => v.ToString("0.0", L.Culture).PadLeft(7) + "  ";
+                lines.Add(L.T("Turning, °/s").PadRight(16) + number(senses.Pitch) + number(senses.Yaw) + number(senses.Roll));
+                lines.Add(L.T("Gravity, g").PadRight(16) + string.Concat(senses.G.Select(g => g.ToString("0.00", L.Culture).PadLeft(7) + "  ")));
+            }
+            for (int i = 0; i < 2; i++) if (senses.Fingers[i].Down) lines.Add(L.T("Finger {0}", i + 1).PadRight(16) + senses.Fingers[i].X.ToString().PadLeft(7) + "  " + senses.Fingers[i].Y.ToString().PadLeft(7));
+            if (motionRate >= 1 && motion != null) lines.Add(L.T("At least {0} messages per second", Math.Round(motionRate)));
+            readings.Text = connected ? string.Join("\n", lines) : L.T("Plug in the controller first.");
         }
 
         void OpenExtras(Profile p)
         {
+            openingProfile = true;
+            Get<Slider>("Debounce").Value = p.Debounce;
+            Get<Slider>("MouseSpeed").Value = p.MouseSpeed;
+            Get<CheckBox>("MouseRush").IsChecked = p.MouseRush;
+            Get<CheckBox>("KeysOnly").IsChecked = p.NoPad;
+            openingProfile = false;
             motion.Open(p.Gyro, p.Touch);
             swapMotors.IsChecked = p.SwapMotors;
             endVibration.IsChecked = p.EndVibration;
@@ -284,7 +335,7 @@ namespace MoreBetter
                 s.Charging = pad != null && pad.Charging;
                 if (pad != null && s.Battery < 0 && s == moving && pads.Direct.Live) { s.Battery = pads.Direct.Battery; s.Charging = pads.Direct.Charging; }
                 if (pad != null) { s.Pad.Battery = s.Battery; s.Pad.Charging = s.Charging; }
-                bool low = s.Battery >= 0 && s.Battery <= LowBattery && !s.Charging;
+                bool low = s.Battery >= 0 && s.Battery <= config.AlertAt && !s.Charging;
                 if (low && !s.LowTold && config.BatteryAlert) Notify(Of(s, L.T("The battery of the controller is low: {0}%", s.Battery)));
                 s.LowTold = low || s.LowTold && s.Battery < 0;
             }
@@ -294,6 +345,7 @@ namespace MoreBetter
         void WatchExtras(double now)
         {
             ReadBattery();
+            if (!loading && now >= nextUpdate) { nextUpdate = now + 3600000; LookForUpdate(); }
             var seat = GyroSeat;
             var moving = seat != null ? seat.Pad : Several ? null : Seen;
             if (moving != null && moving.Id != gyroPad) { gyroPad = moving.Id; pads.FromMouse.Forget(); }
@@ -316,7 +368,7 @@ namespace MoreBetter
         {
             foreach (var s in seats.Where(x => x.Slot >= 0 && x.Pad.IsPlayStation))
             {
-                var light = LightShow.At(LightOf(s), now, s.Battery, s.Charging, s.Host != null ? s.Host.GameLight : null, config.BatteryAlert);
+                var light = LightShow.At(LightOf(s), now, s.Battery, s.Charging, s.Host != null ? s.Host.GameLight : null, config.BatteryAlert, config.AlertAt);
                 pads.SetLight(s.Slot, s.Setup.Off ? null : light);
                 if (s != chosen || light == shownLight) continue;
                 shownLight = light;
@@ -324,7 +376,7 @@ namespace MoreBetter
             }
         }
 
-        bool LightMoves { get { return seats.Any(s => s.Slot >= 0 && s.Pad.IsPlayStation && (LightShow.Moves(LightOf(s)) || s.Battery >= 0 && s.Battery <= LowBattery)); } }
+        bool LightMoves { get { return seats.Any(s => s.Slot >= 0 && s.Pad.IsPlayStation && (LightShow.Moves(LightOf(s)) || s.Battery >= 0 && s.Battery <= config.AlertAt)); } }
 
         void UseFeel()
         {

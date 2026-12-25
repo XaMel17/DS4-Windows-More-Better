@@ -16,14 +16,19 @@ namespace MoreBetter
     {
         public const string English = "en", French = "fr";
 
-        static readonly Dictionary<string, string> french = Read("fr.txt");
+        // Each language in its own words. English is in the code, the others in a file named after them.
+        public static readonly KeyValuePair<string, string>[] All = new[] { English, "English", French, "Français", "es", "Español", "de", "Deutsch", "it", "Italiano", "pt", "Português" }
+            .Select((x, i) => new { x, i }).GroupBy(p => p.i / 2, p => p.x).Select(g => new KeyValuePair<string, string>(g.First(), g.Last())).ToArray();
+        static readonly Dictionary<string, Dictionary<string, string>> files = All.Skip(1).ToDictionary(a => a.Key, a => Read(a.Key + ".txt"));
+        static readonly Dictionary<string, string> french = files[French];
+        static volatile Dictionary<string, string> texts;
         static readonly HashSet<string> missing = new HashSet<string>();
         static readonly DependencyProperty[] Translated = { TextBlock.TextProperty, ContentControl.ContentProperty, FrameworkElement.ToolTipProperty, FrameworkElement.TagProperty, AutomationProperties.NameProperty };
         static readonly DependencyProperty OriginalsProperty = DependencyProperty.RegisterAttached("Originals", typeof(Dictionary<DependencyProperty, string>), typeof(L));
         static volatile string language = English;
 
         public static string Language { get { return language; } }
-        public static CultureInfo Culture { get { return CultureInfo.GetCultureInfo(language == French ? "fr-FR" : "en-US"); } }
+        public static CultureInfo Culture { get { return CultureInfo.GetCultureInfo(language == English ? "en-US" : language + "-" + (language == "pt" ? "BR" : language.ToUpperInvariant())); } }
 
         public static List<string> Missing { get { lock (missing) return missing.ToList(); } }
 
@@ -39,13 +44,21 @@ namespace MoreBetter
             return texts;
         }
 
-        public static void Use(string wanted) { language = wanted == French ? French : English; }
+        public static bool Knows(string wanted) { return All.Any(a => a.Key == wanted); }
+        public static string NameOf(string wanted) { return All.First(a => a.Key == wanted).Value; }
+
+        public static void Use(string wanted)
+        {
+            language = Knows(wanted) ? wanted : English;
+            texts = language == English ? null : files[language];
+        }
 
         public static string T(string text)
         {
-            if (language != French) return text;
+            var known = texts;
+            if (known == null) return text;
             string t;
-            if (french.TryGetValue(text, out t)) return t;
+            if (known.TryGetValue(text, out t)) return t;
             lock (missing) missing.Add(text);
             return text;
         }

@@ -74,6 +74,8 @@ namespace MoreBetter
     {
         void Press(Btn key, bool down);
         void Move(int x, int y);
+        // From 0 to 1 on the main screen.
+        void Place(double x, double y);
         // In hundred-twentieths of a notch, upwards.
         void Wheel(int amount);
     }
@@ -96,6 +98,7 @@ namespace MoreBetter
         static void Mouse(uint flags, int data = 0, int x = 0, int y = 0) { Send(new Input { What = new Either { Mouse = new MouseInput { Flags = flags, Data = data, X = x, Y = y } } }); }
 
         public void Move(int x, int y) { Mouse(1, 0, x, y); }
+        public void Place(double x, double y) { Mouse(0x8001, 0, (int)Math.Round(x * 65535), (int)Math.Round(y * 65535)); }
         public void Wheel(int amount) { Mouse(0x800, amount); }
 
         public void Press(Btn b, bool down)
@@ -128,10 +131,14 @@ namespace MoreBetter
     // Remembers what is held on the keyboard and the mouse, and only sends what changes.
     public sealed class Hands
     {
-        const double MoveSpeed = 0.9, NotchMs = 110, FirstNotchMs = 280;
+        const double MoveSpeed = 0.9, NotchMs = 110, FirstNotchMs = 280, RushMs = 700, RushFirst = .35, RushLast = 2.2;
         readonly IHands to;
         readonly HashSet<Btn> down = new HashSet<Btn>();
-        double restX, restY, restWheel, nextNotch, last = -1;
+        double restX, restY, restWheel, nextNotch, last = -1, pushedMs, pointX = -1, pointY = -1;
+
+        // Of the mouse moved by buttons, in percent. Rush: slow at first, then faster and faster.
+        public int Speed = 100;
+        public bool Rush;
 
         public Hands(IHands to) { this.to = to; }
 
@@ -144,7 +151,9 @@ namespace MoreBetter
             if (wanted.Count != down.Count || !down.SetEquals(wanted)) Change(now, wanted);
             if (down.Count > 0)
             {
-                double step = MoveSpeed * ms;
+                bool moves = down.Contains(Pc.MoveUp) || down.Contains(Pc.MoveDown) || down.Contains(Pc.MoveLeft) || down.Contains(Pc.MoveRight);
+                pushedMs = moves ? Math.Min(RushMs, pushedMs + ms) : 0;
+                double step = MoveSpeed * ms * Speed / 100 * (Rush ? RushFirst + (RushLast - RushFirst) * pushedMs / RushMs : 1);
                 x += (down.Contains(Pc.MoveRight) ? step : 0) - (down.Contains(Pc.MoveLeft) ? step : 0);
                 y += (down.Contains(Pc.MoveDown) ? step : 0) - (down.Contains(Pc.MoveUp) ? step : 0);
                 int turn = (down.Contains(Pc.WheelUp) ? 1 : 0) - (down.Contains(Pc.WheelDown) ? 1 : 0);
@@ -155,6 +164,13 @@ namespace MoreBetter
             restX -= px; restY -= py; restWheel -= notches;
             if (px != 0 || py != 0) to.Move(px, py);
             if (notches != 0) to.Wheel(notches * 120);
+        }
+
+        // The pointer goes straight to a place, and only when that place changes.
+        public void Point(double x, double y)
+        {
+            if (to == null || Math.Abs(x - pointX) + Math.Abs(y - pointY) < .0005) return;
+            to.Place(pointX = x, pointY = y);
         }
 
         // Ctrl goes down before C and comes up after it.

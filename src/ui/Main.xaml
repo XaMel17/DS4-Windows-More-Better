@@ -23,7 +23,24 @@
     </Grid>
   </Border>
 
-  <Border x:Name="PadStrip" Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,10" Visibility="Collapsed">
+  <StackPanel Grid.Row="1">
+  <Border x:Name="JoinStrip" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,14" Visibility="Collapsed">
+    <DockPanel>
+      <Button x:Name="JoinStop" DockPanel.Dock="Right" Style="{StaticResource Button}" Content="Stop" VerticalAlignment="Center" Margin="20,0,0,0"/>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+        <Ellipse x:Name="JoinLeft" Width="9" Height="9" Margin="0,1,7,0"/>
+        <TextBlock Text="Left"/>
+        <Ellipse x:Name="JoinRight" Width="9" Height="9" Margin="18,1,7,0"/>
+        <TextBlock Text="Right"/>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE702;" FontSize="20" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="4,0,18,0"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Style="{StaticResource H2}" Text="Searching for Joy-Con"/>
+        <TextBlock x:Name="JoinText" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <Border x:Name="PadStrip" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,10" Visibility="Collapsed">
     <DockPanel>
       <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Left" VerticalAlignment="Center">
         <StackPanel x:Name="PadTabs" Orientation="Horizontal"/>
@@ -31,6 +48,7 @@
       <TextBlock Style="{StaticResource Help}" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="Each controller has its own profile. Press a button to see which one it is."/>
     </DockPanel>
   </Border>
+  </StackPanel>
 
   <Grid Grid.Row="2">
     <Grid.ColumnDefinitions><ColumnDefinition Width="396"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -47,6 +65,7 @@
               <TextBlock Style="{StaticResource H2}" Text="Controller"/>
             </DockPanel>
             <g:GamepadView x:Name="PadView" Height="290" Margin="0,14,0,10"/>
+            <Button x:Name="JoinHere" Style="{StaticResource Button}" HorizontalAlignment="Center" Margin="0,2,0,14" Tag="&#xE702;" Content="Connect Joy-Con" ToolTip="Searches for them over Bluetooth and connects them. Works for a Switch Pro Controller too." Visibility="Collapsed"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
               <Ellipse Width="9" Height="9" Fill="{StaticResource Text}" Margin="0,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="You press"/>
@@ -192,6 +211,27 @@
             </CheckBox>
           </StackPanel>
         </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Buttons, keyboard and mouse"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="DebounceText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Worn button that presses twice" ToolTip="After a change, the button cannot change again for this long."/>
+    </DockPanel>
+    <Slider x:Name="Debounce" Minimum="0" Maximum="60" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Worn button that presses twice"/>
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="MouseSpeedText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Speed of the mouse moved by buttons"/>
+    </DockPanel>
+    <Slider x:Name="MouseSpeed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed of the mouse moved by buttons"/>
+    <CheckBox x:Name="MouseRush" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="The mouse goes faster and faster"/><TextBlock Style="{StaticResource Help}" Text="Slow at first to be precise. Only for buttons that move the mouse."/></StackPanel>
+    </CheckBox>
+    <CheckBox x:Name="KeysOnly" Style="{StaticResource Switch}" Padding="0,8,12,8">
+      <StackPanel><TextBlock Text="Only the keyboard and the mouse"/><TextBlock Style="{StaticResource Help}" Text="The virtual controller stays still: games only get the keys and the mouse chosen in this profile."/></StackPanel>
+    </CheckBox>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
 
@@ -206,6 +246,13 @@
             <TextBlock Style="{StaticResource H2}" Text="Controllers"/>
             <TextBlock x:Name="NoPad" Style="{StaticResource Help}" Margin="0,4,0,0" Text="Not plugged in"/>
             <StackPanel x:Name="PadRows" Margin="0,4,0,0"/>
+            <DockPanel Margin="0,12,0,0">
+              <Button x:Name="Join" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE702;" Content="Connect"/>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Joy-Con over Bluetooth"/><TextBlock Style="{StaticResource Help}" Text="One click, without the settings of Windows. For a Switch Pro Controller too."/></StackPanel>
+            </DockPanel>
+            <CheckBox x:Name="JoyConsApart" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,6,0,0" Visibility="Collapsed">
+              <StackPanel><TextBlock Text="Two Joy-Con for two players"/><TextBlock Style="{StaticResource Help}" Text="Each one held sideways, instead of one controller together."/></StackPanel>
+            </CheckBox>
             <TextBlock x:Name="PadPlaces" Style="{StaticResource Help}" Margin="0,8,0,0" Text="Windows has four places for Xbox controllers, real and virtual ones together. With more than two, choose PS4 as the controller seen by games."/>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
             <DockPanel>
@@ -273,20 +320,26 @@
               <StackPanel><TextBlock Text="One colour per profile"/><TextBlock Style="{StaticResource Help}" Text="To see at a glance which one is on."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="BatteryAlert" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Red flashes when the battery is low"/><TextBlock Style="{StaticResource Help}" Text="Under 15%, except while charging."/></StackPanel>
+              <StackPanel><TextBlock Text="Red flashes when the battery is low"/><TextBlock Style="{StaticResource Help}" Text="Except while charging."/></StackPanel>
             </CheckBox>
             </StackPanel>
+            <DockPanel Margin="0,8,0,2">
+              <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
+                <StackPanel x:Name="AlertChoice" Orientation="Horizontal">
+                  <RadioButton GroupName="AlertAt" Style="{StaticResource Segment}" Content="10%"/>
+                  <RadioButton GroupName="AlertAt" Style="{StaticResource Segment}" Content="15%"/>
+                  <RadioButton GroupName="AlertAt" Style="{StaticResource Segment}" Content="20%"/>
+                  <RadioButton GroupName="AlertAt" Style="{StaticResource Segment}" Content="30%"/>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="The battery is low from" VerticalAlignment="Center"/>
+            </DockPanel>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,10,18,8">
           <StackPanel>
             <DockPanel Margin="0,4,0,8">
-              <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
-                <StackPanel Orientation="Horizontal">
-                  <RadioButton x:Name="LanguageEn" GroupName="Language" Style="{StaticResource Segment}" Content="English"/>
-                  <RadioButton x:Name="LanguageFr" GroupName="Language" Style="{StaticResource Segment}" Content="Français"/>
-                </StackPanel>
-              </Border>
+              <Button x:Name="LanguageChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130"/>
               <TextBlock Text="Language" VerticalAlignment="Center"/>
             </DockPanel>
             <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Padding="0,10,12,10">
@@ -321,6 +374,18 @@
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <DockPanel>
+              <Button x:Name="ShowReadings" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center"/>
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Style="{StaticResource H2}" Text="Readings"/>
+                <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="The exact values sent by the controller, to check a stick or a trigger."/>
+              </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="Readings" FontFamily="Consolas" FontSize="12.5" Margin="0,14,0,0" Visibility="Collapsed"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <DockPanel>
             <Button x:Name="CopyReport" DockPanel.Dock="Right" Style="{StaticResource Button}" Tag="&#xE8C8;" Content="Copy the report" VerticalAlignment="Center"/>
             <StackPanel Margin="0,0,16,0">
@@ -329,7 +394,20 @@
             </StackPanel>
           </DockPanel>
         </Border>
-        <TextBlock x:Name="Version" Style="{StaticResource Help}" Margin="2,14,0,0"/>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <DockPanel>
+              <Button x:Name="CheckUpdate" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center"/>
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock x:Name="Version" Style="{StaticResource H2}"/>
+                <TextBlock x:Name="UpdateText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </DockPanel>
+            <CheckBox x:Name="Updates" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
+                      <StackPanel><TextBlock Text="Look for a new version"/><TextBlock Style="{StaticResource Help}" Text="Once a day, on the GitHub page of the tool. Nothing about you or your PC is sent."/></StackPanel>
+            </CheckBox>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
     </Grid>

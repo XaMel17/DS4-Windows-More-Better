@@ -36,6 +36,13 @@
             <g:ButtonGrid x:Name="SourceGrid"/>
             <TextBlock Style="{StaticResource Help}" Text="Choose two or three for a combination to hold together."/>
           </StackPanel>
+          <DockPanel x:Name="HoldRow" Margin="0,14,0,0">
+            <Button x:Name="HoldChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="112"/>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+              <TextBlock Text="Only while I hold another button"/>
+              <TextBlock x:Name="HoldHelp" Style="{StaticResource Help}"/>
+            </StackPanel>
+          </DockPanel>
           <WrapPanel x:Name="TriggerRow" Margin="0,16,0,-8">
           <Border x:Name="GestureBox" Style="{StaticResource SegmentBox}" Margin="0,0,10,8">
             <StackPanel Orientation="Horizontal">

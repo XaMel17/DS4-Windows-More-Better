@@ -40,6 +40,8 @@ namespace MoreBetter
         public Action<bool> SetWithWindows = MoreBetter.WithWindows.Set;
         public Func<MotionServer> NewServer = () => new MotionServer();
         public MouseSide MouseSide = new MouseSide();
+        public Updater Updater = new Updater();
+        public Nearby Nearby = new Nearby();
         public Func<PadInfo, string, ICollection<string>, IEars> NewEars = (pad, unit, sides) => new Ears(pad, unit, sides);
 
         public Services(string folder)
@@ -120,6 +122,7 @@ namespace MoreBetter
         internal RawInput Raw { get { return raw; } }
         internal Host Host { get { return host; } }
         internal Editor Editor { get { return editor; } }
+        internal TriggerCard LeftTriggerCard { get { return triggerCards[0]; } }
         internal Config Config { get { return config; } }
         internal List<Rule> Rules { get { return config.Profile.Rules; } }
         internal bool Busy { get { return state == RunState.Busy || checkingReplug || joining; } }
@@ -170,7 +173,7 @@ namespace MoreBetter
             modeHidden = Get<RadioButton>("ModeHidden"); modeSimple = Get<RadioButton>("ModeSimple"); autoStart = Get<CheckBox>("AutoStart"); toTray = Get<CheckBox>("ToTray");
             toast = Get<Border>("Toast"); toastText = Get<TextBlock>("ToastText"); toastIcon = Get<TextBlock>("ToastIcon"); toastAction = Get<Button>("ToastAction");
 
-            editor = new Editor(ReadPad, KnownRear, () => raw.DownAt(Slot), (s, g) => Rules.Any(r => r != editing && r.Enabled && r.Gesture == g && Rule.Key(r.Source) == Rule.Key(s)), () => Simple, Toast);
+            editor = new Editor(ReadPad, KnownRear, () => raw.DownAt(Slot), x => Rules.Any(r => r != editing && r.Enabled && r.Gesture == x.Gesture && r.Start == x.Start), () => Simple, Toast);
             editorHost.Content = editor.Root;
             editor.Saved += Save;
             editor.Closed += () => ShowEditor(false);
@@ -191,6 +194,12 @@ namespace MoreBetter
             Get<ContentControl>("LeftStick").Content = cards[0].Root; Get<ContentControl>("RightStick").Content = cards[1].Root;
             Get<ContentControl>("LeftTrigger").Content = triggerCards[0].Root; Get<ContentControl>("RightTrigger").Content = triggerCards[1].Root;
             foreach (var c in cards.Cast<Card>().Concat(triggerCards)) c.Changed += Tuned;
+            for (int i = 0; i < triggerCards.Length; i++)
+            {
+                var full = "PAD:" + (i == 0 ? Btn.LTFull : Btn.RTFull);
+                triggerCards[i].FullAction = () => ActionOn(full);
+                triggerCards[i].FullAsked += () => OpenFor(full);
+            }
             cards[0].CopyAsked += () => cards[1].Take(config.Profile.LeftStick, L.T("Settings copied to the right stick"));
             cards[1].CopyAsked += () => cards[0].Take(config.Profile.RightStick, L.T("Settings copied to the left stick"));
             triggerCards[0].CopyAsked += () => triggerCards[1].Take(config.Profile.LeftTrigger, L.T("Settings copied to the right trigger"));
@@ -218,7 +227,7 @@ namespace MoreBetter
             BuildExtras();
             BuildOptions();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
-            Get<TextBlock>("Version").Text = AppName + " " + GetType().Assembly.GetName().Version.ToString(2);
+            Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
 
             start.Click += (s, e) => ToggleRun();
             ((Button)skipReplug).Click += (s, e) => { foreach (var x in seats) x.Replugged = true; UpdateStatus(); };
@@ -239,8 +248,12 @@ namespace MoreBetter
                 SaveConfig();
                 if (services.CanHide()) ShowMode(); else await InstallAsync(new[] { Driver.HidHide });
             };
-            Get<RadioButton>("LanguageEn").Click += (s, e) => SetLanguage(L.English);
-            Get<RadioButton>("LanguageFr").Click += (s, e) => SetLanguage(L.French);
+            Get<Button>("LanguageChoice").Click += (s, e) =>
+            {
+                var menu = Menu((Button)s);
+                foreach (var l in L.All) { var id = l.Key; Add(menu, id == L.Language ? "\uE73E" : "", l.Value, () => SetLanguage(id)); }
+                menu.IsOpen = true;
+            };
             autoStart.Click += (s, e) => { config.StartOnOpen = autoStart.IsChecked == true; SaveConfig(); };
             toTray.Click += (s, e) => { config.MinimizeToTray = toTray.IsChecked == true; SaveConfig(); };
 
@@ -267,7 +280,7 @@ namespace MoreBetter
         void Localize()
         {
             L.Refresh(root);
-            Get<RadioButton>(L.Language == L.French ? "LanguageFr" : "LanguageEn").IsChecked = true;
+            Get<Button>("LanguageChoice").Content = Ui.WithArrow(L.NameOf(L.Language));
             foreach (var c in cards.Cast<Card>().Concat(triggerCards)) c.Localize();
             L.Refresh(motion.Root);
             ShowExtras();
@@ -345,6 +358,7 @@ namespace MoreBetter
         {
             if (!loading) return;
             loading = false;
+            Updater.CleanUp(exe);
             if (!hidHide.HasPendingUndo) return;
             try
             {
@@ -395,6 +409,7 @@ namespace MoreBetter
             foreach (var s in seats) Close(s.Ears);
             closing.Wait(2000);
             services.MouseSide.Dispose();
+            services.Nearby.Dispose();
             if (config.OffOnStop) foreach (var s in seats.Where(x => x.Slot >= 0 && !x.Setup.Off)) pads.TurnOff(s.Slot);
             try { StopCore(); pads.Dispose(); }
             catch (Exception ex) { MessageBox.Show(L.T("The real controller could not be shown again: {0}", ex.Message) + "\n" + L.T("Open the tool again to retry."), AppName); }
@@ -444,7 +459,7 @@ namespace MoreBetter
             lastProblem = null;
             HideToast();
             raw.Clear();
-            foreach (var x in seats) { x.Replugged = x.Refused = false; x.SeenReconnections = 0; }
+            foreach (var x in seats) { x.Replugged = x.Refused = x.HalfChanged = x.HalfSeen = false; x.SeenReconnections = 0; }
             wantHidden = !Simple;
             busyText = wantHidden ? L.T("Hiding the real controller from games.") : playing.Count > 1 ? L.T("Creating the virtual controllers.") : L.T("Creating the virtual controller.");
             UpdateStatus();
@@ -519,7 +534,7 @@ namespace MoreBetter
             lock (hidGate) hidHide.Restore();
         }
 
-        async void CheckReplug(Seat seat)
+        async void CheckReplug(Seat seat, bool whole)
         {
             var pad = seat.Pad;
             checkingReplug = true;
@@ -541,8 +556,10 @@ namespace MoreBetter
             checkingReplug = false;
             if (state != RunState.Running) return;
             if (error != null) { Problem(error.Message); await StopAsync(); return; }
-            seat.Replugged = covered;
-            if (!covered) Toast(Of(seat, L.T("This USB port is new for the tool: unplug the controller and plug it back in once more.")), isProblem: true);
+            bool before = seat.Replugged || seat.HalfSeen;
+            seat.Replugged = covered && (whole || before);
+            seat.HalfSeen = !covered && !whole && before;
+            if (!covered) Toast(Of(seat, pad.Wireless ? L.T("This controller is new for the tool: turn it off and on again once.") : L.T("This USB port is new for the tool: unplug the controller and plug it back in once more.")), isProblem: true);
             UpdateStatus();
         }
 
@@ -565,11 +582,13 @@ namespace MoreBetter
                 if (failed != null && state == RunState.Running) { Problem(failed.Failure.Message); ToggleRun(); }
                 else if (state == RunState.Running && !checkingReplug)
                 {
-                    var back = seats.FirstOrDefault(x => x.Host != null && x.Host.Slot >= 0 && x.Host.Reconnections != x.SeenReconnections);
+                    var back = seats.FirstOrDefault(x => x.Host != null && x.Host.Slot >= 0 && (x.HalfChanged || x.Host.Reconnections != x.SeenReconnections));
                     if (back != null)
                     {
+                        bool whole = back.Host.Reconnections != back.SeenReconnections;
                         back.SeenReconnections = back.Host.Reconnections;
-                        if (wantHidden) CheckReplug(back);
+                        back.HalfChanged = false;
+                        if (wantHidden) CheckReplug(back, whole);
                     }
                 }
                 WatchGames();
@@ -581,7 +600,7 @@ namespace MoreBetter
             // Drawing the controller costs the most: not done for a window that a game hides.
             bool visible = IsVisible && WindowState != WindowState.Minimized && (IsActive || !services.Covered(new WindowInteropHelper(this).Handle));
             ShowLightNow(now);
-            timer.Interval = TimeSpan.FromMilliseconds(!visible ? LightMoves ? 60 : 250 : IsActive || EditorOpen || finder != null ? 16 : 50);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null ? 16 : !visible ? LightMoves ? 60 : 250 : IsActive || EditorOpen ? 16 : 50);
             foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null);
             WatchFinder(now);
             if (!visible) return;
@@ -598,6 +617,7 @@ namespace MoreBetter
             bool connected = Slot >= 0;
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
             if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(raw.DownAt(Slot))); }
+            if (pages[4].IsVisible && readings.IsVisible) ShowReadings(connected, now, input);
             if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
             var down = raw.DownAt(Slot);
             if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
@@ -632,9 +652,11 @@ namespace MoreBetter
         {
             var p = config.Profile;
             tabs[1].Tag = p.LeftStick.IsDefault() && p.RightStick.IsDefault() && !p.SwapSticks ? null : "changed";
-            tabs[2].Tag = p.LeftTrigger.IsDefault() && p.RightTrigger.IsDefault() && !p.SwapTriggers && p.Vibration == 100 && !p.SwapMotors && !p.EndVibration ? null : "changed";
+            tabs[2].Tag = p.LeftTrigger.IsDefault() && p.RightTrigger.IsDefault() && !p.SwapTriggers && p.Vibration == 100 && !p.SwapMotors && !p.EndVibration && p.Debounce == 0 && p.MouseSpeed == 100 && !p.MouseRush && !p.NoPad ? null : "changed";
             tabs[3].Tag = p.HasMotion() ? "changed" : null;
             UseFeel();
+            Get<TextBlock>("DebounceText").Text = p.Debounce == 0 ? L.T("normal") : p.Debounce + " ms";
+            Get<TextBlock>("MouseSpeedText").Text = L.T("{0}%", p.MouseSpeed);
             vibrationText.Text = p.Vibration == 0 ? L.T("none") : L.T("{0}%", p.Vibration);
         }
 
@@ -654,14 +676,14 @@ namespace MoreBetter
 
         internal void OpenFor(string signal)
         {
-            var rule = RulesOf(signal).OrderBy(r => Rule.Parts(r.Source).Length).FirstOrDefault();
+            var rule = RulesOf(signal).OrderBy(r => Rule.Parts(r.Source).Length + (r.While.Length > 0 ? 1 : 0)).FirstOrDefault();
             if (rule != null) Edit(rule); else NewRule(signal);
         }
 
         string Describe(Btn b)
         {
             if (EditorOpen) return Labels.Long(b);
-            var actions = RulesOf("PAD:" + b).Where(r => r.Enabled).Select(r => (Rule.Parts(r.Source).Length > 1 ? Labels.Source(r.Source) + " : " : "") + Labels.Action(r)).ToList();
+            var actions = RulesOf("PAD:" + b).Where(r => r.Enabled).Select(r => (Rule.Parts(r.Source).Length > 1 || r.While.Length > 0 ? Labels.Source(r) + " : " : "") + Labels.Action(r)).ToList();
             return Labels.Long(b) + "\n" + (actions.Count > 0 ? string.Join("\n", actions) + "\n" + L.T("Click to edit.") : L.T("Click to give it an action."));
         }
 
@@ -674,7 +696,7 @@ namespace MoreBetter
             var waiting = running && wantHidden ? seats.Where(x => x.Host != null && x.Slot >= 0 && !x.Replugged).OrderBy(x => x == chosen ? 0 : 1).FirstOrDefault() : null;
             if (state == RunState.Busy) { icon = "\uE895"; color = "Muted"; title = L.T("One moment"); text = busyText; }
             else if (found && chosen.Setup.Off) { icon = "\uE71A"; color = "Muted"; title = L.T("Controller not used"); text = L.T("The tool leaves it alone. Turn it on in Options."); }
-            else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, on any USB port. A PS4 or PS5 one also works over Bluetooth."); }
+            else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, on any USB port. PlayStation and Switch ones also work over Bluetooth."); }
             else if (!running && lastProblem != null) { icon = "\uE7BA"; color = "Amber"; title = L.T("Stopped because of a problem"); text = lastProblem; }
             else if (!running) { icon = "\uE71A"; color = "Muted"; title = L.T("Stopped"); text = L.T("Your settings do nothing until the tool is started."); }
             else if (!wantHidden) { icon = "\uE73E"; color = "Accent"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
@@ -698,7 +720,7 @@ namespace MoreBetter
             padDot.Fill = Ui.Brush(found ? "Accent" : "Red");
             padText.Text = seen != null ? NameOf(chosen) + (battery >= 0 ? ", " + BatteryText() : "") : L.T("Not plugged in");
             bool standard = StandardMode, other = seen != null && !Models.IsG7Pro(seen.Pid);
-            Get<FrameworkElement>("RearBox").Visibility = seen != null && seen.Vid == Models.Sony ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("RearBox").Visibility = seen != null && seen.IsReadHere ? Visibility.Collapsed : Visibility.Visible;
             rearHelp.Text = standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
                 : rearChips.Count == 0 && other ? L.T("Paddles or other extra buttons? Click Detect, even if the tool doesn't know this controller.")
                 : rearChips.Count == 0 ? L.T("Press a rear button: it will show up here. If not, assign it a key in GameSir Nexus.") : "";
@@ -708,7 +730,7 @@ namespace MoreBetter
             tray.Update(running, title);
         }
 
-        bool EditorOpen { get { return editorHost.Visibility == Visibility.Visible; } }
+        internal bool EditorOpen { get { return editorHost.Visibility == Visibility.Visible; } }
 
         void ShowEditor(bool show)
         {
@@ -834,6 +856,7 @@ namespace MoreBetter
             lights.Clear();
             ruleList.Children.Clear();
             foreach (var r in Rules) ruleList.Children.Add(RuleCard(r));
+            foreach (var c in triggerCards) c.ShowStage();
             padView.Marked = MarkedButtons();
             CountRules();
             emptyState.Visibility = Rules.Count == 0 && !MapShown ? Visibility.Visible : Visibility.Collapsed;
@@ -853,7 +876,7 @@ namespace MoreBetter
             lights[rule] = light;
             var line = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
             line.Children.Add(light);
-            line.Children.Add(new TextBlock { Text = Labels.Source(rule.Source), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new TextBlock { Text = Labels.Source(rule), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
             var arrow = Ui.Icon("\uE72A", "Muted", 11);
             arrow.Margin = new Thickness(12, 2, 12, 0);
             line.Children.Add(arrow);
@@ -884,7 +907,7 @@ namespace MoreBetter
             tools.Children.Add(Ui.IconButton("\uE8C8", L.T("Duplicate for another button"), () => Duplicate(rule)));
             tools.Children.Add(Ui.IconButton("\uE74D", L.T("Delete"), () => Delete(rule)));
             var enabled = new CheckBox { Style = Ui.Res<Style>("Switch"), IsChecked = rule.Enabled, IsEnabled = problem == null, Margin = new Thickness(12, 0, 0, 0), ToolTip = L.T("Turn this rule on or off") };
-            System.Windows.Automation.AutomationProperties.SetName(enabled, L.T("Rule active: {0}", Labels.Source(rule.Source)));
+            System.Windows.Automation.AutomationProperties.SetName(enabled, L.T("Rule active: {0}", Labels.Source(rule)));
             texts.Opacity = rule.Enabled ? 1 : .5;
             enabled.Click += (s, e) =>
             {

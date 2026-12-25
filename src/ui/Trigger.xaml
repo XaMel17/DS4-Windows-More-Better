@@ -25,6 +25,25 @@
       <TextBlock x:Name="StartText" Style="{StaticResource Help}"/>
     </DockPanel>
 
+    <DockPanel Margin="0,16,0,0">
+      <Button x:Name="FullAction" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" MaxWidth="190" VerticalAlignment="Center" Margin="12,0,0,0"/>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="Pressed all the way"/><TextBlock Style="{StaticResource Help}" Text="A second action at the end of the travel."/></StackPanel>
+    </DockPanel>
+    <StackPanel x:Name="StageRow" Margin="0,12,0,0">
+      <DockPanel>
+        <Button x:Name="StageChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" Margin="12,0,0,0"/>
+        <TextBlock Text="The normal press" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="StageHelp" Style="{StaticResource Help}" Margin="0,6,0,0"/>
+      <StackPanel x:Name="StageMsRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="StageMsText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="Time to press all the way"/>
+    </DockPanel>
+    <Slider x:Name="StageMs" Minimum="40" Maximum="400" SmallChange="10" LargeChange="50" TickFrequency="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Time to press all the way"/>
+      </StackPanel>
+    </StackPanel>
+
     <StackPanel x:Name="FeelRow" Margin="0,14,0,0">
       <TextBlock Text="Resistance" ToolTip="The triggers of a PS5 controller can push back."/>
       <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch" Margin="0,8,0,0">
@@ -46,6 +65,11 @@
 
     <Button x:Name="More" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,8,0,-6"/>
     <StackPanel x:Name="MoreRow">
+    <DockPanel Margin="0,10,0,0">
+      <TextBlock x:Name="FullAtText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+      <TextBlock Text="All the way starts at" ToolTip="Lower it if your trigger never quite gets there."/>
+    </DockPanel>
+    <Slider x:Name="FullAt" Minimum="50" Maximum="99" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="All the way starts at"/>
     <DockPanel Margin="0,10,0,0">
       <TextBlock x:Name="FirstText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
       <TextBlock Text="First step" ToolTip="First value sent. Increase it if the game only reacts late."/>

@@ -60,10 +60,8 @@ namespace MoreBetter
         // The drawing and the names follow the controller plugged in.
         bool Hold(PadInfo pad)
         {
-            if (pad == null || pad.IsPlayStation == Labels.HeldPlayStation && pad.IsDualSense == Labels.HeldDualSense) return false;
-            Labels.HeldPlayStation = pad.IsPlayStation;
-            Labels.HeldDualSense = pad.IsDualSense;
-            if (pad.IsPlayStation) StopLearning();
+            if (pad == null || !Labels.Hold(pad)) return false;
+            if (pad.IsReadHere) StopLearning();
             ShowLook();
             Localize();
             if (EditorOpen) editor.Rename();
@@ -72,8 +70,8 @@ namespace MoreBetter
 
         void ShowLook()
         {
-            padView.PlayStation = Labels.HeldPlayStation;
-            map.SetLook(Labels.HeldPlayStation);
+            padView.Kind = Labels.HeldShape;
+            map.SetLook(Labels.HeldShape);
             shownLight = null;
             padView.LightBar = map.View.LightBar = null;
         }
@@ -129,10 +127,10 @@ namespace MoreBetter
 
         string ActionOn(string signal)
         {
-            var rules = RulesOf(signal).Where(r => r.Enabled).OrderBy(r => Rule.Parts(r.Source).Length).ToList();
+            var rules = RulesOf(signal).Where(r => r.Enabled).OrderBy(r => Rule.Parts(r.Source).Length + (r.While.Length > 0 ? 1 : 0)).ToList();
             if (rules.Count == 0) return null;
             var text = Labels.Action(rules[0]);
-            var others = Rule.Parts(rules[0].Source).Where(p => p != signal).Select(Labels.Source).ToList();
+            var others = Rule.Parts(rules[0].Source).Concat(Rule.Parts(rules[0].While)).Where(p => p != signal).Select(p => Labels.Source(p)).ToList();
             return (others.Count > 0 ? L.T("With {0}: {1}", string.Join(" + ", others), text) : char.ToUpper(text[0]) + text.Substring(1)) + (rules.Count > 1 ? "  +" + (rules.Count - 1) : "");
         }
 

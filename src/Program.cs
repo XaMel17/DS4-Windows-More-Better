@@ -6,7 +6,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("DS4 Windows More Better")]
 [assembly: AssemblyProduct("DS4 Windows More Better")]
-[assembly: AssemblyVersion("5.0.0.0")]
+[assembly: AssemblyVersion("6.0.0.0")]
 // Without this, WPF imitates .NET 4.0 and is blurry on a second screen.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
@@ -21,6 +21,7 @@ namespace MoreBetter
             if (args.Length == 2 && (args[0] == MouseSide.Keep || args[0] == MouseSide.GiveBack)) return MouseSide.Set(args[1], args[0] == MouseSide.Keep);
             if (args.Length == 1 && args[0] == GyroService.Argument) return GyroService.Run();
             if (args.Length == 1 && (args[0] == GyroSetup.Add || args[0] == GyroSetup.Remove)) return GyroSetup.Run(args[0] == GyroSetup.Add);
+            if (args.Length == 2 && args[0] == Updater.After) { Updater.WaitFor(args[1]); args = new string[0]; }
             if (args.Length > 0 && !hidden) return Tests.Run(args);
             // The name of the first versions, so that one of them still open is noticed.
             try { WithWindows.Follow(); return Open("G7ProTurbo", Services.DefaultFolder, hidden, Services.OldFolder); }

@@ -1,6 +1,6 @@
 # DS4 Windows More Better
 
-Turbo, macros, remaps and gyroscope for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, and PS4 and PS5 ones.
+Turbo, macros, remaps and gyroscope for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, PS4 and PS5 ones, and the Joy-Con and Pro Controller of the Switch.
 
 This is a separate project, written from scratch. It is not made by the authors of DS4Windows and has no link with them. It used to be called G7 Pro Turbo.
 
@@ -9,6 +9,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 ![Controller view](controller.png)
 
 ![Controller view with a PS5 controller](playstation.png)
+
+![Controller view with two Joy-Con](joycon.png)
 
 ![List of rules](screenshot.png)
 
@@ -24,30 +26,35 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ## What it does
 
-- A view of the controller that tells what each button does, click one to change it. It takes the shape of the one plugged in, Xbox or PS5
+- A view of the controller that tells what each button does, click one to change it. It takes the shape of the one plugged in: Xbox, PS5 or Joy-Con
+- Joy-Con connected over Bluetooth from the tool, with one button
 - Several controllers at the same time, each with its own profile and its own virtual controller
 - Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
 - Macros, recorded on the controller or built step by step
 - Remaps to other buttons, stick directions, keyboard keys and mouse buttons, and disabled buttons
 - Recoil rules: choose a strength, and change it with the D-pad while you play
-- Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, turn the controller off
-- Short, long and double presses, and combinations of up to three buttons
-- Stick dead zone, response curve you can drag with the mouse, highest value, rotation, square corners, correction of a worn centre, inversion and swap
+- Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, recentre the gyroscope, take a picture or a video with Windows, turn the controller off
+- Short, long and double presses, combinations of up to three buttons, and rules that only work while another button is held
+- Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, correction of a worn centre, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
-- Trigger range, response, instant trigger, vibration up to 200%
+- Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
+- Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
 - Profiles that can switch on with a game and start a program
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
 - Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller
-- A controller in 3D that moves like the one in your hands, Xbox or PS5
-- PS4 and PS5 controllers: gyroscope and touchpad as a mouse, a stick or a steering wheel, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
+- Steering wheel that can turn several times, on a stick or on the triggers
+- A controller in 3D that moves like the one in your hands: Xbox, PS5 or Joy-Con
+- PS4 and PS5 controllers: gyroscope as a mouse, a stick or a steering wheel, touchpad as a mouse, a stick or the whole screen, tap to click, drag, swipes and tilts as buttons, light bar (fixed colour, battery level, rainbow, one per profile), resistance of the PS5 triggers, power off over Bluetooth
 - Motion server for emulators (Cemuhook protocol)
 - Battery level, with a warning when it is low
 - Can open with Windows, next to the clock
 - Stops drawing when a game covers its window, so it can stay open
 - Five themes and any accent colour
+- Exact values sent by the controller, to check a stick or a trigger
 - Backup of all the settings in one file
-- English and French
+- Looks for a new version once a day on this page, which can be turned off, and installs it when you click
+- English, French, Spanish, German, Italian and Portuguese
 
 ## Setup
 
@@ -67,7 +74,24 @@ With several controllers, a row appears at the top of the window: click one to s
 
 DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360 or a PS4 controller. With the PS4 one, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
-Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats.
+### Joy-Con
+
+1. Click Connect Joy-Con.
+2. Hold the small round button on the rail of each Joy-Con until its green lights run. The tool finds it and connects it.
+
+The next times, any button of the Joy-Con is enough. If it was used with the console in between, do step 2 again. If nothing comes, remove it in the Bluetooth settings of Windows first: the tool only removes one that is asking to be paired again.
+
+The two of them make one controller. One alone is held sideways. For two players with one each, turn on the switch in Options. Joy-Con 2 are not supported.
+
+### Switch Pro Controller and PS3
+
+The Pro Controller is read by cable, or over Bluetooth once added in the settings of Windows. Its buttons follow their place: the lower one is A for the game.
+
+PS3 controllers need the [DsHidMini](https://github.com/nefarius/DsHidMini) driver, which the tool does not install. Their movements are not read.
+
+### What has been tested
+
+Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for Joy-Con, their connection over Bluetooth, the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
 
 The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
@@ -81,7 +105,7 @@ The colour of the Xbox button on the G7 Pro cannot be changed: no known command 
 
 **Completely hidden** hides the real controller, so games only see the virtual one. Every setting works. If the game was already running, unplug the controller and plug it back in once. Over Bluetooth, turn it off and on again.
 
-**Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once.
+**Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once. PlayStation and Switch controllers over Bluetooth work better in the hidden mode: once the tool reads their movements, some games no longer understand them directly.
 
 ## Recoil
 
@@ -157,6 +181,8 @@ The other options are listed at the top of `src/Tests.cs`. Some of them need the
 ## Credits
 
 The draggable curve, the backup file and the report were inspired by [deadband](https://github.com/broroeror/deadband). Many functions for PS4 and PS5 controllers follow what [DS4Windows](https://github.com/schmaldeo/DS4Windows) offers; no code was taken from it.
+
+The messages of the Switch controllers were understood thanks to the notes of [dekuNukem](https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering), and by reading [SDL](https://github.com/libsdl-org/SDL), [BetterJoy](https://github.com/Davidobot/BetterJoy) and [JoyShockLibrary](https://github.com/JibbSmart/JoyShockLibrary). The Joy-Con in 3D were made for this tool.
 
 Reading the G7 Pro without Nexus is possible thanks to what [G7Bridge](https://github.com/link007113/G7Bridge) and [G7InputBridge](https://github.com/Rayekkk/G7InputBridge) found out about its messages.
 

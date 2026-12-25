@@ -23,7 +23,7 @@ namespace MoreBetter
         readonly Func<Pad> readPad;
         readonly Func<IEnumerable<string>> rearSignals;
         readonly Func<ICollection<string>> rearDown;
-        readonly Func<string, Gesture, bool> usedElsewhere;
+        readonly Func<Rule, bool> usedElsewhere;
         readonly Func<bool> simple;
         readonly Say toast;
 
@@ -39,7 +39,7 @@ namespace MoreBetter
         readonly List<Btn> typed = new List<Btn>();
         int power = 100, gameDead;
         bool fine;
-        string action = "", argument = "";
+        string action = "", argument = "", hold = "";
 
         readonly Button detectSource, detectButtons, record, save, preview, pickSource, addStep;
         readonly TextBlock sourceName, sourceHelp, buttonsTitle, buttonsHelp, macroHelp, summary, rateText, dutyText, downTitle, downText, sideText;
@@ -87,7 +87,7 @@ namespace MoreBetter
             return x;
         }
 
-        public Editor(Func<Pad> readPad, Func<IEnumerable<string>> rearSignals, Func<ICollection<string>> rearDown, Func<string, Gesture, bool> usedElsewhere, Func<bool> simple, Say toast)
+        public Editor(Func<Pad> readPad, Func<IEnumerable<string>> rearSignals, Func<ICollection<string>> rearDown, Func<Rule, bool> usedElsewhere, Func<bool> simple, Say toast)
         {
             this.readPad = readPad;
             this.rearSignals = rearSignals;
@@ -133,6 +133,7 @@ namespace MoreBetter
             typeKey.Click += (s, e) => Toggle(Capture.Key);
             Get<Button>("MouseKeys").Click += (s, e) => KeyMenu((Button)s, Enumerable.Range(1, 11).Select(n => Pc.LeftClick + n - 1));
             Get<Button>("OtherKeys").Click += (s, e) => KeyMenu((Button)s, new[] { 0xB3, 0xB0, 0xB1, 0xAF, 0xAE, 0xAD, 0x5B, 0x2C, 0x1B }.Select(Pc.Key));
+            Get<Button>("HoldChoice").Click += (s, e) => HoldMenu();
             actionChoice.Click += (s, e) => ActionMenu();
             argumentChoice.Click += (s, e) => { if (action == Act.Run) ChooseProgram(); else ProfileMenu(); };
             fineTuning.Click += (s, e) => { Stop(); fine = !fine; Refresh(); if (fine) Root.Dispatcher.BeginInvoke(new Action(() => stepList.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded); };
@@ -214,6 +215,21 @@ namespace MoreBetter
             menu.IsOpen = true;
         }
 
+        static readonly Btn[] Holds = { Btn.LB, Btn.RB, Btn.LT, Btn.RT, Btn.L3, Btn.R3, Btn.A, Btn.B, Btn.X, Btn.Y, Btn.Up, Btn.Down, Btn.Left, Btn.Right, Btn.View, Btn.Menu, Btn.Guide };
+
+        void HoldMenu()
+        {
+            Stop();
+            var button = Get<Button>("HoldChoice");
+            var menu = MainWindow.Menu(button);
+            var parts = Rule.Parts(source);
+            MainWindow.Add(menu, hold.Length == 0 ? "\uE73E" : "", L.T("No button"), () => ChooseHold(""));
+            foreach (var signal in rearSignals().Concat(Holds.Select(b => "PAD:" + b)).Where(s => !parts.Contains(s))) { var x = signal; MainWindow.Add(menu, hold == x ? "\uE73E" : "", Labels.Source(x), () => ChooseHold(x)); }
+            menu.IsOpen = true;
+        }
+
+        internal void ChooseHold(string signal) { hold = signal; Refresh(); }
+
         void ActionMenu()
         {
             Stop();
@@ -250,6 +266,8 @@ namespace MoreBetter
             Get<TextBlock>("ActionHelp").Text = action == Act.Hold ? L.T("The other profile stays on until you let go. Good for aiming slower, for example.")
                 : action == Act.Battery ? L.T("Shows a message with the level, for controllers that give it.")
                 : action == Act.Gyro ? L.T("Turns the use of the gyroscope chosen in Motion on or off.")
+                : action == Act.Centre ? L.T("The way you hold the controller becomes straight ahead for the steering wheel, and its mistakes at rest are measured again: keep it still for a second.")
+                : action == Act.Picture || action == Act.Film ? L.T("Done by Windows, in the Videos folder, Captures. The Xbox Game Bar must be on.")
                 : action == Act.Off ? L.T("PS4 and PS5 controllers connected over Bluetooth only.")
                 : action.Length == 0 ? L.T("Changes the profile, starts a program, shows the battery and more.") : "";
             Get<TextBlock>("ActionHelp").Visibility = Get<TextBlock>("ActionHelp").Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -324,7 +342,7 @@ namespace MoreBetter
             try { target = string.IsNullOrEmpty(rule.Target) ? new List<Btn>() : MacroText.ParseButtons(rule.Target); } catch (FormatException) { target = new List<Btn>(); }
             try { macro = MacroText.Parse(rule.Macro); } catch (FormatException) { macro = new List<Step>(); }
             try { pushes = RecoilText.Parse(rule.Recoil); } catch (FormatException) { pushes = new List<Step>(); }
-            power = rule.Power; gameDead = rule.GameDead; action = rule.Action; argument = rule.Argument;
+            power = rule.Power; gameDead = rule.GameDead; action = rule.Action; argument = rule.Argument; hold = rule.While;
             liveAdjust.IsChecked = rule.Live;
             fine = pushes.Count > 1;
             modes[(int)rule.Mode].IsChecked = true;
@@ -343,7 +361,7 @@ namespace MoreBetter
             if (source == null) Begin(Capture.Source);
         }
 
-        string Content() { var r = Build(); return r.Source + r.Mode + r.Trigger + r.Gesture + r.Target + r.RateHz + "/" + r.Duty + r.Macro + r.Recoil + "/" + r.Power + "/" + r.GameDead + r.Live + r.Action + r.Argument + nameBox.Text.Trim(); }
+        string Content() { var r = Build(); return r.Source + r.Mode + r.Trigger + r.Gesture + r.Target + r.RateHz + "/" + r.Duty + r.Macro + r.Recoil + "/" + r.Power + "/" + r.GameDead + r.Live + r.Action + r.Argument + r.While + nameBox.Text.Trim(); }
 
         Rule Build()
         {
@@ -352,7 +370,7 @@ namespace MoreBetter
                 Enabled = enabled, Source = source ?? "", Mode = Mode, RateHz = rate.Value, Duty = (int)duty.Value,
                 Trigger = Mode == RuleMode.Block || Mode == RuleMode.Action ? TriggerMode.Hold : Trigger, Gesture = Mode == RuleMode.Block ? Gesture.Press : Gesture,
                 Target = MacroText.Join(target), Macro = MacroText.Format(macro), Recoil = RecoilText.Format(pushes),
-                Power = Single ? 100 : power, GameDead = gameDead, Live = liveAdjust.IsChecked == true, Action = action, Argument = argument
+                Power = Single ? 100 : power, GameDead = gameDead, Live = liveAdjust.IsChecked == true, Action = action, Argument = argument, While = hold
             };
         }
 
@@ -400,7 +418,11 @@ namespace MoreBetter
             var name = nameBox.Text.Trim();
             sourceName.Text = capture == Capture.Source ? L.T("Listening to the controller…") : source == null ? L.T("No button chosen") : SourceLabel(name);
             nameRow.Visibility = rear ? Visibility.Visible : Visibility.Collapsed;
-            bool shared = source != null && usedElsewhere(source, Gesture);
+            bool shared = source != null && usedElsewhere(Build());
+            if (Rule.Parts(source).Contains(hold)) hold = "";
+            Get<FrameworkElement>("HoldRow").Visibility = block && hold.Length == 0 || recoil ? Visibility.Collapsed : Visibility.Visible;
+            Get<Button>("HoldChoice").Content = Ui.WithArrow(hold.Length == 0 ? L.T("No button") : Labels.Source(hold));
+            Get<TextBlock>("HoldHelp").Text = hold.Length == 0 ? L.T("To give this button a second action.") : L.T("The game keeps receiving {0}. On its own, the button does what it did before.", Labels.Source(hold));
             var limit = source != null && simple() ? Labels.SimpleLimit(Build()) : null;
             if (capture != Capture.Source)
                 sourceHelp.Text = source == null ? L.T("Click Detect, then press the button.")
@@ -475,7 +497,7 @@ namespace MoreBetter
             preview.IsEnabled = missing == null || (source == null && (recoil ? pushes.Any(s => s.Down != 0 || s.Side != 0) : listed ? steps.Any(s => s.Buttons.Count > 0) : target.Count > 0));
             preview.Content = previewEngine != null ? L.T("Stop") : L.T("Preview");
             preview.Tag = previewEngine != null ? "\uE71A" : "\uE768";
-            summary.Text = missing ?? Labels.Summary(rule, SourceLabel(name));
+            summary.Text = missing ?? Labels.Summary(rule, Labels.With(SourceLabel(name), hold));
             summary.Foreground = Ui.Brush(missing == null ? "Text" : "Muted");
         }
 

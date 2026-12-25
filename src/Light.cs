@@ -18,10 +18,10 @@ namespace MoreBetter
 
         public static bool Moves(string light) { return light == Battery || light == Rainbow || light == Game; }
 
-        public static Color? At(string light, double now, int battery, bool charging, Color? game, bool alert)
+        public static Color? At(string light, double now, int battery, bool charging, Color? game, bool alert, int alertAt = LowBattery)
         {
             if (light.Length == 0) return null;
-            if (alert && battery >= 0 && battery <= LowBattery && !charging && now % AlertMs < FlashMs) return Color.FromRgb(255, 0, 0);
+            if (alert && battery >= 0 && battery <= alertAt && !charging && now % AlertMs < FlashMs) return Color.FromRgb(255, 0, 0);
             if (light == Rainbow) return Palette.FromHue(Math.Floor(now / TurnMs * 120) * 3 % 360, 1, .5);
             if (light == Game) return game ?? Color.FromRgb(0, 0, 64);
             if (light != Battery) return Palette.Parse(light);

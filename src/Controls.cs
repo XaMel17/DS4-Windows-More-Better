@@ -188,7 +188,8 @@ namespace MoreBetter
         {
             if (b == Btn.Touchpad) return ForGame ? Labels.PlayStation : Labels.HeldPlayStation;
             if (!Pad.IsExtra(b)) return true;
-            return !ForGame && (b <= Btn.RRing || (b <= Btn.BackRight ? Labels.HeldDualSense : Labels.HeldPlayStation));
+            if (ForGame) return false;
+            return b <= Btn.RRing || (b <= Btn.BackRight ? Labels.HeldDualSense : b < Btn.TiltUp ? Labels.HeldPlayStation : b < Btn.Capture ? Labels.HeldMotion : b == Btn.Capture ? Labels.HeldNintendo : Labels.HeldShape == PadShape.JoyCons);
         }
 
         void ShowTouchpad()
@@ -265,7 +266,16 @@ namespace MoreBetter
         Point[] Grips()
         {
             double low = settings.DeadZone / 100.0, high = settings.Outer / 100.0, middle = (low + high) / 2;
+            if (settings.Bent)
+                return new[] { At(low, settings.AntiDead / 100.0), Bend(settings.BendX1, settings.BendY1), At(high, settings.Max / 100.0), Bend(settings.BendX2, settings.BendY2) };
             return new[] { At(low, settings.AntiDead / 100.0), At(middle, settings.Respond(middle)), At(high, settings.Max / 100.0) };
+        }
+
+        // The two points of a drawn curve live between the dead zone and the maximum.
+        Point Bend(int x, int y)
+        {
+            double low = settings.DeadZone / 100.0, first = settings.AntiDead / 100.0;
+            return At(low + (settings.Outer / 100.0 - low) * x / 100, first + (settings.Max / 100.0 - first) * y / 100);
         }
 
         int GripAt(Point p)
@@ -284,6 +294,12 @@ namespace MoreBetter
                 settings.AntiDead = y < .04 ? 0 : percent(y);
             }
             else if (grip == 2) settings.Outer = percent(x);
+            else if (settings.Bent)
+            {
+                double low = settings.DeadZone / 100.0, first = settings.AntiDead / 100.0;
+                int a = percent((x - low) / (settings.Outer / 100.0 - low)), b = percent((y - first) / (settings.Max / 100.0 - first));
+                if (grip == 1) { settings.BendX1 = a; settings.BendY1 = b; } else { settings.BendX2 = a; settings.BendY2 = b; }
+            }
             else
             {
                 double first = settings.AntiDead / 100.0, part = Math.Max(.01, Math.Min(.99, (y - first) / (settings.Max / 100.0 - first)));
@@ -300,7 +316,7 @@ namespace MoreBetter
             int over = GripAt(p);
             if (over == hover) return;
             hover = over;
-            Cursor = over == 0 ? Cursors.SizeAll : over == 1 ? Cursors.SizeNS : over == 2 ? Cursors.SizeWE : null;
+            Cursor = over == 0 || over > 0 && over != 2 && settings.Bent ? Cursors.SizeAll : over == 1 ? Cursors.SizeNS : over == 2 ? Cursors.SizeWE : null;
             InvalidateVisual();
         }
 
@@ -333,6 +349,7 @@ namespace MoreBetter
             dc.DrawGeometry(null, Ui.Pen("Text", 2), curve);
             if (tilt > 0) dc.DrawEllipse(Ui.Brush("Accent"), null, at(tilt, settings.Respond(tilt)), 5, 5);
             var grips = Grips();
+            if (settings.Bent) { dc.DrawLine(Ui.Pen("Muted", 1), grips[0], grips[1]); dc.DrawLine(Ui.Pen("Muted", 1), grips[2], grips[3]); }
             for (int i = 0; i < grips.Length; i++) dc.DrawEllipse(Ui.Brush(i == hover ? "Text" : "Surface"), Ui.Pen("Text", 2), grips[i], i == hover ? 6 : 4.5, i == hover ? 6 : 4.5);
         }
     }

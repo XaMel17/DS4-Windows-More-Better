@@ -35,6 +35,9 @@ namespace MoreBetter
         Dictionary<string, Profile> others = new Dictionary<string, Profile>();
         byte lastLarge, lastSmall;
         volatile int shakenAt;
+        // Keys that a special action asks for, held for a moment.
+        readonly List<Btn> tapped = new List<Btn>();
+        double tappedUntil = -1;
         double pulseEnd = -1;
         volatile bool stop;
         volatile int slot = -1;
@@ -53,13 +56,16 @@ namespace MoreBetter
         // While true the game receives nothing, until every button is released.
         public bool Muted { get { return muted; } set { muted = value; } }
         volatile bool muted;
-        const int ScanMs = 200, StuckMs = 3000, PulseMs = 45;
+        const int ScanMs = 200, StuckMs = 3000, PulseMs = 45, TapMs = 80;
         static readonly string[] NoExtras = new string[0];
 
         // Raised by the loop: a special action was asked, or the strength of a recoil was changed by so many steps.
         public event Action<Rule> Asked;
         public event Action<Rule, int> Adjusted;
         public volatile MotionServer Server;
+        // Asked by the window, done by the loop.
+        public void Centre() { centre = true; }
+        volatile bool centre;
         public Profile Layer { get { return layer; } }
         public bool GyroOff { get { return aim.GyroOff; } }
         public System.Windows.Media.Color? GameLight { get { lock (padGate) return pad.Light; } }
@@ -153,13 +159,24 @@ namespace MoreBetter
             }
         }
 
-        void Obey(Engine e)
+        // Windows itself takes pictures and films of games: Windows + Alt + Print Screen, and Windows + Alt + R.
+        void Tap(double now, params int[] keys)
+        {
+            tapped.Clear();
+            tapped.AddRange(keys.Select(Pc.Key));
+            tappedUntil = now + TapMs;
+        }
+
+        void Obey(double now, Engine e)
         {
             foreach (var r in e.Ended) if (r.Action == Act.Hold) Leave(r);
             foreach (var r in e.Started)
             {
                 if (r.Action == Act.Hold) Enter(r);
                 else if (r.Action == Act.Gyro) aim.GyroOff = !aim.GyroOff;
+                else if (r.Action == Act.Centre) senses.Centre();
+                else if (r.Action == Act.Picture) Tap(now, 0x5B, 0x12, 0x2C);
+                else if (r.Action == Act.Film) Tap(now, 0x5B, 0x12, 0x52);
                 if (Asked != null) Asked(r);
             }
         }
@@ -258,6 +275,7 @@ namespace MoreBetter
                 Pad last = new Pad(), lastSeen = new Pad();
                 byte[] lastMotion = null;
                 var shaper = new Shaper();
+                var steady = new Steady();
                 var keys = new HashSet<Btn>();
                 double nextScan = 0;
                 bool wasConnected = slot >= 0, waitRelease = false;
@@ -285,9 +303,11 @@ namespace MoreBetter
                     var used = layer ?? profile;
                     var rules = engine;
                     var motion = slot >= 0 ? pads.Motion(slot) : null;
+                    input.Buttons = steady.Tick(now, used.Debounce, input.Buttons);
                     senses.Read(now, ref input, motion, pads.Corrected(slot));
+                    if (centre) { centre = false; senses.Centre(); }
                     aim.MouseMoves = pads.MovesPointer(slot);
-                    var shaped = addOnly ? input : shaper.Shape(input, used, now);
+                    var shaped = addOnly ? input : shaper.Shape(input, used, now, rules);
                     aim.Tick(now, senses, input, used, ref shaped);
                     var next = rules.Tick(now, waitRelease ? new Pad() : addOnly ? input : shaped, waitRelease ? NoExtras : signals, addOnly);
                     if (waitRelease) { next = new Pad(); hands.Release(); }
@@ -296,19 +316,24 @@ namespace MoreBetter
                         keys.Clear();
                         keys.UnionWith(rules.Keys);
                         keys.UnionWith(aim.Clicks);
+                        if (now < tappedUntil) keys.UnionWith(tapped);
+                        hands.Speed = used.MouseSpeed;
+                        hands.Rush = used.MouseRush;
+                        if (aim.Points) hands.Point(aim.PointX, aim.PointY);
                         double x = aim.X, y = aim.Y, wheel = aim.Wheel;
                         if (!addOnly)
                             foreach (var m in new[] { shaper.LeftMotion, shaper.RightMotion }) { keys.UnionWith(m.Keys); x += m.X; y += m.Y; wheel += m.Wheel; }
                         hands.Show(now, keys, x, y, wheel);
                     }
                     foreach (var n in rules.Notches) { Pulse(now); if (Adjusted != null) Adjusted(n.Key, n.Value); }
-                    if (rules.Started.Count + rules.Ended.Count > 0) Obey(rules);
+                    if (rules.Started.Count + rules.Ended.Count > 0) Obey(now, rules);
                     WatchVibration(now, used);
                     var server = Server;
                     if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion, port);
                     lock (padGate)
                     {
-                        motion = !addOnly && !waitRelease && !pad.UsesSlot ? aim.ForGame(motion, used) : null;
+                        if (used.NoPad) next = new Pad();
+                        motion = !used.NoPad && !addOnly && !waitRelease && !pad.UsesSlot ? aim.ForGame(motion, used) : null;
                         if (padChanged) { DropOwn(); ownUntil = now + 10000; }
                         if (padChanged || !next.SameAs(last) || motion != null && motion != lastMotion) pad.Submit(next, motion);
                         lastMotion = motion;

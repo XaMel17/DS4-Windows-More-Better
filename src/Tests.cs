@@ -18,6 +18,10 @@ namespace MoreBetter
     // --logic report.txt      rules only, no device
     // --ui report.txt         whole window with simulated devices, off screen, with pictures
     // --look report.txt       controller view, rear button detection, sliders, animations (same as above for popups)
+    // --fine report.txt       fine settings, Nintendo and PS3 controllers, updates, with simulated ones
+    // --joycon report.txt     Joy-Con: search, one or both, drawings, with simulated ones
+    // --nearby report.txt     listens to Bluetooth for a few seconds, connects nothing
+    // --new report.txt        every page used with a simulated PS5 controller, in all the languages
     // --menus report.txt      profile menus (popups go on the visible screen)
     // --options report.txt    drivers, PS4 mode, controller choice, colours, backup, with simulated devices
     // --ps4 report.txt        real ViGEmBus: a virtual PS4 controller for a few seconds
@@ -68,6 +72,10 @@ namespace MoreBetter
                     case "--hands": RealHands(); break;
                     case "--gyro": RealGyro(); break;
                     case "--more": More(Path.GetDirectoryName(args[1])); break;
+                    case "--fine": FineSettings(); break;
+                    case "--joycon": JoyCons(Path.GetDirectoryName(args[1])); break;
+                    case "--new": NewPages(Path.GetDirectoryName(args[1])); break;
+                    case "--nearby": RealNearby(); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
                     case "--options": Options(Path.GetDirectoryName(args[1])); break;
                     case "--ps4": RealPlayStation(); break;
@@ -821,7 +829,7 @@ namespace MoreBetter
                 Click(Find<RadioButton>(root, "Tab" + tab));
                 Shoot(w, Path.Combine(folder, "24-small-" + tab + ".png"));
             }
-            Click(Find<RadioButton>(root, "LanguageFr"));
+            w.SetLanguage(L.French);
             Click(Find<CheckBox>(root, "AutoStart"));
             w.Close();
             Pump(100);
@@ -1032,7 +1040,7 @@ namespace MoreBetter
             var ed = w.Editor.Root;
             Shoot(w, Path.Combine(folder, "21-english.png"));
             Click(Find<RadioButton>(root, "TabOptions"));
-            Click(Find<RadioButton>(root, "LanguageFr"));
+            w.SetLanguage(L.French);
             Pump(50);
             Check(!outs.Last().Disposed && w.StatusSummary.StartsWith("Actif"), "language changed while running, nothing is interrupted");
             Check(Config.Load(path).Language == "fr" && (string)Find<RadioButton>(root, "TabRules").Content == "Boutons" && (string)Find<Button>(root, "StartButton").Content == "Arrêter", "the window is in French, and the choice is saved");
@@ -1302,7 +1310,7 @@ namespace MoreBetter
             Check(!Find<FrameworkElement>(root, "LightChoice").IsVisible && Find<TextBlock>(root, "LightHelp").Text.StartsWith("No known command"), "G7 Pro: says that its light can't be changed");
             pads.Vid = Models.Microsoft; pads.Product = 0x0B00;
             Pump(500);
-            Click(Find<RadioButton>(root, "LanguageFr")); Click(Find<RadioButton>(root, "LanguageEn"));
+            w.SetLanguage(L.French); w.SetLanguage(L.English);
             Check(Find<TextBlock>(root, "LightHelp").Text.Contains("Xbox Accessories"), "Elite 2: points to the app of Microsoft");
 
             pads.Vid = Models.Sony; pads.Product = 0x0CE6;
@@ -1405,7 +1413,7 @@ namespace MoreBetter
             Pump(50);
             Check(All<TextBlock>(Find<StackPanel>(root, "RuleList")).Any(t => t.Text.StartsWith("In simple mode the game sees two right sticks")), "simple mode: limit of the recoil said on the rule");
 
-            Click(Find<RadioButton>(root, "LanguageFr"));
+            w.SetLanguage(L.French);
             Pump(50);
             Shoot(w, Path.Combine(folder, "7-french.png"));
             w.Edit(w.Rules[2]);
@@ -1435,14 +1443,14 @@ namespace MoreBetter
 
         static void SonyLoopback()
         {
-            SonyPads.AllowVirtual = HidHide.AllowVirtual = true;
+            HidPads.AllowVirtual = HidHide.AllowVirtual = true;
             using (var real = new VirtualPad(PadKind.PlayStation))
             using (var pads = new Pads())
             {
                 PadInfo found = null;
                 for (int i = 0; i < 100 && found == null; i++) { Thread.Sleep(50); found = pads.List().FirstOrDefault(p => p.IsPlayStation); }
                 if (found == null) throw new InvalidOperationException("The PS4 controller doesn't show up.");
-                Check(found.Slot >= SonyPads.FirstSlot && found.Name == "DualShock 4 (PS4)" && !found.Wireless, "PS4 controller found: " + found.Name + ", slot " + found.Slot);
+                Check(found.Slot >= HidPads.FirstSlot && found.Name == "DualShock 4 (PS4)" && !found.Wireless, "PS4 controller found: " + found.Name + ", slot " + found.Slot);
                 Func<Pads, int, Pad, bool> reads = (from, slot, p) =>
                 {
                     Pad got = new Pad();
@@ -1488,7 +1496,7 @@ namespace MoreBetter
                 Pad left;
                 Check(!pads.TryRead(found.Slot, out left), "and no longer read");
             }
-            SonyPads.AllowVirtual = false;
+            HidPads.AllowVirtual = false;
             using (var ours = new VirtualPad(PadKind.PlayStation))
             using (var pads = new Pads())
             {
