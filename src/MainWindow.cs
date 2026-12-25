@@ -51,6 +51,7 @@ namespace MoreBetter
         public Updater Updater = new Updater();
         public Action<string> Guard = MoreBetter.Guard.Start;
         public Nearby Nearby = new Nearby();
+        public Func<KeyPad, RawInput, IDisposable> NewKeyEars = (keys, raw) => new KeyEars(keys, raw);
         public Func<PadInfo, string, ICollection<string>, IEars> NewEars = (pad, unit, sides) => new Ears(pad, unit, sides);
 
         public Services(string folder)
@@ -239,6 +240,7 @@ namespace MoreBetter
             BuildExtras();
             BuildOptions();
             BuildDrift();
+            BuildKeys();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
 
@@ -302,6 +304,9 @@ namespace MoreBetter
             foreach (var c in cards.Cast<Card>().Concat(triggerCards)) c.Localize();
             L.Refresh(motion.Root);
             L.Refresh(driftPage.Root);
+            L.Refresh(keyPage.Root);
+            ShowKeys();
+            if (KeysOpen) FillKeys();
             shownDrift = "";
             ShowExtras();
             Get<TextBlock>("FolderText").Text = services.Folder + "\n" + L.T("The program is a single file: move it wherever you like, your settings follow.");
@@ -453,6 +458,8 @@ namespace MoreBetter
             if (server != null) server.Dispose();
             EndFinder();
             foreach (var s in seats) Close(s.Ears);
+            keys.Stop();
+            if (keyEars != null) keyEars.Dispose();
             closing.Wait(2000);
             services.MouseSide.Dispose();
             services.Nearby.Dispose();
@@ -480,10 +487,11 @@ namespace MoreBetter
             if (EditorOpen && editor.Capturing && e.Key != Key.Escape) { e.Handled = true; return; }
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
             if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
+            else if (e.Key == Key.Escape && KeysOpen) { if (keyPage.Asking) keyPage.Cancel(); else LeaveKeys(); }
             else if (e.Key == Key.Escape && EditorOpen) editor.Escape();
             else if (e.Key == Key.S && ctrl && EditorOpen) editor.Save();
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
-            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); tabs[page].IsChecked = true; }
+            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
             else { base.OnPreviewKeyDown(e); return; }
             e.Handled = true;
@@ -545,7 +553,9 @@ namespace MoreBetter
         // HidHide doesn't see at once a controller that has just been plugged in, or that changes mode. Returns those it never saw.
         List<PadInfo> HideAll(List<PadInfo> asked)
         {
+            asked = asked.Where(p => !p.IsKeys).ToList();
             var left = asked.ToDictionary(p => p, p => p); // as it was, as it is now
+            if (left.Count == 0) return asked;
             for (int waited = 0; ; waited += AskAgainMs)
             {
                 var unseen = hidHide.Hide(exe, left.Values.ToArray());
@@ -590,6 +600,7 @@ namespace MoreBetter
             PrepareOver();
             nextSlow = nextBattery = 0;
             UseFeel();
+            FollowKeys();
             ShowPads();
             UpdateStatus();
             if (closeWhenReady) Close();
@@ -652,7 +663,7 @@ namespace MoreBetter
         }
 
         // Still open in the programs that were running when they were hidden.
-        List<Seat> ToReplug() { return state == RunState.Running && wantHidden ? seats.Where(x => x.Host != null && x.Slot >= 0 && !x.Replugged).OrderBy(x => x == chosen ? 0 : 1).ToList() : new List<Seat>(); }
+        List<Seat> ToReplug() { return state == RunState.Running && wantHidden ? seats.Where(x => x.Host != null && x.Slot >= 0 && !x.Pad.IsKeys && !x.Replugged).OrderBy(x => x == chosen ? 0 : 1).ToList() : new List<Seat>(); }
 
         async Task ReplugAsync()
         {
@@ -670,7 +681,14 @@ namespace MoreBetter
         {
             int s = Slot;
             Pad p;
-            return s >= 0 && pads.TryRead(s, out p) ? p : new Pad();
+            return s >= 0 && ReadSlot(s, out p) ? p : new Pad();
+        }
+
+        bool ReadSlot(int slot, out Pad p)
+        {
+            if (slot != KeyPad.Slot) return pads.TryRead(slot, out p);
+            p = keys.Now;
+            return true;
         }
 
         // As the engine reads it: a worn stick is corrected before anything else.
@@ -728,14 +746,16 @@ namespace MoreBetter
             bool visible = IsVisible && WindowState != WindowState.Minimized && (IsActive || !services.Covered(new WindowInteropHelper(this).Handle));
             ShowLightNow(now);
             WatchSwitches(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen ? 16 : !visible ? PadOverWanted ? 16 : LightMoves ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || KeysOpen && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
             foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
-            if (!PadOverWanted && padOver != null && padOver.Shown) padOver.Hide();
+            if (KeysOpen && visible) TickKeys(now);
+            if (!PadOverWanted && padOver != null && padOver.Shown) padOver.Leave();
             if (!visible && !PadOverWanted) return;
 
             var input = ReadPad();
+            if (h != null && h.Typing != null) input = input.Plus(keys.Now);
             ICollection<Btn> sent = h != null ? h.TakeSent() : new List<Btn>();
             Pad? output = h != null ? h.Output : (Pad?)null;
             var down = raw.DownAt(Slot);
@@ -839,6 +859,7 @@ namespace MoreBetter
             if (hiding) waiting.Clear();
             if (state == RunState.Busy || hiding) { icon = "\uE895"; color = "Muted"; title = L.T("One moment"); text = hiding ? L.T("Hiding the real controller from games.") : busyText; }
             else if (found && chosen.Setup.Off) { icon = "\uE71A"; color = "Muted"; title = L.T("Controller not used"); text = L.T("The tool leaves it alone. Turn it on in the Controllers tab."); }
+            else if (running && chosen != null && chosen.Pad.IsKeys) { icon = keys.On ? "\uE7FC" : "\uE73E"; color = "Accent"; title = L.T("Active"); text = keys.On ? L.T("The keyboard and the mouse are a controller. {0} gives them back.", KeyNames.Name(config.Keys.Start)) : L.T("In your game, press {0}: the keyboard and the mouse become a controller.", KeyNames.Name(config.Keys.Start)); }
             else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, on any USB port. PlayStation and Switch ones also work over Bluetooth."); }
             else if (!running && lastProblem != null) { icon = "\uE7BA"; color = "Amber"; title = L.T("Stopped because of a problem"); text = lastProblem; }
             else if (!running) { icon = "\uE71A"; color = "Muted"; title = L.T("Stopped"); text = L.T("Your settings do nothing until the tool is started."); }
@@ -865,7 +886,7 @@ namespace MoreBetter
             padText.Text = seen != null ? NameOf(chosen) + (battery >= 0 ? ", " + BatteryText() : "") : L.T("Not plugged in");
             bool standard = StandardMode, other = seen != null && !Models.IsG7Pro(seen.Pid);
             bool poses = seen != null && seen.Poses;
-            Get<FrameworkElement>("RearBox").Visibility = seen != null && seen.IsReadHere && !poses ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("RearBox").Visibility = seen != null && (seen.IsReadHere && !poses || seen.IsKeys) ? Visibility.Collapsed : Visibility.Visible;
             Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses ? Visibility.Collapsed : Visibility.Visible;
             rearHelp.Text = poses ? L.T("Over Bluetooth, this controller passes itself off as a PS4 one and doesn't send its paddles. Connect it with its cable, in PC mode, to use them.")
                 : standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
@@ -883,6 +904,7 @@ namespace MoreBetter
         {
             bool was = EditorOpen;
             LeaveDrift();
+            LeaveKeys();
             StopLearning();
             editorHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             pagesBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;

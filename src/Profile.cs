@@ -249,6 +249,8 @@ namespace MoreBetter
         public bool NoPad;
         public GyroSettings Gyro = new GyroSettings();
         public TouchSettings Touch = new TouchSettings();
+        // Played with the keyboard and the mouse.
+        public KeyLayout Keys = new KeyLayout();
         // Colour of the light when each profile has its own.
         public string Light = "";
         // Started when the profile comes on.
@@ -260,7 +262,7 @@ namespace MoreBetter
 
         public bool IsPlain()
         {
-            return !HasMotion() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
+            return !HasMotion() && Keys.IsDefault() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
         }
 
         // The file can be edited by hand or come from someone else.
@@ -278,6 +280,8 @@ namespace MoreBetter
             LeftStick.Repair(); RightStick.Repair(); LeftTrigger.Repair(); RightTrigger.Repair();
             Gyro = Gyro ?? new GyroSettings(); Touch = Touch ?? new TouchSettings();
             Gyro.Repair(); Touch.Repair();
+            Keys = Keys ?? new KeyLayout();
+            Keys.Repair();
             Vibration = Math.Max(0, Math.Min(MaxVibration, Vibration));
             Debounce = Math.Max(0, Math.Min(MaxDebounce, Debounce));
             MouseSpeed = Math.Max(10, Math.Min(400, MouseSpeed));
@@ -465,6 +469,7 @@ namespace MoreBetter
         // Messages over the game (Notices) and the controller drawn over it.
         public bool NoticeShake, PadOver;
         public OverLook NoticeLook = OverLook.OfMessages(), PadLook = OverLook.OfController();
+        public KeySetup Keys = new KeySetup();
         // Battery level that starts the warnings, in percent.
         public int AlertAt = LightShow.LowBattery;
         // Asks GitHub once a day whether there is a newer version.
@@ -515,6 +520,8 @@ namespace MoreBetter
             AlertAt = Math.Max(5, Math.Min(50, AlertAt));
             NoticeLook = NoticeLook ?? OverLook.OfMessages();
             PadLook = PadLook ?? OverLook.OfController();
+            Keys = Keys ?? new KeySetup();
+            Keys.Repair();
             NoticeLook.Repair();
             PadLook.Repair();
             Current = Math.Max(0, Math.Min(Profiles.Count - 1, Current));

@@ -36,6 +36,8 @@ namespace MoreBetter
     // --pace report.txt       response time, measured with simulated devices
     // --model report.txt      the controller in three dimensions, as pictures
     // --listen report.txt     writes what a real GameSir controller on a cable says
+    // --keys report.txt       the keyboard and the mouse as a controller, without touching the real ones
+    // --smooth report.txt     how a message over the game comes, changes and leaves
     // --edges report.txt      sticks pushed all the way to each side
     // --away report.txt       the two pages of options, and closing to the background
     // --sticks report.txt     macros that move the sticks, recorded, edited and played
@@ -73,6 +75,8 @@ namespace MoreBetter
                     case "--away": Away(Path.GetDirectoryName(args[1])); break;
                     case "--copy": Copies(Path.GetDirectoryName(args[1])); break;
                     case "--over": Over(Path.GetDirectoryName(args[1])); break;
+                    case "--keys": Keyboard(Path.GetDirectoryName(args[1])); break;
+                    case "--smooth": Smooth(Path.GetDirectoryName(args[1])); break;
                     case "--safe": Safe(Path.GetDirectoryName(args[1])); break;
                     case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;

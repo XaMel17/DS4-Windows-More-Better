@@ -261,6 +261,119 @@ namespace MoreBetter
             d.Window.Close();
         }
 
+        // The message comes, changes and leaves smoothly. The pictures are side by side in one file.
+        static void Smooth(string folder)
+        {
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var screen = new System.Drawing.Rectangle(-20000, 0, 1920, 1080);
+            var colours = Palette.Paint("", "", "", "", "");
+            Func<OverLook, string, MessageWindow, MessageWindow> say = (look, text, on) =>
+            {
+                var m = on ?? new MessageWindow();
+                m.Card.Paint(colours);
+                m.Say(text, "\uE7FC", "Accent", look, screen);
+                return m;
+            };
+            Motion.Force = false;
+            var top = OverLook.OfMessages();
+            var plain = say(top, "Profile “Two”", null);
+            Check(plain.Opacity == 1 && plain.Shown, "animations off in Windows: the message is there at once");
+            Pump(60);
+            var still = Pixels(plain);
+            var place = plain.Place;
+            plain.Close();
+
+            Motion.Force = true;
+            var w = say(top, "Profile “Two”", null);
+            var seen = Film(w, 420, Path.Combine(folder, "1-comes.png"));
+            Check(seen.Count > 4 && seen[0].Opacity < .5 && seen.Last().Opacity == 1, "it appears little by little: " + string.Join(" ", seen.Select(s => s.Opacity.ToString("0.00"))));
+            Check(seen.Zip(seen.Skip(1), (a, b) => b.Opacity >= a.Opacity && b.Slide >= a.Slide).All(ok => ok) && seen[0].Slide < -1 && seen.Last().Slide == 0, "it comes down from the edge without going back: " + string.Join(" ", seen.Select(s => s.Slide.ToString("0.0"))));
+            Pump(150);
+            Check(w.Place == place && Pixels(w).SequenceEqual(still), "at the end, exactly the same picture as without animation");
+            var frame = new Size(w.ActualWidth, w.ActualHeight);
+
+            say(top, "GameSir Tarantula Pro: battery at 15%", w);
+            var wide = Film(w, 420, Path.Combine(folder, "2-changes.png"));
+            Check(wide[0].Width < wide.Last().Width - 40 && wide.Zip(wide.Skip(1), (a, b) => b.Width >= a.Width).All(ok => ok) && wide.All(s => s.Opacity == 1), "another text: the card stretches and stays there: " + string.Join(" ", wide.Select(s => s.Width.ToString("0"))));
+            Check(w.ActualWidth == frame.Width && w.ActualHeight == frame.Height, "the window behind it does not move");
+            say(top, "The tool stopped: HidHide can't find this controller: GameSir G7 Pro. Unplug it and plug it back in, or choose simple mode in the Controllers tab.", w);
+            Pump(60);
+            say(top, "Recoil: strength 40%", w); // before the end of the one before
+            Pump(500);
+            var alone = say(top, "Recoil: strength 40%", null);
+            Pump(500);
+            Check(w.Place == alone.Place && Pixels(w).SequenceEqual(Pixels(alone)), "texts that follow each other quickly: the last one is right");
+            alone.Close();
+            double at = w.Seen.Width;
+            say(top, "Recoil: strength 40%", w);
+            Check(w.Seen.Width == at && w.Opacity == 1, "the same text again: nothing moves");
+
+            Check(WaitFor(() => !w.Shown, 4000) && w.IsVisible, "it starts to leave");
+            var left = Film(w, 300, Path.Combine(folder, "3-leaves.png"));
+            Check(left.Zip(left.Skip(1), (a, b) => b.Opacity <= a.Opacity).All(ok => ok) && !w.IsVisible, "and fades out: " + string.Join(" ", left.Select(s => s.Opacity.ToString("0.00"))));
+            say(top, "Profile “Main”", w);
+            Pump(400);
+            Check(w.Shown && w.Opacity == 1, "shown again after that");
+            WaitFor(() => !w.Shown, 4000);
+            Pump(70);
+            double half = w.Opacity;
+            say(top, "Profile “Two”", w);
+            Check(half > 0 && half < 1 && Math.Abs(w.Opacity - half) < .35, "called back while it leaves: it starts from what is seen, " + half.ToString("0.00") + " then " + w.Opacity.ToString("0.00"));
+            Pump(500);
+            Check(w.Shown && w.Opacity == 1 && Pixels(w).SequenceEqual(still), "and it is whole again");
+            w.Close();
+            var low = new OverLook { X = 1, Y = 1, Size = 150 };
+            var corner = say(low, "Profile “Two”", null);
+            var up = Film(corner, 420, Path.Combine(folder, "4-from-below.png"));
+            Check(up[0].Slide > 1 && up.Last().Slide == 0 && corner.Place.Right == -20000 + 1920 && corner.Place.Bottom == 1080, "at the bottom of the screen it comes from below, up to the corner: " + corner.Place);
+            corner.Close();
+        }
+
+        class Frame { public double Opacity, Slide, Width; }
+
+        static byte[] Pixels(MessageWindow w)
+        {
+            var root = (FrameworkElement)w.Content;
+            var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            image.Render(root);
+            var all = new byte[image.PixelWidth * image.PixelHeight * 4];
+            image.CopyPixels(all, image.PixelWidth * 4, 0);
+            return all;
+        }
+
+        static List<Frame> Film(MessageWindow w, int ms, string file)
+        {
+            var frames = new List<Frame>();
+            var sheet = new System.Windows.Media.DrawingVisual();
+            double width = w.ActualWidth, height = w.ActualHeight;
+            Pump(12); // until the first image
+            var clock = Stopwatch.StartNew();
+            using (var draw = sheet.RenderOpen())
+            {
+                draw.DrawRectangle(System.Windows.Media.Brushes.SlateGray, null, new Rect(0, 0, width * 2, height * 6));
+                while (clock.ElapsedMilliseconds < ms && w.IsVisible)
+                {
+                    var group = (System.Windows.Media.TransformGroup)w.Card.RenderTransform;
+                    frames.Add(new Frame { Opacity = w.Opacity, Slide = ((System.Windows.Media.TranslateTransform)group.Children[1]).Y, Width = w.Seen.Width });
+                    if (frames.Count <= 12)
+                    {
+                        var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)width, (int)height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                        image.Render((FrameworkElement)w.Content);
+                        draw.PushOpacity(w.Opacity);
+                        draw.DrawImage(image, new Rect((frames.Count - 1) % 2 * width, (frames.Count - 1) / 2 * height, width, height));
+                        draw.Pop();
+                    }
+                    Pump(25);
+                }
+            }
+            var all = new System.Windows.Media.Imaging.RenderTargetBitmap((int)width * 2, (int)height * 6, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            all.Render(sheet);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(all));
+            using (var s = File.Create(file)) png.Save(s);
+            return frames;
+        }
+
         // Processor time while the left stick turns all the time, in percent of one core.
         static double Cost(FakePads pads)
         {

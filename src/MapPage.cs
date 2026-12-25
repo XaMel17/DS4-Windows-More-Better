@@ -98,7 +98,7 @@ namespace MoreBetter
             map.Visibility = Get<FrameworkElement>("MapProfile").Visibility = shownMap ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("RuleScroll").Visibility = shownMap ? Visibility.Collapsed : Visibility.Visible;
             emptyState.Visibility = !shownMap && Rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            side.Visibility = shownMap ? Visibility.Collapsed : Visibility.Visible;
+            side.Visibility = shownMap || KeysOpen ? Visibility.Collapsed : Visibility.Visible;
             Grid.SetColumn(pagesBox, shownMap ? 0 : 1);
             Grid.SetColumnSpan(pagesBox, shownMap ? 2 : 1);
             pagesBox.Margin = new Thickness(shownMap ? 24 : 12, 8, 0, 0);
@@ -154,6 +154,7 @@ namespace MoreBetter
         Dictionary<string, string> Taught(Seat s)
         {
             if (s == null) return config.Rear;
+            if (s.Pad.IsKeys) return new Dictionary<string, string>();
             var known = s.Setup.Rear.Count > 0 ? s.Setup.Rear : Models.IsG7Pro(s.Pad.Pid) || !s.Pad.IsGameSir ? config.Rear : new Dictionary<string, string>();
             var own = Models.OwnRear(s.Pad).Where(r => !known.ContainsKey(r.Key) && !known.ContainsValue(r.Value)).ToList();
             return own.Count == 0 ? known : known.Concat(own).ToDictionary(r => r.Key, r => r.Value);
@@ -170,7 +171,7 @@ namespace MoreBetter
         // The G7 Pro has its four buttons in any case. Any other controller is believed to type the usual keys until it is taught.
         RearMap RearOf(Seat s)
         {
-            if (s == null) return RearMap.Empty;
+            if (s == null || s.Pad.IsKeys) return RearMap.Empty;
             var own = Taught(s);
             if (own.Count == 0 || Models.IsG7Pro(s.Pad.Pid)) own = Complete(own);
             return new RearMap(own, config.Pads.Where(p => p != s.Setup).Select(p => p.Rear).Concat(new[] { config.Rear, Models.KnownRear }));

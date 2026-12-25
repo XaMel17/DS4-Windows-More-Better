@@ -196,6 +196,7 @@ namespace MoreBetter
             OpenExtras(p);
             ShowLight();
             ShowTuning();
+            if (KeysOpen) FillKeys();
         }
 
         void DeleteProfile(Profile p)

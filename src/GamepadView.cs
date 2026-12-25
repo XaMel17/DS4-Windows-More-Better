@@ -217,6 +217,7 @@ namespace MoreBetter
         public Func<Btn, string> Describe;
         public Func<string, string> DescribeRear;
         internal string Learning { get; private set; }
+        internal void WithoutRear() { rearParts = new RearPart[0]; InvalidateVisual(); }
         internal bool KnowsRear(string name) { return rearKnown.Contains(name); }
         // The extra buttons are never sent.
         double Glow(Btn b) { return (int)b < glow.Length ? glow[(int)b] : 0; }

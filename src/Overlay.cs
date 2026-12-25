@@ -64,10 +64,13 @@ namespace MoreBetter
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int w, int h, uint flags);
         const int ExtendedStyle = -20, ClickThrough = 0x20, NoActivate = 0x08000000, ToolWindow = 0x80;
         const uint KeepFocus = 0x10;
+        const int EnterMs = 240;
         static readonly IntPtr OnTop = new IntPtr(-1);
 
         bool leaving;
+        // What is seen, and the window around it, larger when it needs room to move.
         internal Rectangle Place { get; private set; }
+        Rectangle frame;
         internal bool Shown { get { return IsVisible && !leaving; } }
 
         public Overlay(UIElement content)
@@ -93,18 +96,32 @@ namespace MoreBetter
         }
 
         // In the pixels of the screen, whatever its scale.
-        protected void ShowAt(Rectangle place)
+        protected void ShowAt(Rectangle place, Rectangle? around = null)
         {
+            bool fresh = !Shown;
+            double from = IsVisible ? Opacity : 0;
             leaving = false;
-            BeginAnimation(OpacityProperty, null);
             Place = place;
+            frame = around ?? place;
+            BeginAnimation(OpacityProperty, null);
+            Opacity = fresh && Motion.Allowed ? from : 1;
             Move();
-            if (IsVisible) return;
-            Show();
-            Move(); // the size follows the scale of that screen
+            if (!IsVisible)
+            {
+                Show();
+                Move(); // the size follows the scale of that screen
+            }
+            if (!fresh || !Motion.Allowed) return;
+            var fade = new DoubleAnimation(1, TimeSpan.FromMilliseconds(EnterMs)) { EasingFunction = new QuadraticEase() };
+            fade.Completed += (s, e) => { if (leaving || Opacity < 1) return; Opacity = 1; BeginAnimation(OpacityProperty, null); };
+            BeginAnimation(OpacityProperty, fade);
+            Entering();
         }
 
-        void Move() { Put(this, Place, true); }
+        protected virtual void Entering() { }
+        protected virtual void Leaving(int ms) { }
+
+        void Move() { Put(this, frame, true); }
 
         internal static void Put(Window window, Rectangle place, bool keepFocus) { SetWindowPos(new WindowInteropHelper(window).Handle, OnTop, place.X, place.Y, place.Width, place.Height, keepFocus ? KeepFocus : 0); }
 
@@ -116,6 +133,7 @@ namespace MoreBetter
             var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(ms)) { BeginTime = TimeSpan.FromMilliseconds(after) };
             fade.Completed += (s, e) => { if (!leaving) return; leaving = false; Hide(); };
             BeginAnimation(OpacityProperty, fade);
+            Leaving(ms);
         }
     }
 
@@ -125,7 +143,9 @@ namespace MoreBetter
 
         readonly TextBlock icon = new TextBlock { FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 11, 0) };
         readonly TextBlock words = new TextBlock { FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxWidth = 420, VerticalAlignment = VerticalAlignment.Center };
-        readonly Border card = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(15, 10, 17, 11) };
+        readonly StackPanel line;
+        readonly Border card = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(15, 10, 17, 11), ClipToBounds = true };
+        internal const double Widest = 500; // with its sign and its edges
         Dictionary<string, Brush> colours;
         string colour = "Accent";
 
@@ -139,9 +159,20 @@ namespace MoreBetter
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
             words.FontFamily = Ui.Res<FontFamily>("Sans");
             icon.FontFamily = Ui.Res<FontFamily>("Icons");
-            card.Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, words } };
+            card.Child = line = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, words } };
             Child = card;
         }
+
+        internal Size Natural { get { return card.DesiredSize; } }
+        // Null: as large as its text.
+        internal void Fix(Size? size)
+        {
+            card.Width = size.HasValue ? size.Value.Width : double.NaN;
+            card.Height = size.HasValue ? size.Value.Height : double.NaN;
+        }
+
+        internal void Slip(double from) { Motion.Enter(line, 0, from, 260); }
+        internal void Blink() { Motion.Pop(icon); }
 
         public void Write(string text, string sign, string colour)
         {
@@ -160,37 +191,111 @@ namespace MoreBetter
             card.BorderBrush = colours["LineStrong"];
         }
 
+        internal static double Scale(Rectangle screen, int percent) { return Math.Min(screen.Height / Lines * percent / 100, screen.Width / Widest); }
+
         public System.Drawing.Size SizeOn(Rectangle screen, int percent)
         {
+            Fix(null);
             card.Child.InvalidateMeasure(); // otherwise it keeps the width of the text before
             card.InvalidateMeasure();
             card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            double k = screen.Height / Lines * percent / 100;
-            k = Math.Min(k, screen.Width / card.DesiredSize.Width);
+            double k = Scale(screen, percent);
             return new System.Drawing.Size((int)Math.Ceiling(card.DesiredSize.Width * k), (int)Math.Ceiling(card.DesiredSize.Height * k));
         }
     }
 
-    // A few words, for a moment.
+    // A few words, for a moment. They come from the closest edge of the screen, and a new text stretches the card.
     public class MessageWindow : Overlay
     {
-        const int LeastMs = 2200, LetterMs = 55, FadeMs = 220;
+        const int LeastMs = 2200, LetterMs = 55, FadeMs = 200, StretchMs = 340;
+        const double Around = .022, Tallest = 170;
 
         readonly DispatcherTimer timer = new DispatcherTimer();
-        internal MessageCard Card { get { return (MessageCard)Content; } }
-        internal string Text { get { return Shown ? Card.Text : ""; } }
+        readonly Grid stage = new Grid();
+        readonly TranslateTransform slide = new TranslateTransform();
+        readonly ScaleTransform zoom = new ScaleTransform();
+        // The card before and after a change of text, on the screen then in its own size.
+        Rect from, to, now;
+        Size fromCard, toCard, nowCard;
+        Rectangle room;
+        double edge;
 
-        public MessageWindow() : base(new MessageCard()) { timer.Tick += (s, e) => { timer.Stop(); Fade(0, FadeMs); }; }
+        internal readonly MessageCard Card = new MessageCard();
+        internal string Text { get { return Shown ? Card.Text : ""; } }
+        internal Rect Seen { get { return now; } }
+
+        static readonly DependencyProperty StepProperty = DependencyProperty.Register("Step", typeof(double), typeof(MessageWindow), new PropertyMetadata(1.0, (o, e) => ((MessageWindow)o).Lay((double)e.NewValue)));
+
+        public MessageWindow() : base(new Grid())
+        {
+            for (int i = 0; i < 3; i++) { stage.ColumnDefinitions.Add(new ColumnDefinition()); stage.RowDefinitions.Add(new RowDefinition()); }
+            Grid.SetColumn(Card, 1);
+            Grid.SetRow(Card, 1);
+            Card.RenderTransformOrigin = new Point(.5, .5);
+            Card.RenderTransform = new TransformGroup { Children = { zoom, slide } };
+            stage.Children.Add(Card);
+            ((Grid)Content).Children.Add(stage);
+            timer.Tick += (s, e) => { timer.Stop(); Fade(0, FadeMs); };
+        }
 
         public void Say(string text, string sign, string colour, OverLook look, Rectangle screen)
         {
+            bool changes = Shown, again = changes && Card.Text == text;
             Card.Write(text, sign, colour);
             var size = Card.SizeOn(screen, look.Size);
-            ShowAt(look.On(screen, size.Width, size.Height));
+            var place = look.On(screen, size.Width, size.Height);
+            // The largest message at the same place covers all the others: the window itself never moves from one to the next.
+            double k = MessageCard.Scale(screen, look.Size);
+            var most = look.On(screen, Math.Max(size.Width, (int)(MessageCard.Widest * k)), Math.Max(size.Height, (int)(Tallest * k)));
+            most.Inflate((int)(screen.Height * Around), (int)(screen.Height * Around));
+            changes &= most == room && Motion.Allowed;
+            room = most;
+            edge = screen.Height * Around * (look.Y < .5 ? -1 : 1);
+            from = changes ? now : Inside(place);
+            to = Inside(place);
+            fromCard = changes ? nowCard : Card.Natural;
+            toCard = Card.Natural;
+            BeginAnimation(StepProperty, null);
+            if (changes && from != to)
+            {
+                Lay(0);
+                BeginAnimation(StepProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(StretchMs)) { EasingFunction = new CubicEase(), FillBehavior = FillBehavior.Stop });
+            }
+            else Lay(1);
+            ShowAt(place, room);
+            if (changes && !again) { Card.Slip(7); Card.Blink(); }
             timer.Stop();
             timer.Interval = TimeSpan.FromMilliseconds(Math.Max(LeastMs, text.Length * LetterMs));
             timer.Start();
         }
+
+        Rect Inside(Rectangle place) { return new Rect(place.X - room.X, place.Y - room.Y, place.Width, place.Height); }
+
+        static double Between(double a, double b, double t) { return a + (b - a) * t; }
+
+        // In shares of the window, which are the same whatever the scale of the screen.
+        void Lay(double t)
+        {
+            now = new Rect(Between(from.X, to.X, t), Between(from.Y, to.Y, t), Between(from.Width, to.Width, t), Between(from.Height, to.Height, t));
+            nowCard = new Size(Between(fromCard.Width, toCard.Width, t), Between(fromCard.Height, toCard.Height, t));
+            Card.Fix(t < 1 ? nowCard : (Size?)null);
+            var across = new[] { now.X, now.Width, room.Width - now.Right };
+            var down = new[] { now.Y, now.Height, room.Height - now.Bottom };
+            for (int i = 0; i < 3; i++)
+            {
+                stage.ColumnDefinitions[i].Width = new GridLength(Math.Max(0, across[i]), GridUnitType.Star);
+                stage.RowDefinitions[i].Height = new GridLength(Math.Max(0, down[i]), GridUnitType.Star);
+            }
+        }
+
+        protected override void Entering()
+        {
+            Motion.Glide(slide, TranslateTransform.YProperty, edge * .8, 0, 380);
+            foreach (var side in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) Motion.Glide(zoom, side, .95, 1, 380);
+            Card.Blink();
+        }
+
+        protected override void Leaving(int ms) { Motion.Glide(slide, TranslateTransform.YProperty, slide.Y, edge * .45, ms * 2); }
 
         protected override void OnClosed(EventArgs e) { timer.Stop(); base.OnClosed(e); }
     }
@@ -241,6 +346,8 @@ namespace MoreBetter
 
         public PadWindow() : base(new PadPicture()) { }
 
+        public void Leave() { Fade(0, 180); }
+
         public void Put(OverLook look, Rectangle screen, bool again)
         {
             var size = Picture.SizeOn(screen, look.Size);
@@ -253,7 +360,7 @@ namespace MoreBetter
 
     public partial class MainWindow
     {
-        const string SignPad = "\uE7FC", SignAim = "\uE81D", SignBattery = "\uEBA6", SignTurn = "\uE7AD", SignProblem = "\uE7BA", SignRule = "\uE945";
+        const string SignPad = "\uE7FC", SignAim = "\uE81D", SignBattery = "\uEBA6", SignTurn = "\uE7AD", SignProblem = "\uE7BA", SignRule = "\uE945", SignKeys = "\uE765";
         const int LostMs = 1500;
         MessageWindow message;
         PadWindow padOver;
@@ -306,7 +413,7 @@ namespace MoreBetter
         void PrepareOver()
         {
             if (state != RunState.Running) { switched.Clear(); return; }
-            Over(L.T("Active: profile “{0}”", config.Profile.Name), SignPad, null, false);
+            Over(config.Keys.On ? L.T("Active: profile “{0}”. {1}: keyboard and mouse", config.Profile.Name, KeyNames.Name(config.Keys.Start)) : L.T("Active: profile “{0}”", config.Profile.Name), SignPad, null, false);
         }
 
         // What a press switched on stays on without showing it: said each time it changes.

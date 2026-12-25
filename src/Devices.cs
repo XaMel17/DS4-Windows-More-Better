@@ -350,6 +350,8 @@ namespace MoreBetter
         public event Action<string, int> Pressed;
         // Mouse movements of a GameSir controller.
         public event Action<int, int, int> Moved;
+        // Those of the mouse on the desk.
+        public event Action<int, int> Swept;
         // Is a button of this slot held, as XInput sees it?
         public Func<int, bool> IsHeld = slot => { Pad p; return XInput.TryRead(slot, out p) && p.Held().Count > 0; };
 
@@ -362,8 +364,29 @@ namespace MoreBetter
             return now.TryGetValue(slot, out found) ? found : now.TryGetValue(Everyone, out found) ? found : Nothing;
         }
 
+        IntPtr main;
+
+        [DllImport("user32.dll")] static extern int GetRegisteredRawInputDevices([Out] Registration[] devices, ref uint count, uint size);
+        // For the tests.
+        internal IntPtr MouseTarget()
+        {
+            uint n = 32;
+            var all = new Registration[n];
+            int found = GetRegisteredRawInputDevices(all, ref n, (uint)Marshal.SizeOf(typeof(Registration)));
+            return all.Take(Math.Max(0, found)).Where(r => r.Page == 1 && r.Usage == 2).Select(r => r.Window).FirstOrDefault();
+        }
+
+        // Another window of the tool hears the mouse for a moment. Zero: the usual one again.
+        public void SendMouseTo(IntPtr window)
+        {
+            if (main == IntPtr.Zero) return;
+            var one = new[] { new Registration { Page = 1, Usage = 2, Flags = 0x100 | 0x2000, Window = window == IntPtr.Zero ? main : window } };
+            RegisterRawInputDevices(one, 1, (uint)Marshal.SizeOf(typeof(Registration)));
+        }
+
         public void Register(IntPtr window)
         {
+            main = window;
             // Also receive in the background, and be told when a device leaves.
             const uint inputSink = 0x100 | 0x2000;
             var list = new[]
@@ -473,8 +496,14 @@ namespace MoreBetter
             lock (gate)
             {
                 if (!sources.TryGetValue(device, out s)) sources[device] = s = Describe(device);
-                if (s.Owner == Nobody) return;
+                if (s.Owner == Nobody)
+                {
+                    if (Swept == null || BitConverter.ToInt32(d, 0) != 0 || (d[HeaderSize] & 1) != 0) return;
+                    x = BitConverter.ToInt32(d, HeaderSize + 12);
+                    y = BitConverter.ToInt32(d, HeaderSize + 16);
+                }
                 before = new HashSet<string>(s.Down);
+                if (s.Owner != Nobody)
                 switch (BitConverter.ToInt32(d, 0))
                 {
                     case 0:
@@ -492,6 +521,7 @@ namespace MoreBetter
                 }
                 if (!before.SetEquals(s.Down)) Gather();
             }
+            if (s.Owner == Nobody) { var swept = Swept; if (swept != null && (x != 0 || y != 0)) swept(x, y); return; }
             if ((x != 0 || y != 0) && Moved != null) Moved(x, y, s.Owner);
             Say(s, before);
         }

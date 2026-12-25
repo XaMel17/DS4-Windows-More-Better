@@ -66,6 +66,15 @@ namespace MoreBetter
             Place(Btn.RB, false, 88, 248, 96), Place(Btn.Menu, false, 112, 268, 120), Place(Btn.RT, false, 140, 315, 138), Place(Btn.LT, false, 192, 298, 174), Place(Btn.B, false, 224, 247, 158), Place(Btn.A, false, 252, 225, 179)
         }; }
 
+        // For the keys of the keyboard: a label for each stick, none for the rear buttons.
+        static List<Note> KeyNotes(PadShape kind)
+        {
+            if (kind == PadShape.PlayStation) return SonyNotes().Select(n => n.Button == Btn.L3 ? Place(Btn.L3, true, 268, 110, 221) : n.Button == Btn.R3 ? Place(Btn.R3, false, 240, 210, 221) : n.Button == Btn.Guide ? Place(Btn.Guide, false, 292, 163, 206, .3) : n)
+                .Concat(new[] { Place("LS", true, 296, 110, 237), Place("RS", false, 266, 210, 237) }).ToList();
+            return XboxNotes().Where(n => n.Rear == null).Select(n => n.Button == Btn.View ? Place(Btn.View, true, 90, 137, 165, .3) : n.Button == Btn.L3 ? Place(Btn.L3, true, 158, 76, 164) : n.Button == Btn.Guide ? Place(Btn.Guide, false, 90, 166, 141) : n.Button == Btn.Menu ? Place(Btn.Menu, false, 124, 183, 166) : n)
+                .Concat(new[] { Place("LS", true, 126, 76, 146), Place("RS", false, 306, 207, 243) }).ToList();
+        }
+
         static List<Note> NotesOf(PadShape kind)
         {
             return kind == PadShape.PlayStation ? SonyNotes() : kind == PadShape.JoyCons ? JoyNotes() : kind == PadShape.LeftJoyCon ? LeftNotes() : kind == PadShape.RightJoyCon ? RightNotes() : XboxNotes();
@@ -89,6 +98,18 @@ namespace MoreBetter
 
         public event Action<Btn> Picked;
         public event Action<string> RearPicked;
+        // Right click on a label.
+        public event Action<string, UIElement> MenuAsked;
+        // Shows the keys of the keyboard, for the controller seen by the game.
+        internal bool ForKeys;
+        string marked;
+
+        // The one that waits for a key.
+        internal void Mark(string name)
+        {
+            marked = name;
+            foreach (var n in notes) Paint(n);
+        }
 
         public ButtonMap()
         {
@@ -113,8 +134,9 @@ namespace MoreBetter
             foreach (var n in notes) Children.Remove(n.Control);
             hover = null;
             view.Kind = kind;
-            notes = NotesOf(kind);
-            rows = kind == PadShape.Xbox ? 322 : 294;
+            if (ForKeys) view.WithoutRear();
+            notes = ForKeys ? KeyNotes(kind) : NotesOf(kind);
+            rows = kind == PadShape.Xbox || ForKeys ? 322 : 294;
             foreach (var n in notes) Build(n);
             Arrange();
         }
@@ -125,8 +147,8 @@ namespace MoreBetter
 
         void Build(Note n)
         {
-            n.Color = n.Button.HasValue ? Ui.Tint(n.Button.Value) : Ui.Neutral;
-            n.Letter = new TextBlock { Text = n.Rear ?? Labels.Short(n.Button.Value), Foreground = n.Color, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            n.Color = !n.Button.HasValue ? Ui.Neutral : ForKeys ? Ui.SentTint(n.Button.Value) : Ui.Tint(n.Button.Value);
+            n.Letter = new TextBlock { Text = n.Rear ?? (ForKeys ? Labels.Sent(n.Button.Value) : Labels.Short(n.Button.Value)), Foreground = n.Color, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             n.Badge = new Border { Background = Ui.Brush("Bg"), BorderThickness = new Thickness(1.5), Child = n.Letter };
             n.Text = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             n.Pill = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(11, 0, 11, 1), Margin = new Thickness(n.OnLeft ? 0 : 8, 0, n.OnLeft ? 8 : 0, 0), Child = n.Text };
@@ -134,6 +156,7 @@ namespace MoreBetter
             foreach (var x in new UIElement[] { n.Badge, n.Pill }) { DockPanel.SetDock(x, n.OnLeft ? Dock.Right : Dock.Left); row.Children.Add(x); }
             n.Control = new Button { Style = Ui.Res<Style>("Bare label"), Content = row };
             n.Control.Click += (s, e) => { if (n.Rear != null) { if (RearPicked != null) RearPicked(n.Rear); } else if (Picked != null) Picked(n.Button.Value); };
+            n.Control.MouseRightButtonUp += (s, e) => { if (MenuAsked != null) MenuAsked(NameOf(n), n.Control); };
             n.Control.MouseEnter += (s, e) => Hover(n);
             n.Control.MouseLeave += (s, e) => Hover(null);
             Children.Add(n.Control);
@@ -151,11 +174,11 @@ namespace MoreBetter
 
         void Paint(Note n)
         {
-            bool used = n.Action != null, over = hover == n, learning = n.Rear != null && n.Rear == view.Learning;
+            bool used = n.Action != null, over = hover == n, learning = ForKeys ? NameOf(n) == marked : n.Rear != null && n.Rear == view.Learning;
             n.Badge.Background = Ui.Brush(n.Light == 2 ? "Accent" : n.Light == 1 ? "Text" : "Bg");
             n.Badge.BorderBrush = Ui.Brush(learning ? "Amber" : over ? "Text" : used ? "Rule" : "LineStrong");
             n.Letter.Foreground = n.Light > 0 ? Ui.Brush("OnLight") : n.Color;
-            n.Text.Text = learning ? L.T("Press it now") : n.Action ?? (n.Rear != null && !view.KnowsRear(n.Rear) ? L.T("Detect") : L.T("Add"));
+            n.Text.Text = learning ? L.T("Press it now") : n.Action ?? (n.Rear != null && !ForKeys && !view.KnowsRear(n.Rear) ? L.T("Detect") : L.T("Add"));
             n.Text.Foreground = Ui.Brush(learning ? "Amber" : used || over ? "Text" : "Muted");
             n.Pill.Background = Ui.Brush("Raised");
             n.Pill.Opacity = used || over || learning ? 1 : 0;

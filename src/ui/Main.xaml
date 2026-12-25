@@ -66,7 +66,10 @@
               <TextBlock Style="{StaticResource H2}" Text="Controller"/>
             </DockPanel>
             <g:GamepadView x:Name="PadView" Height="290" Margin="0,14,0,10"/>
-            <Button x:Name="JoinHere" Style="{StaticResource Button}" HorizontalAlignment="Center" Margin="0,2,0,14" Tag="&#xE702;" Content="Connect Joy-Con" ToolTip="Searches for them over Bluetooth and connects them. Works for a Switch Pro Controller too." Visibility="Collapsed"/>
+            <StackPanel x:Name="NoneHere" HorizontalAlignment="Center" Margin="0,2,0,14" Visibility="Collapsed">
+              <Button x:Name="JoinHere" Style="{StaticResource Button}" Tag="&#xE702;" Content="Connect Joy-Con" ToolTip="Searches for them over Bluetooth and connects them. Works for a Switch Pro Controller too."/>
+              <Button x:Name="KeysHere" Style="{StaticResource Button}" Margin="0,8,0,0" Tag="&#xE765;" Content="Use the keyboard and the mouse" ToolTip="No controller? Games see the keyboard and the mouse as one."/>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
               <Ellipse Width="9" Height="9" Fill="{StaticResource Text}" Margin="0,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="You press"/>
@@ -265,6 +268,12 @@
             <CheckBox x:Name="JoyConsApart" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,6,0,0" Visibility="Collapsed">
               <StackPanel><TextBlock Text="Two Joy-Con for two players"/><TextBlock Style="{StaticResource Help}" Text="Each one held sideways, instead of one controller together."/></StackPanel>
             </CheckBox>
+            <DockPanel Margin="0,8,0,0">
+              <Button x:Name="OpenKeys" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE765;" Content="Keys"/>
+              <CheckBox x:Name="UseKeys" Style="{StaticResource Switch}" Padding="0,8,12,8">
+                <StackPanel><TextBlock Text="Keyboard and mouse as a controller"/><TextBlock x:Name="KeysHelp" Style="{StaticResource Help}"/></StackPanel>
+              </CheckBox>
+            </DockPanel>
             <TextBlock x:Name="PadPlaces" Style="{StaticResource Help}" Margin="0,8,0,0" Text="Windows has four places for Xbox controllers, real and virtual ones together. With more than two, choose PS4 as the controller seen by games."/>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
             <DockPanel>
@@ -484,6 +493,7 @@
     </Grid>
     <ContentControl x:Name="EditorHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
+    <ContentControl x:Name="KeysHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
 
     <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="640" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="16,8,8,8" Visibility="Collapsed" Opacity="0">
       <Border.RenderTransform><TranslateTransform Y="16"/></Border.RenderTransform>

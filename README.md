@@ -18,6 +18,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![Three controllers at the same time](several.png)
 
+![The keyboard and the mouse as a controller](keys.png)
+
 ![Radial menu](radial.png)
 
 ![Recoil rule](recoil.png)
@@ -38,6 +40,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Joy-Con connected over Bluetooth from the tool, with one button
 - Stick drift: a few movements show how each stick is worn, then it is corrected, and the tool remembers it for that controller
 - Several controllers at the same time, each with its own profile and its own virtual controller
+- Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
 - Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
 - Macros, recorded on the controller or built step by step, with the movements of the sticks: their direction and how far they are pushed
@@ -252,6 +255,31 @@ A rule belongs to a button name, such as L4. With another controller that has an
 The GameSir Tarantula Pro needs none of this on its cable, in PC mode: L4 and R4 are there as soon as it is plugged in, without giving them anything first. It only talks about them when asked, so the tool sends it the same request as GameSir Connect, which it forgets once unplugged. The messages of a real one were recorded by cable to check it. Its wireless receiver has not been tried.
 
 Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing at all for its paddles. No program can read them that way, so the tool asks for the cable.
+
+## Keyboard and mouse
+
+For a game that only takes a controller, or for a second player without one.
+
+1. In the Controllers tab, turn on "Keyboard and mouse as a controller", and click Start.
+2. In your game, press F8. The keyboard and the mouse are now a controller. F8 again gives them back.
+
+Another window in front also gives them back until you return to the game, and Alt + Tab and the shortcuts of Windows always work.
+
+The Keys button shows which key is which button. Click a button, then press the key you want for it. Two sets are ready: Action, on foot, and Racing. Keys are known by their place, so W, A, S and D are Z, Q, S and D on a French keyboard. They belong to the profile, and its rules work with them too: turbo, macros, recoil.
+
+If the view turns too slowly, raise the sensitivity in the game first, then the speed of the mouse here. If the game ignores small movements of the mouse, raise "Small movements".
+
+With a real controller plugged in, both play as one. "More" in the page of the keys can make them another player instead.
+
+What it can't do:
+
+- A game that also accepts the mouse can read it directly, whatever the tool does, and receive both. Unbind the mouse in the settings of that game.
+- A game started as administrator only lets the tool hear the keyboard if the tool is started as administrator too.
+- Several online games forbid a keyboard and mouse that pass for a controller. Check the rules of yours.
+
+The tool only looks for the keys that have a button. It listens while it is started with this option on, or while the page of the keys is open. Nothing is recorded or sent.
+
+This has been tested with simulated keys and movements, not in a game yet.
 
 ## Radial menu
 

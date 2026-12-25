@@ -104,6 +104,9 @@ namespace MoreBetter
         {
             double now = clock.Elapsed.TotalMilliseconds;
             var list = Pads.Sort(pads.Real(pads.List())).ToList();
+            FollowSearch(list, now);
+            SettleKeys(list);
+            if (KeysSit(list)) list.Add(new PadInfo { Slot = KeyPad.Slot });
             foreach (var s in seats)
             {
                 var me = s;
@@ -133,8 +136,8 @@ namespace MoreBetter
             else if (!IsWanted(chosen) && !EditorOpen) { var wanted = seats.FirstOrDefault(IsWanted); if (wanted != null) Choose(wanted, false); }
             foreach (var s in seats) { Listen(s); Mend(s); }
             ShowDrift();
-            FollowSearch(list, now);
-            raw.Follow(seats.Where(s => s.Slot >= 0).Select(s => s.Pad).ToArray());
+            FollowKeys();
+            raw.Follow(seats.Where(s => s.Slot >= 0 && !s.Pad.IsKeys).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
             pads.GyroSlot = Several && moving != null ? moving.Slot : -1;
             ShowPads();
@@ -181,7 +184,14 @@ namespace MoreBetter
 
         void Welcome(PadInfo pad, double now)
         {
-            var empty = seats.Where(s => s.Host != null && s.Gone).ToList();
+            var alone = pad.IsKeys || config.Keys.Apart ? null : seats.FirstOrDefault(s => s.Host != null && s.Slot == KeyPad.Slot);
+            if (alone != null)
+            {
+                // The keyboard and the mouse stay with it, and the game keeps the same virtual controller.
+                var mine = SetupOf(pad);
+                if (!mine.Off && alone.Host.Change(pad)) { alone.Pad = pad; alone.SeenReconnections = -1; Use(alone, mine); return; }
+            }
+            var empty = pad.IsKeys ? new List<Seat>() : seats.Where(s => s.Host != null && s.Gone).ToList();
             // Its own engine takes it back by itself.
             if (empty.Any(s => s.Pad.SameModel(pad) || pad.IsVague && now - s.GoneAt < SettleMs + 10000)) return;
             var setup = SetupOf(pad);
@@ -248,6 +258,7 @@ namespace MoreBetter
             made.Turned += (r, n) => Dispatcher.BeginInvoke(new Action(() => TurnWheel(made, r, n)));
             made.Server = server;
             made.Wear = s.Wear;
+            if (s == TypedSeat) made.Typing = keys;
             made.SetProfile(ProfileOf(s), config.Profiles, RearOf(s));
         }
 
@@ -270,7 +281,7 @@ namespace MoreBetter
                     if (hide) lock (hidGate)
                     {
                         if (!wantHidden) return null;
-                        covered = hidHide.CoversConnected(pad) == true;
+                        covered = pad.IsKeys || hidHide.CoversConnected(pad) == true;
                         if (!covered && HideAll(new List<PadInfo> { pad }).Count > 0) throw new InvalidOperationException(NotSeen(new[] { pad }));
                     }
                     return Make(pad, profile, all, kind, s.Port, !hide, before);
@@ -331,7 +342,7 @@ namespace MoreBetter
         // The strip under the title, and the list of the Options page.
         void ShowPads()
         {
-            var now = string.Join("|", seats.Select(s => s.Slot + NameOf(s) + s.Setup.Profile + s.Setup.Off + s.Battery + s.Charging + (s.Host != null) + s.Gone + s.Pad.Wireless)) + "/" + seats.IndexOf(chosen) + L.Language + config.Theme + config.Accent + Busy;
+            var now = string.Join("|", seats.Select(s => s.Slot + NameOf(s) + s.Setup.Profile + s.Setup.Off + s.Battery + s.Charging + (s.Host != null) + s.Gone + s.Pad.Wireless)) + "/" + seats.IndexOf(chosen) + L.Language + config.Keys.On + config.Theme + config.Accent + Busy;
             if (now == shownPads) return;
             shownPads = now;
             Get<FrameworkElement>("PadStrip").Visibility = Several ? Visibility.Visible : Visibility.Collapsed;
@@ -349,11 +360,12 @@ namespace MoreBetter
                 AutomationProperties.SetName(tab, NameOf(s));
                 tab.Click += (o, e) => { Choose(s, true); shownPads = ""; ShowPads(); };
                 padTabs.Children.Add(tab);
-                padRows.Children.Add(PadRow(s));
+                if (!s.Pad.IsKeys) padRows.Children.Add(PadRow(s));
             }
-            Get<FrameworkElement>("JoinHere").Visibility = seats.All(s => s.Gone) ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("NoneHere").Visibility = seats.All(s => s.Gone || s.Pad.IsKeys) ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("KeysHere").Visibility = config.Keys.On ? Visibility.Collapsed : Visibility.Visible;
             if (seats.Any(s => s.Pad.IsJoyCon)) Get<FrameworkElement>("JoyConsApart").Visibility = Visibility.Visible;
-            Get<FrameworkElement>("NoPad").Visibility = seats.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("NoPad").Visibility = seats.All(s => s.Pad.IsKeys) ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("PadPlaces").Visibility = seats.Count(s => s.Pad.UsesSlot) > 1 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -380,7 +392,7 @@ namespace MoreBetter
             foreach (var s in seats.Where(x => x.Dot != null))
             {
                 Pad p;
-                bool pressed = s.Slot >= 0 && pads.TryRead(s.Slot, out p) && p.Held().Count > 0;
+                bool pressed = s.Slot >= 0 && ReadSlot(s.Slot, out p) && p.Held().Count > 0;
                 s.Dot.Fill = Ui.Brush(pressed ? "Text" : s.Slot < 0 ? "Red" : s.Host != null ? "Accent" : "Muted");
             }
         }

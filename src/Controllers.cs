@@ -24,7 +24,9 @@ namespace MoreBetter
         public bool? Made;
 
         public string Id { get { return Vid.ToString("X4") + ":" + Pid.ToString("X4"); } }
-        public string Name { get { return Models.Name(Vid, Pid); } }
+        public string Name { get { return IsKeys ? L.T("Keyboard and mouse") : Models.Name(Vid, Pid); } }
+        // The keyboard and the mouse, which play as one.
+        public bool IsKeys { get { return Slot == KeyPad.Slot; } }
         public bool IsGameSir { get { return Vid == Models.GameSir; } }
         // A wired Xbox 360 controller, or one made by this tool or another one.
         public bool MayBeVirtual { get { return Vid == Models.Microsoft && Pid == Models.Xbox360; } }
@@ -43,11 +45,11 @@ namespace MoreBetter
         // The virtual controllers of this tool copy the ID of these.
         public bool SharesId { get { return MayBeVirtual || Vid == Models.Sony && (Pid == Models.DualShock4 || Pid == Models.DualSense && Viiper.There); } }
         // GameSir controllers change product ID with their mode.
-        public bool SameModel(PadInfo o) { return o != null && Vid == o.Vid && (Pid == o.Pid || IsGameSir && Models.MayBeSame(Pid, o.Pid) || IsJoyCon && o.IsJoyCon); }
+        public bool SameModel(PadInfo o) { return o != null && IsKeys == o.IsKeys && Vid == o.Vid && (Pid == o.Pid || IsGameSir && Models.MayBeSame(Pid, o.Pid) || IsJoyCon && o.IsJoyCon); }
         // One of the devices that this controller is made of.
         public bool Holds(int vid, int pid) { return vid == Vid && (pid == Pid || IsJoyCon && Models.IsNintendo(vid, pid) && pid != Models.SwitchPro); }
         // What the settings remember it by.
-        public string Model { get { return IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
+        public string Model { get { return IsKeys ? "KEYBOARD" : IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
         // Goes through XInput, which has four places for the real and the virtual Xbox controllers together.
         public bool UsesSlot { get { return Slot < HidPads.FirstSlot; } }
         // The G7 Pro only shows its rear buttons to the PC in advanced mode.

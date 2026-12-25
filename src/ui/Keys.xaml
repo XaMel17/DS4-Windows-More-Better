@@ -1,0 +1,57 @@
+<ScrollViewer xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter" VerticalScrollBarVisibility="Auto" Focusable="False" Background="Transparent">
+<Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+<Grid Margin="24,20,24,20">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+  <DockPanel Margin="0,0,0,14">
+    <Button x:Name="Back" Style="{StaticResource IconButton}" Tag="&#xE72B;" ToolTip="Back (Esc)" Margin="-6,0,6,0"/>
+    <CheckBox x:Name="On" DockPanel.Dock="Right" Style="{StaticResource Switch}" Padding="0,4,10,4" VerticalAlignment="Center"><TextBlock x:Name="OnText"/></CheckBox>
+    <TextBlock Style="{StaticResource H1}" Text="Keyboard and mouse" VerticalAlignment="Center"/>
+    <TextBlock x:Name="Of" Style="{StaticResource Help}" VerticalAlignment="Center" Margin="12,3,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+
+  <Border x:Name="Strip" Grid.Row="1" Style="{StaticResource Card}" Padding="18,12,12,12">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+        <Button x:Name="Remove" Style="{StaticResource Quiet}" Content="Without a key"/>
+        <Button x:Name="Cancel" Style="{StaticResource Button}" Content="Cancel" Margin="4,0,0,0"/>
+        <Button x:Name="ChangeStart" Style="{StaticResource Button}" Content="Another key"/>
+      </StackPanel>
+      <TextBlock x:Name="Sign" DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE765;" FontSize="20" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="2,0,18,0"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="Order" Style="{StaticResource H2}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Why" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+
+  <g:ButtonMap x:Name="Map" Grid.Row="2" Margin="0,16" MinHeight="300"/>
+
+  <Border Grid.Row="3" Style="{StaticResource Card}" Padding="18,14">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="Ready-made keys"/>
+        <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Left" Margin="0,8,0,0">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="Usual" GroupName="KeyLayout" Style="{StaticResource Segment}" Content="Action" ToolTip="On foot, in first or third person. The mouse aims."/>
+            <RadioButton x:Name="Racing" GroupName="KeyLayout" Style="{StaticResource Segment}" Content="Racing" ToolTip="The pedals and the steering wheel are on the keys that usually walk."/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Margin="32,0,0,0">
+        <DockPanel><TextBlock x:Name="SpeedText" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="Speed of the mouse"/></DockPanel>
+        <Slider x:Name="Speed" Minimum="10" Maximum="500" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed of the mouse" ToolTip="Set the sensitivity high in the game first, then adjust here."/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Margin="32,0,0,0">
+        <DockPanel><TextBlock x:Name="SmallText" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Text="Small movements"/></DockPanel>
+        <Slider x:Name="Small" Minimum="0" Maximum="40" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Small movements" ToolTip="Raise it if the game ignores small movements of the mouse, lower it if the view jumps."/>
+      </StackPanel>
+      <Button x:Name="More" Grid.Column="3" Style="{StaticResource Button}" Tag="&#xE713;" Content="More" VerticalAlignment="Center" Margin="32,0,0,0"/>
+    </Grid>
+  </Border>
+</Grid>
+</Grid>
+</ScrollViewer>

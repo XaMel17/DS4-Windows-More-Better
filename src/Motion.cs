@@ -57,6 +57,14 @@ namespace MoreBetter
             size.BeginAnimation(ScaleTransform.ScaleYProperty, Run(.7, 1, 240, 0));
         }
 
+        // The value stays at the end.
+        public static void Glide(Animatable x, DependencyProperty property, double from, double to, int ms)
+        {
+            x.BeginAnimation(property, null);
+            x.SetValue(property, to);
+            if (Allowed) x.BeginAnimation(property, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase(), FillBehavior = FillBehavior.Stop });
+        }
+
         // Starts from what is shown now, so it can be interrupted at any time.
         public static void Glide<T>(T x, DependencyProperty property, double to, int ms = 260) where T : DependencyObject, IAnimatable
         {

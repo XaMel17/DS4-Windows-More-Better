@@ -528,10 +528,10 @@ namespace MoreBetter
         }
 
         // addOnly: only what the rules press, for a game that reads the real controller by itself.
-        // sticks: the real ones, when they were hidden from the rest.
-        public Pad Tick(double nowMs, Pad input, ICollection<string> extras, bool addOnly = false, Pad? sticks = null)
+        // sticks: the real ones, when they were hidden from the rest. own: the part of the input that the game can't read by itself.
+        public Pad Tick(double nowMs, Pad input, ICollection<string> extras, bool addOnly = false, Pad? sticks = null, Pad own = new Pad())
         {
-            var output = addOnly ? new Pad() : input;
+            var output = addOnly ? own : input;
             var free = sticks ?? input;
             if (Open == null && grip != Grip.None && (Tilt(free, grip) < .25 || nowMs - letGo > GripMs)) grip = Grip.None;
             Hold(ref output);
@@ -561,7 +561,7 @@ namespace MoreBetter
             {
                 i.Update(nowMs);
                 if (i.IsHeld && !i.Raw && !i.Press) continue; // the button is itself again
-                if (addOnly || i.Passive || i.Parts.Length > 1 || i.Buttons.Length == 0 || Pad.IsDirection(i.Buttons[0])) continue; // a stick used as a trigger still moves
+                if (i.Passive || i.Parts.Length > 1 || i.Buttons.Length == 0 || Pad.IsDirection(i.Buttons[0]) || addOnly && !own.IsDown(i.Buttons[0])) continue; // a stick used as a trigger still moves
                 output.Set(i.Buttons[0], !i.HasPress && i.Press); // a short press stays itself
             }
 

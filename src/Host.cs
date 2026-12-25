@@ -69,6 +69,8 @@ namespace MoreBetter
         public volatile MotionServer Server;
         // The next time the real one leaves, the virtual one takes its place: many games only listen to the first controller.
         public volatile bool TakesPlace;
+        // The keyboard and the mouse, when they play with this controller or in place of one.
+        public volatile KeyPad Typing;
         // Asked by the window, done by the loop.
         public void Centre() { centre = true; }
         volatile bool centre;
@@ -130,6 +132,32 @@ namespace MoreBetter
                 slot = next.Slot;
                 return true;
             }
+        }
+
+        // Makes room for a real controller in place of the keyboard and the mouse alone.
+        public bool Change(PadInfo next)
+        {
+            lock (seat)
+            {
+                if (slot != KeyPad.Slot || stop || pads.IsTaken(next.Slot)) return false;
+                pads.Release(this);
+                slot = -1;
+            }
+            return Take(next);
+        }
+
+        bool Read(int from, out Pad pad)
+        {
+            if (from != KeyPad.Slot) return pads.TryRead(from, out pad);
+            pad = new Pad();
+            return true;
+        }
+
+        static void Lean(ref Pad p, Pad typed)
+        {
+            p.LT = Math.Max(p.LT, typed.LT); p.RT = Math.Max(p.RT, typed.RT);
+            if (typed.LX != 0 || typed.LY != 0) { p.LX = typed.LX; p.LY = typed.LY; }
+            if (typed.RX != 0 || typed.RY != 0) { p.RX = typed.RX; p.RY = typed.RY; }
         }
 
         // The slot of the virtual controller is known, or it doesn't use any.
@@ -335,7 +363,7 @@ namespace MoreBetter
                     }
                     heard = slot >= 0 ? pads.BeatOf(slot) : null;
                     long message = heard != null ? heard.At : 0;
-                    if (slot >= 0 && !pads.TryRead(slot, out input))
+                    if (slot >= 0 && !Read(slot, out input))
                     {
                         int left = slot;
                         slot = -1;
@@ -347,23 +375,31 @@ namespace MoreBetter
                         strangers.UnionWith(pads.List().Select(p => p.Slot));
                     }
                     if (!input.SameAs(lastRead)) { lastRead = input; moves.Note(); }
-                    if (!addOnly && slot >= 0) mender.Fix(Wear, ref input);
+                    bool adds = addOnly && slot != KeyPad.Slot; // no real controller that the game could read
+                    if (!adds && slot >= 0) mender.Fix(Wear, ref input);
+                    var used = layer ?? profile;
+                    var typing = Typing;
+                    var held = input; // by the hands on the controller, without the keyboard
+                    var typed = typing != null ? typing.Step(used.Keys) : new Pad();
+                    if (typing != null) input = input.Plus(typed);
                     if (now < ownUntil && now >= nextOwn && pad.UsesSlot) FindOwn(now);
                     var signals = extras();
                     if (muted) waitRelease = true;
                     else if (waitRelease && signals.Count == 0 && input.Held().Count == 0) waitRelease = false;
-                    var used = layer ?? profile;
                     var rules = engine;
                     var sticks = input;
-                    if (!addOnly) rules.Hold(ref input);
+                    // The settings of the sticks and triggers are made for a controller: the mouse has its own.
+                    if (typing != null) { input.LX = held.LX; input.LY = held.LY; input.RX = held.RX; input.RY = held.RY; input.LT = held.LT; input.RT = held.RT; rules.Hold(ref typed); }
+                    if (!adds) rules.Hold(ref input);
                     var motion = slot >= 0 ? pads.Motion(slot) : null;
                     input.Buttons = steady.Tick(now, used.Debounce, input.Buttons);
                     senses.Read(now, ref input, motion, pads.Corrected(slot));
                     if (centre) { centre = false; senses.Centre(); }
                     aim.MouseMoves = pads.MovesPointer(slot);
-                    var shaped = addOnly ? input : shaper.Shape(input, used, now, rules);
+                    var shaped = adds ? input : shaper.Shape(input, used, now, rules);
                     aim.Tick(now, senses, input, used, ref shaped);
-                    var next = rules.Tick(now, waitRelease ? new Pad() : addOnly ? input : shaped, waitRelease ? NoExtras : signals, addOnly, waitRelease ? new Pad() : sticks);
+                    if (typing != null) { Lean(ref shaped, typed); Lean(ref input, typed); }
+                    var next = rules.Tick(now, waitRelease ? new Pad() : adds ? input : shaped, waitRelease ? NoExtras : signals, adds, waitRelease ? new Pad() : sticks, typed);
                     if (waitRelease) { next = new Pad(); hands.Release(); }
                     else
                     {
@@ -375,7 +411,7 @@ namespace MoreBetter
                         hands.Rush = used.MouseRush;
                         if (aim.Points) hands.Point(aim.PointX, aim.PointY);
                         double x = aim.X, y = aim.Y, wheel = aim.Wheel;
-                        if (!addOnly)
+                        if (!adds)
                             foreach (var m in new[] { shaper.LeftMotion, shaper.RightMotion }) { keys.UnionWith(m.Keys); x += m.X; y += m.Y; wheel += m.Wheel; }
                         hands.Show(now, keys, x, y, wheel);
                     }
@@ -397,7 +433,7 @@ namespace MoreBetter
                     }
                     late.Turn(now, clock.Elapsed.TotalMilliseconds, message);
                     last = next;
-                    var seen = addOnly ? input.Plus(next) : next;
+                    var seen = adds ? input.Plus(next) : next;
                     if (!seen.SameAs(lastSeen))
                     {
                         lastSeen = seen;

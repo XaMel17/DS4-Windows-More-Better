@@ -333,7 +333,7 @@ namespace MoreBetter
         // Which controller this is, and the corrections kept for it.
         void Mend(Seat s)
         {
-            if (s.Slot < 0) { s.UnitsKey = null; return; }
+            if (s.Slot < 0 || s.Pad.IsKeys) { s.UnitsKey = null; return; }
             var told = raw.UnitOf(s.Slot);
             var key = s.Slot + s.Pad.Id + told + " " + (s.Host == null ? 0 : s.Host.Reconnections) + " " + seats.Count(o => o.Pad.Id == s.Pad.Id);
             if (key != s.UnitsKey) { s.UnitsKey = key; s.UnitTries = 0; }
@@ -347,7 +347,7 @@ namespace MoreBetter
 
         internal void FindDrift()
         {
-            if (Slot < 0) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
+            if (Slot < 0 || chosen.Pad.IsKeys) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             if (EditorOpen) return;
             HideToast();
             driftPage.Open(NameOf(chosen), !chosen.Pad.IsHalf);

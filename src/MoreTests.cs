@@ -43,6 +43,7 @@ namespace MoreBetter
             {
                 NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
+                NewKeyEars = (keys, raw) => new SilentKeys();
                 Covered = x => false;
                 Viiper = new FakeViiper();
                 GameScreen = () => new System.Drawing.Rectangle(-20000, 0, 1920, 1080);
@@ -67,6 +68,9 @@ namespace MoreBetter
 
             public readonly FakeSide Side = new FakeSide();
         }
+
+        // The keyboard of the person who is there is not listened to.
+        class SilentKeys : IDisposable { public void Dispose() { } }
 
         // And no driver for the USB ports.
         class FakeSpeed : UsbSpeed
