@@ -85,6 +85,9 @@ namespace MoreBetter
         readonly TextBlock liveText;
         readonly Button measure;
         double measureStart = -1, worst, sumX, sumY;
+        // The full turn is to be found in the game, or no longer.
+        public event Action<StickSettings> TurnAsked;
+        public bool Turning { set { var b = Get<Button>("FindTurn"); b.Content = value ? L.T("Cancel") : L.T("Set it in the game"); b.Tag = value ? "\uE711" : "\uE7AD"; } }
         int measured;
         bool connected;
 
@@ -120,6 +123,7 @@ namespace MoreBetter
                 foreach (StickUse use in Enum.GetValues(typeof(StickUse))) { var u = use; MainWindow.Add(menu, s.Use == u ? "\uE73E" : "", NameOf(u), () => ChooseUse(u)); }
                 menu.IsOpen = true;
             };
+            Get<Button>("FindTurn").Click += (o, e) => { if (TurnAsked != null) TurnAsked(s); };
             measure.Click += (o, e) =>
             {
                 if (!connected) { Say(L.T("Plug in the controller first."), isProblem: true); return; }

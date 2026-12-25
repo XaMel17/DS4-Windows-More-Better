@@ -90,6 +90,8 @@ namespace MoreBetter
             BuildJoin();
             BuildTogether();
             BuildSound();
+            BuildMotors();
+            BuildCode();
             BuildPace();
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
             BuildOver();
@@ -228,6 +230,7 @@ namespace MoreBetter
             Get<CheckBox>("MouseRush").IsChecked = p.MouseRush;
             Get<CheckBox>("KeysOnly").IsChecked = p.NoPad;
             OpenSound(p.Sound);
+            OpenMotors(p);
             openingProfile = false;
             motion.Open(p.Gyro, p.Touch);
             swapMotors.IsChecked = p.SwapMotors;
@@ -291,7 +294,7 @@ namespace MoreBetter
                 case Act.Battery: nextBattery = 0; ReadBattery(); Notify(Of(s, s.Battery < 0 ? L.T("This controller doesn't give its battery level.") : L.T("Battery: {0}", BatteryText(s))), SignBattery, s); break;
                 case Act.Gyro: Notify(Of(s, h.GyroOff ? L.T("Gyroscope off") : L.T("Gyroscope on")), SignTurn, s); break;
                 case Act.Overlay: ShowPadOver(!config.PadOver); break;
-                case Act.Off: if (!pads.TurnOff(s.Slot)) Toast(L.T("Only a PS4 or PS5 controller connected over Bluetooth can be turned off from here."), isProblem: true); break;
+                case Act.Off: var leaving = SendAway(s); break;
             }
         }
 

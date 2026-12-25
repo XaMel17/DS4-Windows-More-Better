@@ -855,20 +855,18 @@ namespace MoreBetter
             toast(message, L.T("Cancel"), () => { if (Recoiling == recoil) Replace(old); else if (recoil) pushes = old; else macro = old; });
         }
 
-        void Copy()
+        async void Copy()
         {
             Stop();
             if (steps.Count == 0) { toast(L.T("Nothing to copy."), isProblem: true); return; }
-            try { Clipboard.SetText(Recoiling ? RecoilText.Format(steps) : MacroText.Format(steps)); toast(Recoiling ? L.T("Steps copied") : L.T("Macro copied")); }
-            catch (System.Runtime.InteropServices.ExternalException) { toast(L.T("The clipboard is busy. Try again."), isProblem: true); }
+            var done = Recoiling ? L.T("Steps copied") : L.T("Macro copied");
+            if (await Board.Put(Recoiling ? RecoilText.Format(steps) : MacroText.Format(steps))) toast(done); else toast(Board.Busy, isProblem: true);
         }
 
-        void Paste()
+        async void Paste()
         {
-            string text;
-            try { text = Clipboard.GetText(); }
-            catch (System.Runtime.InteropServices.ExternalException) { toast(L.T("The clipboard is busy. Try again."), isProblem: true); return; }
-            PasteText(text);
+            var text = await Board.Take();
+            if (text == null) toast(Board.Busy, isProblem: true); else PasteText(text);
         }
 
         internal void PasteText(string text)

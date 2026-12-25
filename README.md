@@ -24,6 +24,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![Vibration made from the sound of the game](sound.png)
 
+![Health of the controller](health.png)
+
 ![Radial menu](radial.png)
 
 ![Recoil rule](recoil.png)
@@ -57,8 +59,12 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Short, long and double presses, combinations of up to three buttons, and rules that only work while another button is held
 - Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
+- The full turn of the flick stick is set in the game: turn around once, the tool repeats it, and you correct it
+- Health of each controller: presses of every button, time played, contacts that press twice, and how far the sticks rest from the middle over the months. Kept on your PC only
+- A button that disconnects a Bluetooth controller
 - Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
 - Vibration made from the sound of the game, even when the game has none
+- Vibration in the triggers, for controllers with a motor in each one: shots in the trigger you hold, explosions in the grips
 - Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
 - Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
 - A profile sent to a friend as a code to paste in a message
@@ -112,7 +118,7 @@ With several controllers, a row appears at the top of the window: click one to s
 
 ### Two controllers, one player
 
-With two controllers plugged in, click "Play as one" at the top of the window, or turn on "Two controllers, one player" in the Controllers tab. Games then see a single controller that receives the buttons of both. If both push the same stick, the two movements are added together. Each one keeps its own profile, its rules and its correction of stick drift, and both vibrate.
+With two controllers plugged in, click "Play as one" at the top of the window, or turn on "Two controllers, one player" in the Controllers tab. Games then see a single controller that receives the buttons of both. If both push the same stick, the two movements are added together. Each one keeps its own profile, its rules and its correction of stick drift, and both vibrate. If the profile of one of them makes the sound of the game felt, both feel it.
 
 If one is unplugged, the other keeps playing and the game notices nothing. This needs the completely hidden mode, and works with more than two.
 
@@ -137,9 +143,11 @@ PS3 controllers need the [DsHidMini](https://github.com/nefarius/DsHidMini) driv
 
 ### What has been tested
 
-The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once, each on its own or playing as one, have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
+The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. A G7 Pro and a Tarantula Pro have been played as one for real. Several controllers at once, each on its own, have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
 
 PS5 output has only been tested with a simulated VIIPER, not in a game yet.
+
+Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet. Windows can't tell whether a controller has these motors, so the tool shakes each trigger once and asks what you felt.
 
 Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
 
@@ -306,11 +314,11 @@ Only the program in front is heard, not your music or a call in another program.
 
 It needs the completely hidden mode. If the controller isn't touched for three minutes, it stays still until the next press.
 
-Hearing a single program has been tested for real, the vibration with a simulated controller. It has not been tried in a game yet.
+It has been felt in a game with a G7 Pro. With two controllers that play as one, the vibration of the second has only been tested with simulated ones.
 
 ## Share a profile
 
-In the menu of a profile, "Copy as a code for a friend" gives a line of text that starts with `MB1-`. Paste it in a message. Your friend copies that message, then presses Ctrl + V in the window of the tool, or chooses "Paste a code from a friend" in the + menu. Words around the code don't matter.
+In the menu of a profile, "Share with a code" shows a line of text that starts with `MB1-`, with a button to copy it. Paste it in a message. Your friend copies that message, then presses Ctrl + V in the window of the tool, or chooses "Paste a code from a friend" in the + menu. Words around the code don't matter.
 
 The code holds the rules, the settings, and the name of the program of the game if the profile is linked to one. It never holds the path of a program or the title of a window, so rules that start a program are left out. A very long one doesn't fit in a message of Discord: the tool says so, and "Export…" makes a file instead.
 

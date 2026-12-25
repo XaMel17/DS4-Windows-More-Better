@@ -38,8 +38,6 @@ namespace MoreBetter
         public Func<Dictionary<string, string>> Programs = MainWindow.ReadPrograms;
         public Func<IHands> NewHands = () => new WindowsHands();
         public Func<Window, string> AskProgram = MainWindow.ReadProgram;
-        public Func<string> GetText = () => Clipboard.GetText();
-        public Action<string> SetText = text => Clipboard.SetText(text);
         // The second value: not when it is already running.
         public Action<string, bool> Launch = MainWindow.RunProgram;
         public Func<bool> WithWindows = MoreBetter.WithWindows.Get;
@@ -54,6 +52,7 @@ namespace MoreBetter
         public Action<string> Guard = MoreBetter.Guard.Start;
         public Nearby Nearby = new Nearby();
         public Func<GameSound> NewSound = () => new GameSound();
+        public Func<IMotors> NewMotors = () => new TriggerMotors();
         public Func<KeyPad, RawInput, IDisposable> NewKeyEars = (keys, raw) => new KeyEars(keys, raw);
         public Func<PadInfo, string, ICollection<string>, IEars> NewEars = (pad, unit, sides) => new Ears(pad, unit, sides);
 
@@ -216,6 +215,7 @@ namespace MoreBetter
                 triggerCards[i].FullAction = () => ActionOn(full);
                 triggerCards[i].FullAsked += () => OpenFor(full);
             }
+            foreach (var c in cards) c.TurnAsked += AskTurn;
             cards[0].CopyAsked += () => cards[1].Take(config.Profile.LeftStick, L.T("Settings copied to the right stick"));
             cards[1].CopyAsked += () => cards[0].Take(config.Profile.RightStick, L.T("Settings copied to the left stick"));
             triggerCards[0].CopyAsked += () => triggerCards[1].Take(config.Profile.LeftTrigger, L.T("Settings copied to the right trigger"));
@@ -243,6 +243,7 @@ namespace MoreBetter
             BuildExtras();
             BuildOptions();
             BuildDrift();
+            BuildHealth();
             BuildKeys();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
@@ -310,7 +311,7 @@ namespace MoreBetter
             L.Refresh(keyPage.Root);
             ShowKeys();
             if (KeysOpen) FillKeys();
-            shownDrift = "";
+            shownDrift = shownHealth = "";
             ShowExtras();
             Get<TextBlock>("FolderText").Text = services.Folder + "\n" + L.T("The program is a single file: move it wherever you like, your settings follow.");
             BuildDrivers();
@@ -416,7 +417,7 @@ namespace MoreBetter
             Close();
         }
 
-        internal void WindowsCloses(object sender, SessionEndingCancelEventArgs e) { quitting = true; }
+        internal void WindowsCloses(object sender, SessionEndingCancelEventArgs e) { quitting = true; SaveHealth(); }
 
         internal void ShowAgain()
         {
@@ -460,7 +461,10 @@ namespace MoreBetter
             CloseOver();
             if (server != null) server.Dispose();
             EndFinder();
-            foreach (var s in seats) Close(s.Ears);
+            foreach (var s in seats) { Close(s.Ears); if (s.Motors != null) s.Motors.Dispose(); }
+            StopTrial();
+            foreach (var s in seats.Where(x => x.Host != null && !x.Pad.IsKeys)) Collect(s);
+            SaveHealth();
             keys.Stop();
             sound.Dispose();
             if (keyEars != null) keyEars.Dispose();
@@ -490,14 +494,15 @@ namespace MoreBetter
             int page = e.Key - Key.D1;
             if (EditorOpen && editor.Capturing && e.Key != Key.Escape) { e.Handled = true; return; }
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-            if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
+            if (e.Key == Key.Escape && CodeOpen) CloseCode();
+            else if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
             else if (e.Key == Key.Escape && KeysOpen) { if (keyPage.Asking) keyPage.Cancel(); else LeaveKeys(); }
             else if (e.Key == Key.Escape && EditorOpen) editor.Escape();
             else if (e.Key == Key.S && ctrl && EditorOpen) editor.Save();
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
             else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
-            else if (PastesCode(e)) PasteCode();
+            else if (PastesCode(e)) { var ignored = PasteCode(); }
             else { base.OnPreviewKeyDown(e); return; }
             e.Handled = true;
         }
@@ -614,6 +619,7 @@ namespace MoreBetter
             UseFeel();
             FollowKeys();
             FollowSound();
+            FollowMotors();
             ShowPads();
             UpdateStatus();
             if (closeWhenReady) Close();
@@ -751,6 +757,7 @@ namespace MoreBetter
                 WatchGames();
                 WatchExtras(now);
                 WatchSpeed(now);
+                WatchHealth(now);
                 if (autoPending && state == RunState.Stopped && Seen != null && !pads.Direct.Settling && !loading && !Installing && HasBus) ToggleRun();
                 UpdateStatus();
             }
@@ -759,7 +766,8 @@ namespace MoreBetter
             bool visible = IsVisible && WindowState != WindowState.Minimized && (IsActive || !services.Covered(new WindowInteropHelper(this).Handle));
             ShowLightNow(now);
             WatchSwitches(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || KeysOpen && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
+            WatchTurn(now);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || KeysOpen && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
             foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
@@ -819,12 +827,13 @@ namespace MoreBetter
         {
             var p = config.Profile;
             tabs[1].Tag = p.LeftStick.IsDefault() && p.RightStick.IsDefault() && !p.SwapSticks ? null : "changed";
-            tabs[2].Tag = p.LeftTrigger.IsDefault() && p.RightTrigger.IsDefault() && !p.SwapTriggers && p.Vibration == 100 && p.Sound.IsDefault() && !p.SwapMotors && !p.EndVibration && p.Debounce == 0 && p.MouseSpeed == 100 && !p.MouseRush && !p.NoPad ? null : "changed";
+            tabs[2].Tag = p.LeftTrigger.IsDefault() && p.RightTrigger.IsDefault() && !p.SwapTriggers && p.Vibration == 100 && p.Sound.IsDefault() && !p.SwapMotors && !p.EndVibration && !p.TriggerShake && p.Debounce == 0 && p.MouseSpeed == 100 && !p.MouseRush && !p.NoPad ? null : "changed";
             tabs[3].Tag = p.HasMotion() ? "changed" : null;
             UseFeel();
             Get<TextBlock>("DebounceText").Text = p.Debounce == 0 ? L.T("normal") : p.Debounce + " ms";
             Get<TextBlock>("MouseSpeedText").Text = L.T("{0}%", p.MouseSpeed);
             ShowSound();
+            ShowMotors();
             vibrationText.Text = p.Vibration == 0 ? L.T("none") : L.T("{0}%", p.Vibration);
         }
 
@@ -833,6 +842,7 @@ namespace MoreBetter
             int s = Slot;
             if (s < 0) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             byte power = (byte)Math.Min(255, 255 * config.Profile.Vibration / 100);
+            await TestTriggers();
             pads.Rumble(s, power, power);
             await Task.Delay(500);
             pads.Rumble(s, 0, 0);
@@ -899,6 +909,9 @@ namespace MoreBetter
             var seen = seenPad;
             padDot.Fill = Ui.Brush(found ? "Accent" : "Red");
             padText.Text = seen != null ? NameOf(chosen) + (battery >= 0 ? ", " + BatteryText() : "") : L.T("Not plugged in");
+            var leave = Get<Button>("LeaveHere");
+            leave.Visibility = seen != null && seen.CanLeave ? Visibility.Visible : Visibility.Collapsed;
+            leave.ToolTip = seen != null && seen.CanLeave ? L.T("Disconnect {0}", NameOf(chosen)) + "\n" + LeaveHelp(chosen) : null;
             bool standard = StandardMode, other = seen != null && !Models.IsG7Pro(seen.Pid);
             bool poses = seen != null && seen.Poses;
             Get<FrameworkElement>("RearBox").Visibility = seen != null && (seen.IsReadHere && !poses || seen.IsKeys) ? Visibility.Collapsed : Visibility.Visible;

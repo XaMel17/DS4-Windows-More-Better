@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
@@ -100,21 +102,80 @@ namespace MoreBetter
 
     public partial class MainWindow
     {
-        internal void CopyCode(Profile p)
+        FrameworkElement codePanel;
+        TextBox codeBox;
+        Button codeCopy;
+        TextBlock codeState;
+        int codeShown;
+
+        internal bool CodeOpen { get { return codePanel != null && codePanel.Visibility == Visibility.Visible; } }
+
+        void BuildCode()
         {
-            var code = ShareCode.Write(p);
-            try { services.SetText(code); }
-            catch (ExternalException) { Toast(L.T("Another program is using the clipboard. Try again."), isProblem: true); return; }
-            Toast(code.Length <= ShareCode.OneMessage ? L.T("Code of “{0}” copied, {1} characters. Paste it in a message to your friend.", p.Name, code.Length)
-                : L.T("Code of “{0}” copied, but {1} characters are too many for one Discord message: use Export… to send a file instead.", p.Name, code.Length));
+            codePanel = Get<FrameworkElement>("CodePanel");
+            codeBox = Get<TextBox>("CodeBox");
+            codeCopy = Get<Button>("CodeCopy");
+            codeState = Get<TextBlock>("CodeState");
+            codeCopy.Click += async (s, e) => await CopyCode();
+            Get<Button>("CodeClose").Click += (s, e) => CloseCode();
+            codeBox.PreviewMouseLeftButtonUp += (s, e) => { if (codeBox.SelectionLength == 0) codeBox.SelectAll(); };
+            // Beside the card.
+            codePanel.MouseLeftButtonDown += (s, e) => { if (e.OriginalSource == codePanel) CloseCode(); };
         }
 
-        internal void PasteCode()
+        internal void ShowCode(Profile p)
         {
+            HideToast();
+            codeShown++;
+            codeBox.Text = ShareCode.Write(p);
+            codeBox.ScrollToHome();
+            Get<TextBlock>("CodeTitle").Text = L.T("Code of “{0}”", p.Name);
+            SayLength();
+            Mark(false);
+            codePanel.Visibility = Visibility.Visible;
+            Motion.Enter(Get<FrameworkElement>("CodeCard"), 0, 16);
+            codeCopy.Focus();
+        }
+
+        internal void CloseCode()
+        {
+            codeShown++;
+            codePanel.Visibility = Visibility.Collapsed;
+            Keyboard.ClearFocus();
+        }
+
+        void SayLength()
+        {
+            int n = codeBox.Text.Length;
+            bool fits = n <= ShareCode.OneMessage;
+            Say(fits ? L.T("{0} characters: it fits in one message.", n) : L.T("{0} characters: too many for one Discord message. Use Export… to send a file instead.", n), !fits);
+        }
+
+        void Say(string text, bool problem) { codeState.Text = text; codeState.Foreground = Ui.Brush(problem ? "Amber" : "Muted"); }
+
+        void Mark(bool copied) { codeCopy.Content = copied ? L.T("Copied") : L.T("Copy"); codeCopy.Tag = copied ? "\uE73E" : "\uE8C8"; }
+
+        internal async Task CopyCode()
+        {
+            int mine = ++codeShown;
+            bool done = await Board.Put(codeBox.Text);
+            if (mine != codeShown) return;
+            if (!done) { Say(Board.Busy, true); codeBox.Focus(); codeBox.SelectAll(); return; }
+            SayLength();
+            Mark(true);
+            await Task.Delay(CopiedMs);
+            if (mine == codeShown) Mark(false);
+        }
+
+        const int CopiedMs = 2000;
+
+        internal async Task PasteCode()
+        {
+            var text = await Board.Take();
+            if (text == null) { Toast(Board.Busy, isProblem: true); return; }
             var off = new List<Rule>();
             Profile p;
-            try { p = Config.Import(ShareCode.Read(services.GetText()), off)[0]; }
-            catch (ExternalException) { Toast(L.T("Another program is using the clipboard. Try again."), isProblem: true); return; }
+            try { p = Config.Import(ShareCode.Read(text), off)[0]; }
             catch (Exception e)
             {
                 if (!(e is FormatException || e is ArgumentException || e is InvalidOperationException)) throw;
@@ -138,6 +199,6 @@ namespace MoreBetter
         }
 
         // Ctrl + V anywhere but in a text.
-        bool PastesCode(KeyEventArgs e) { return e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && !e.IsRepeat && !EditorOpen && !DriftOpen && !KeysOpen && !(Keyboard.FocusedElement is TextBoxBase); }
+        bool PastesCode(KeyEventArgs e) { return e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && !e.IsRepeat && !EditorOpen && !DriftOpen && !KeysOpen && !CodeOpen && !(Keyboard.FocusedElement is TextBoxBase); }
     }
 }

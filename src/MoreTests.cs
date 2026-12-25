@@ -34,10 +34,12 @@ namespace MoreBetter
             public readonly FakeHands Hands = new FakeHands();
             public readonly List<string> Launched = new List<string>();
             public bool Opens;
-            public string Program = "", Clip = "";
+            public string Program = "", Copied = "";
             public volatile int Guarded;
 
             public readonly List<FakeEars> Ears = new List<FakeEars>();
+            public readonly List<FakeMotors> Motors = new List<FakeMotors>();
+            public volatile int Refusal;
 
             public SafeServices(string folder) : base(folder)
             {
@@ -45,8 +47,10 @@ namespace MoreBetter
                 NewHands = () => Hands;
                 NewKeyEars = (keys, raw) => new SilentKeys();
                 NewSound = () => new FakeSound();
-                GetText = () => Clip;
-                SetText = text => Clip = text;
+                NewMotors = () => { var m = new FakeMotors { Problem = Refusal }; lock (Motors) Motors.Add(m); return m; };
+                Board.TryGet = () => Copied;
+                Board.TrySet = text => { Copied = text; return true; };
+                Board.Holder = () => "";
                 Covered = x => false;
                 Viiper = new FakeViiper();
                 GameScreen = () => new System.Drawing.Rectangle(-20000, 0, 1920, 1080);
@@ -736,7 +740,7 @@ namespace MoreBetter
             pads.Now = With(Btn.L3);
             Check(WaitFor(() => services.Launched.SequenceEqual(new[] { @"C:\Tools\notes.exe" })), "program started by a button");
             pads.Now = With(Btn.R3);
-            Check(WaitFor(() => pads.Offs == 1) && WaitFor(() => w.ToastMessage.StartsWith("Only a PS4")), "turning off: said when it's impossible");
+            Check(WaitFor(() => w.ToastMessage.StartsWith("Only a controller")) && pads.Offs == 0, "turning off: said when it's impossible");
             pads.Now = new Pad(); Pump(50);
             pads.Now = With(Btn.View); Pump(600);
             Check(w.Config.Profile == main, "next profile: one press, one change, even with the button held");

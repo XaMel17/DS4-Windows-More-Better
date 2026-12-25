@@ -38,6 +38,8 @@ namespace MoreBetter
     // --listen report.txt     writes what a real GameSir controller on a cable says
     // --keys report.txt       the keyboard and the mouse as a controller, without touching the real ones
     // --pair report.txt       two controllers that play as one
+    // --motors report.txt     vibration in the triggers
+    // --trial report.txt      and how the way to them is found
     // --sound report.txt      the sound of a game turned into vibration
     // --share report.txt      a profile sent as a code
     // --smooth report.txt     how a message over the game comes, changes and leaves
@@ -82,6 +84,11 @@ namespace MoreBetter
                     case "--pair": Pair(Path.GetDirectoryName(args[1])); break;
                     case "--sound": SoundFelt(Path.GetDirectoryName(args[1])); break;
                     case "--share": Share(Path.GetDirectoryName(args[1])); break;
+                    case "--leave": Leave(Path.GetDirectoryName(args[1])); break;
+                    case "--turn": Turn(Path.GetDirectoryName(args[1])); break;
+                    case "--motors": MotorTests(); break;
+                    case "--trial": MotorWindow(Path.GetDirectoryName(args[1])); break;
+                    case "--health": Health(Path.GetDirectoryName(args[1])); break;
                     case "--smooth": Smooth(Path.GetDirectoryName(args[1])); break;
                     case "--safe": Safe(Path.GetDirectoryName(args[1])); break;
                     case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
@@ -598,7 +605,8 @@ namespace MoreBetter
             public Color? Light;
             public override void SetLight(int slot, Color? color) { Light = color; }
             public override int RestingMs(int slot) { return Resting; }
-            public override bool TurnOff(int slot) { Offs++; return Wireless; }
+            public volatile bool Sends = true;
+            public override bool TurnOff(int slot) { Offs++; return Sends; }
         }
 
         class FakeOut : IVirtualPad

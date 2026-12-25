@@ -35,7 +35,7 @@ namespace MoreBetter
         Rule layerRule;
         volatile RearMap rear = RearMap.Empty;
         Dictionary<string, Profile> others = new Dictionary<string, Profile>();
-        byte lastLarge, lastSmall;
+        byte lastLarge, lastSmall, lastShots;
         volatile int shakenAt;
         // Keys that a special action asks for, held for a moment.
         readonly List<Btn> tapped = new List<Btn>();
@@ -60,6 +60,7 @@ namespace MoreBetter
         volatile bool muted;
         const int ScanMs = 200, StuckMs = 3000, PulseMs = 45, TapMs = 80;
         static readonly string[] NoExtras = new string[0];
+        static readonly Btn[] NoKeys = new Btn[0];
 
         // Raised by the loop: a special action was asked, or the strength of a recoil was changed by so many steps.
         public event Action<Rule> Asked;
@@ -81,10 +82,18 @@ namespace MoreBetter
         readonly Beat moves = new Beat();
         readonly Lateness late = new Lateness();
         volatile Beat heard;
+        // Counts what the hands do. See Health.cs.
+        internal readonly PadMeter Meter = new PadMeter();
+        // While it is there, the view only turns the way it wants and the game gets nothing else.
+        internal volatile FullTurn Turning;
         // Corrections of the two sticks, or null.
         public volatile StickWear[] Wear;
         // The sound of the game, for the profiles that make it felt.
         public volatile GameSound Sound;
+        // The motors of the triggers with those of the grips, when they are wanted. See Motors.cs.
+        public volatile IMotors Four;
+        // How it is felt by the controller this one plays with, when its own profile doesn't say.
+        public volatile SoundSettings Lent;
         public bool GyroOff { get { return aim.GyroOff; } }
         public System.Windows.Media.Color? GameLight { get { lock (padGate) return pad.Light; } }
 
@@ -241,11 +250,12 @@ namespace MoreBetter
         {
             foreach (var j in joints) j.Shake(large, small);
             var p = layer ?? profile;
+            lastShots = Stronger(small, p.Vibration);
             if (p.SwapMotors) { byte b = large; large = small; small = b; }
             lastLarge = Stronger(large, p.Vibration);
             lastSmall = Stronger(small, p.Vibration);
             shakenAt = Environment.TickCount;
-            if (!addOnly && !mixing) Turn(lastLarge, lastSmall);
+            if (!addOnly && !mixing) Turn(lastLarge, lastSmall, lastShots);
         }
 
         // Some controllers take a while to answer: with the sound, orders are too many to be waited for by the buttons.
@@ -253,20 +263,48 @@ namespace MoreBetter
         volatile int order;
         readonly AutoResetEvent ordered = new AutoResetEvent(false);
 
-        void Turn(byte large, byte small)
+        void Turn(byte large, byte small, byte shots)
         {
-            if (motors == null) { int s = slot; if (s >= 0) pads.Rumble(s, large, small); return; }
-            order = large | small << 8;
-            ordered.Set();
+            order = large | small << 8 | shots << 16;
+            Drive(motors != null);
+        }
+
+        // Which triggers are held by the hands, one bit each. Shots are felt there, or in both when none is.
+        volatile int pulled;
+        volatile bool split;
+        const int LeftHeld = 1, RightHeld = 2, HeldFrom = 40;
+
+        void Drive(bool later)
+        {
+            if (later) { ordered.Set(); return; }
+            int asked = order, s = slot;
+            if (s < 0) return;
+            var four = Four;
+            if (four == null || four.Error != 0) { split = false; pads.Rumble(s, (byte)asked, (byte)(asked >> 8)); return; }
+            if (!split) { split = true; pads.Rumble(s, 0, 0); }
+            var p = layer ?? profile;
+            lock (four) // the game and the triggers can change at the same moment: the last one sees both
+            {
+                int held = pulled;
+                asked = order;
+                byte shots = p.TriggerShake ? Stronger((byte)(asked >> 16), p.TriggerPower) : (byte)0;
+                four.Set(current, held == RightHeld ? (byte)0 : shots, held == LeftHeld ? (byte)0 : shots, (byte)asked, (byte)(asked >> 8));
+            }
+        }
+
+        void WatchTriggers(Pad hands)
+        {
+            int now = (hands.LT > HeldFrom ? LeftHeld : 0) | (hands.RT > HeldFrom ? RightHeld : 0);
+            if (now == pulled) return;
+            pulled = now;
+            if (Four != null && order >> 16 > 0) Drive(motors != null);
         }
 
         void TurnLoop()
         {
             while (!stop)
             {
-                if (!ordered.WaitOne(200)) continue;
-                int asked = order, s = slot;
-                if (s >= 0 && !stop) pads.Rumble(s, (byte)asked, (byte)(asked >> 8));
+                if (ordered.WaitOne(200) && !stop) Drive(false);
             }
         }
 
@@ -274,34 +312,37 @@ namespace MoreBetter
         const int MixMs = 12, MixStep = 6, RestMs = 180000;
         volatile bool mixing;
         double nextMix, usedAt;
-        byte mixedLarge, mixedSmall;
+        byte mixedLarge, mixedSmall, mixedShots;
 
         void Mix(double now, Profile p)
         {
             var from = Sound;
-            bool on = from != null && p.Sound.On && !addOnly && slot >= 0;
+            var set = p.Sound.On || p.Vibration == 0 ? p.Sound : Lent ?? p.Sound;
+            bool on = from != null && set.On && !addOnly && slot >= 0;
             if (!on && !mixing || now < nextMix) return;
             nextMix = now + MixMs;
-            byte large = lastLarge, small = lastSmall;
+            byte large = lastLarge, small = lastSmall, shots = lastShots;
             // A controller left on the table doesn't shake there for the whole film.
             if (on && now - usedAt < RestMs)
             {
-                byte deep = p.Sound.Motor(from.Deep), sharp = p.Sound.Motor(from.Sharp);
+                byte deep = set.Motor(from.Deep), sharp = set.Motor(from.Sharp);
+                var four = Four;
+                if (four != null && four.Error == 0 && p.TriggerShake) { shots = Math.Max(shots, sharp); sharp = 0; }
                 large = Math.Max(large, p.SwapMotors ? sharp : deep);
                 small = Math.Max(small, p.SwapMotors ? deep : sharp);
             }
             if (motors == null) { var t = Work.Make("motors", TurnLoop); t.Start(); motors = t; }
-            if (!mixing) { mixing = true; mixedLarge = lastLarge; mixedSmall = lastSmall; }
+            if (!mixing) { mixing = true; mixedLarge = lastLarge; mixedSmall = lastSmall; mixedShots = lastShots; }
             if (pulseEnd >= 0) return;
-            bool ends = large == 0 && mixedLarge > 0 || small == 0 && mixedSmall > 0;
-            if (ends || Math.Abs(large - mixedLarge) >= MixStep || Math.Abs(small - mixedSmall) >= MixStep)
+            bool ends = large == 0 && mixedLarge > 0 || small == 0 && mixedSmall > 0 || shots == 0 && mixedShots > 0;
+            if (ends || Math.Abs(large - mixedLarge) >= MixStep || Math.Abs(small - mixedSmall) >= MixStep || Math.Abs(shots - mixedShots) >= MixStep)
             {
-                mixedLarge = large; mixedSmall = small;
-                Turn(large, small);
+                mixedLarge = large; mixedSmall = small; mixedShots = shots;
+                Turn(large, small, shots);
             }
             if (on) return;
             mixing = false;
-            Turn(lastLarge, lastSmall);
+            Turn(lastLarge, lastSmall, lastShots);
         }
 
         static bool IsUsed(Pad p) { return p.Buttons != 0 || p.LT > 40 || p.RT > 40 || StickSettings.Tilt(p.LX, p.LY) > .3 || StickSettings.Tilt(p.RX, p.RY) > .3; }
@@ -320,16 +361,16 @@ namespace MoreBetter
         void Pulse(double now)
         {
             if (addOnly || slot < 0) return;
-            Turn(0, 150);
+            Turn(0, 150, 0);
             pulseEnd = now + PulseMs;
         }
 
         void WatchVibration(double now, Profile p)
         {
-            if (pulseEnd >= 0 && now >= pulseEnd) { pulseEnd = -1; Turn(mixing ? mixedLarge : lastLarge, mixing ? mixedSmall : lastSmall); }
+            if (pulseEnd >= 0 && now >= pulseEnd) { pulseEnd = -1; Turn(mixing ? mixedLarge : lastLarge, mixing ? mixedSmall : lastSmall, mixing ? mixedShots : lastShots); }
             if (!p.EndVibration || lastLarge + lastSmall == 0 || unchecked(Environment.TickCount - shakenAt) < StuckMs) return;
-            lastLarge = lastSmall = 0;
-            if (!mixing) Turn(0, 0);
+            lastLarge = lastSmall = lastShots = 0;
+            if (!mixing) Turn(0, 0, 0);
         }
 
         // The game changes controller, the real one is not touched.
@@ -442,6 +483,7 @@ namespace MoreBetter
                         strangers.UnionWith(pads.List().Select(p => p.Slot));
                     }
                     if (!input.SameAs(lastRead)) { lastRead = input; moves.Note(); }
+                    var bare = input;
                     bool adds = addOnly && slot != KeyPad.Slot; // no real controller that the game could read
                     if (!adds && slot >= 0) mender.Fix(Wear, ref input);
                     var used = layer ?? profile;
@@ -451,7 +493,10 @@ namespace MoreBetter
                     if (typing != null) input = input.Plus(typed);
                     if (now < ownUntil && now >= nextOwn && pad.UsesSlot) FindOwn(now);
                     var signals = extras();
-                    if (muted) waitRelease = true;
+                    if (slot >= 0 && slot != KeyPad.Slot) Meter.Tick(now, bare, signals); else Meter.Forget();
+                    var turning = Turning;
+                    if (turning != null) turning.Tick(now, held);
+                    if (muted || turning != null) waitRelease = true;
                     else if (waitRelease && signals.Count == 0 && input.Held().Count == 0) waitRelease = false;
                     var rules = engine;
                     var sticks = input;
@@ -467,7 +512,11 @@ namespace MoreBetter
                     aim.Tick(now, senses, input, used, ref shaped);
                     if (typing != null) { Lean(ref shaped, typed); Lean(ref input, typed); }
                     var next = rules.Tick(now, waitRelease ? new Pad() : adds ? input : shaped, waitRelease ? NoExtras : signals, adds, waitRelease ? new Pad() : sticks, typed);
-                    if (waitRelease) { next = new Pad(); hands.Release(); }
+                    if (waitRelease)
+                    {
+                        next = new Pad();
+                        if (turning == null) hands.Release(); else hands.Show(now, NoKeys, turning.X, 0, 0);
+                    }
                     else
                     {
                         keys.Clear();
@@ -488,6 +537,7 @@ namespace MoreBetter
                     if (rules.Open != open || rules.Aimed != aimed) { open = rules.Open; aimed = rules.Aimed; if (Turned != null) Turned(open, aimed); }
                     WatchVibration(now, used);
                     if (IsUsed(held)) usedAt = now;
+                    WatchTriggers(held);
                     Mix(now, used);
                     var server = Server;
                     if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion, port);

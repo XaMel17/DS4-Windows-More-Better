@@ -63,6 +63,7 @@
               <StackPanel x:Name="PadState" Orientation="Horizontal" DockPanel.Dock="Right">
                 <Ellipse x:Name="PadDot" Width="8" Height="8" Margin="0,1,7,0"/>
                 <TextBlock x:Name="PadText" Foreground="{StaticResource Muted}" FontSize="12.5"/>
+                <Button x:Name="LeaveHere" Style="{StaticResource IconButton}" Width="26" Height="26" Margin="6,-5,-6,-5" Tag="&#xE7E8;" Visibility="Collapsed"/>
               </StackPanel>
               <TextBlock Style="{StaticResource H2}" Text="Controller"/>
             </DockPanel>
@@ -226,10 +227,37 @@
               <StackPanel><TextBlock Text="Stop a vibration that never ends"/><TextBlock Style="{StaticResource Help}" Text="Cut after three seconds without any change from the game."/></StackPanel>
             </CheckBox>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,8"/>
+            <CheckBox x:Name="TriggerShake" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Vibration in the triggers"/><TextBlock Style="{StaticResource Help}" Text="Shots are felt in the trigger you hold, explosions in the grips. For a controller with a motor in each trigger."/></StackPanel>
+            </CheckBox>
+            <StackPanel x:Name="TriggerBox" Margin="0,2,0,6">
+              <StackPanel x:Name="TriggerTune" Margin="0,0,0,8">
+                <DockPanel>
+                  <TextBlock x:Name="TriggerPowerText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+                  <TextBlock Text="Strength in the triggers"/>
+                </DockPanel>
+                <Slider x:Name="TriggerPower" Minimum="20" Maximum="200" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Strength in the triggers"/>
+              </StackPanel>
+              <Border x:Name="TriggerTrial" Background="{StaticResource Raised}" CornerRadius="8" Padding="14,12" Margin="0,0,0,8">
+                <StackPanel>
+                  <TextBlock x:Name="TrialText" TextWrapping="Wrap"/>
+                  <WrapPanel x:Name="TrialAnswers" Margin="0,10,0,0">
+                    <Button x:Name="TrialYes" Style="{StaticResource Button}" Content="Yes, in the triggers" Margin="0,0,8,0"/>
+                    <Button x:Name="TrialNo" Style="{StaticResource Button}" Content="No" Margin="0,0,8,0"/>
+                    <Button x:Name="TrialAgain" Style="{StaticResource Button}" Content="Once more" Margin="0,0,8,0"/>
+                    <Button x:Name="TrialStop" Style="{StaticResource Quiet}" Content="Cancel"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="TriggerState" Style="{StaticResource Help}"/>
+              <Button x:Name="TriggerFind" Style="{StaticResource Button}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+            </StackPanel>
+            <Border Height="1" Background="{StaticResource Line}" Margin="0,8"/>
             <CheckBox x:Name="SoundOn" Style="{StaticResource Switch}" Padding="0,10,12,10">
               <StackPanel><TextBlock Text="Feel the sound of the game"/><TextBlock Style="{StaticResource Help}" Text="Explosions, shots and engines make the controller vibrate, even in a game without vibration. Only the game is heard, not your music."/></StackPanel>
             </CheckBox>
             <StackPanel x:Name="SoundBox" Margin="0,2,0,6">
+              <StackPanel x:Name="SoundTune">
               <UniformGrid Columns="2">
                 <StackPanel Margin="0,0,16,0">
                   <DockPanel>
@@ -249,6 +277,7 @@
               <Border Height="4" CornerRadius="2" Background="{StaticResource Raised}" Margin="0,12,0,8" ClipToBounds="True">
                 <Border x:Name="SoundLevel" CornerRadius="2" Background="{StaticResource Accent}"/>
               </Border>
+              </StackPanel>
               <TextBlock x:Name="SoundState" Style="{StaticResource Help}"/>
             </StackPanel>
           </StackPanel>
@@ -353,6 +382,35 @@
             <CheckBox x:Name="FastResponse" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,6,0,0">
               <StackPanel><TextBlock Text="Fast response"/><TextBlock Style="{StaticResource Help}" Text="Nothing to install or to set. Off: the tool works a little less, for a small computer or to save a battery."/></StackPanel>
             </CheckBox>
+          </StackPanel>
+        </Border>
+        <Border x:Name="HealthCard" Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <DockPanel>
+              <Button x:Name="ResetHealth" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,-8,-8,-8" Tag="&#xE72C;" ToolTip="Start counting from zero, after a repair for example"/>
+              <TextBlock x:Name="HealthTitle" Style="{StaticResource H2}"/>
+            </DockPanel>
+            <TextBlock x:Name="HealthHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <StackPanel x:Name="HealthBody">
+              <UniformGrid Columns="3" Margin="0,16,0,4">
+                <StackPanel><TextBlock x:Name="HealthPresses" Style="{StaticResource H1}" FontSize="24" HorizontalAlignment="Left"/><TextBlock Style="{StaticResource Help}" Text="Presses"/></StackPanel>
+                <StackPanel><TextBlock x:Name="HealthHours" Style="{StaticResource H1}" FontSize="24" HorizontalAlignment="Left"/><TextBlock Style="{StaticResource Help}" Text="Time in your hands"/></StackPanel>
+                <StackPanel><TextBlock x:Name="HealthSince" Style="{StaticResource H1}" FontSize="24" HorizontalAlignment="Left"/><TextBlock Style="{StaticResource Help}" Text="First seen by the tool"/></StackPanel>
+              </UniformGrid>
+              <StackPanel x:Name="HealthNotes" Margin="0,0,0,4"/>
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Most pressed" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                  <StackPanel x:Name="HealthBars"/>
+                  <Button x:Name="AllButtons" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-10,4,0,-6"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" x:Name="HealthRests">
+                  <TextBlock Text="Sticks at rest" FontWeight="SemiBold" ToolTip="How far from the middle they stop when nobody touches them. It grows as a stick wears out."/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
           </StackPanel>
         </Border>
         <Border x:Name="BluetoothBox" Style="{StaticResource Card}" Margin="0,12,0,0">
@@ -524,6 +582,23 @@
     <ContentControl x:Name="EditorHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="KeysHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
+
+    <Border x:Name="CodePanel" Grid.ColumnSpan="2" Background="#A0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+      <Border x:Name="CodeCard" HorizontalAlignment="Center" VerticalAlignment="Center" Width="560" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="20,16,20,18">
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name="CodeClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE711;" ToolTip="Close" VerticalAlignment="Top" Margin="8,-4,-6,0"/>
+            <TextBlock x:Name="CodeTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock Style="{StaticResource Help}" Margin="0,4,0,14" Text="Send it to a friend. They copy it, then press Ctrl + V in the tool."/>
+          <DockPanel>
+            <Button x:Name="CodeCopy" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="108" Margin="10,0,0,0" VerticalAlignment="Top"/>
+            <TextBox x:Name="CodeBox" Style="{StaticResource Input}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" MaxHeight="168" AutomationProperties.Name="Code of the profile"/>
+          </DockPanel>
+          <TextBlock x:Name="CodeState" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+        </StackPanel>
+      </Border>
+    </Border>
 
     <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="640" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="16,8,8,8" Visibility="Collapsed" Opacity="0">
       <Border.RenderTransform><TranslateTransform Y="16"/></Border.RenderTransform>

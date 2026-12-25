@@ -361,7 +361,7 @@ namespace MoreBetter
     public partial class MainWindow
     {
         const string SignPad = "\uE7FC", SignAim = "\uE81D", SignBattery = "\uEBA6", SignTurn = "\uE7AD", SignProblem = "\uE7BA", SignRule = "\uE945", SignKeys = "\uE765";
-        const int LostMs = 1500;
+        const int LostMs = 1500, AskedMs = 8000;
         MessageWindow message;
         PadWindow padOver;
         OverEditor placing;
@@ -396,7 +396,7 @@ namespace MoreBetter
         // Seen over a game, unlike the messages of the window.
         void Over(string text, string sign, Seat of = null, bool shake = true)
         {
-            if (!config.Notices || placing != null) return;
+            if (!config.Notices || placing != null || turning != null) return;
             MakeMessage();
             message.Say(text, sign, sign == SignProblem ? "Amber" : "Accent", config.NoticeLook, services.GameScreen());
             if (shake && config.NoticeShake) foreach (var h in seats.Where(s => of == null || s == of).Select(s => s.Host).Where(h => h != null)) h.Feel();
@@ -431,6 +431,7 @@ namespace MoreBetter
                 bool lost = s.Gone && now - s.GoneAt > LostMs;
                 if (lost == s.LossTold || s.Gone && !lost) continue;
                 s.LossTold = lost;
+                if (lost && s.GoneAt - s.SentAway < AskedMs) continue;
                 Over(lost ? L.T("{0}: unplugged", NameOf(s)) : L.T("{0}: plugged back in", NameOf(s)), lost ? SignProblem : SignPad, s);
             }
             switched = seen; // a rule of another profile starts again from nothing

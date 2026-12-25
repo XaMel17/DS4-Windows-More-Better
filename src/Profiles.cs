@@ -55,7 +55,7 @@ namespace MoreBetter
             Add(menu, IsHome(p) ? "\uE711" : "\uE80F", IsHome(p) ? L.T("Don't come back to it after a game") : L.T("Come back to it after a game"), () => SetHome(IsHome(p) ? null : p));
             if (p.Program.Length > 0) Add(menu, "\uE711", L.T("No longer start {0}", System.IO.Path.GetFileNameWithoutExtension(p.Program)), () => { p.Program = ""; ProfilesChanged(); });
             else Add(menu, "\uE768", L.T("Start a program with it…"), () => { var file = services.AskProgram(this); if (string.IsNullOrEmpty(file)) return; p.Program = file; ProfilesChanged(); });
-            Add(menu, "\uE72D", L.T("Copy as a code for a friend"), () => CopyCode(p));
+            Add(menu, "\uE72D", L.T("Share with a code"), () => ShowCode(p));
             Add(menu, "\uE898", L.T("Export…"), () => Export(p));
             Add(menu, "\uE74D", L.T("Delete"), () => DeleteProfile(p)).IsEnabled = config.Profiles.Count > 1;
             menu.IsOpen = true;
@@ -75,7 +75,7 @@ namespace MoreBetter
             var menu = Menu(near);
             Add(menu, "\uE710", L.T("Empty profile"), NewProfile);
             Add(menu, "\uE962", L.T("Desktop: the controller moves the mouse"), NewDesktop);
-            Add(menu, "\uE77F", L.T("Paste a code from a friend"), PasteCode);
+            Add(menu, "\uE77F", L.T("Paste a code from a friend"), async () => await PasteCode());
             menu.IsOpen = true;
         }
 

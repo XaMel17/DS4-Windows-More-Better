@@ -55,8 +55,9 @@ namespace MoreBetter
             var pads = new FakePads();
             var hid = new FakeHidHide();
             var outs = new List<FakeOut>();
+            var sound = new FakeSound();
             bool driver = false;
-            var w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = hid, CanHide = () => driver, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; lock (outs) outs.Add(o); return o; } });
+            var w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = hid, CanHide = () => driver, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; lock (outs) outs.Add(o); return o; }, NewSound = () => sound });
             var root = (FrameworkElement)w.Content;
             Func<string, TextBlock> text = name => Find<TextBlock>(root, name);
             Func<List<FakeOut>> live = () => { lock (outs) return outs.Where(o => !o.Disposed).ToList(); };
@@ -106,6 +107,37 @@ namespace MoreBetter
             one.Shake(200);
             Check(pads.ShakeOf(0) == 200 && pads.ShakeOf(1) == 100, "both vibrate, each with its strength: " + pads.ShakeOf(0) + ", " + pads.ShakeOf(1));
             one.Shake(0);
+
+            Profile mine = w.Config.Profiles.First(p => p.Name == "One"), other = w.Config.Profiles.First(p => p.Name == "Two");
+            Pump(600);
+            Check(!sound.Asked, "nobody wants the sound of the game: not listened to");
+            mine.Sound.On = true;
+            sound.Low = 1;
+            Check(WaitFor(() => sound.Asked && pads.ShakeOf(0) == 255 && pads.ShakeOf(1) == 255, 2000), "the sound asked by one profile is felt in both controllers: " + pads.ShakeOf(0) + ", " + pads.ShakeOf(1));
+            mine.Sound.Power = 50;
+            sound.Low = .99f;
+            Check(WaitFor(() => pads.ShakeOf(1) == mine.Sound.Motor(.99) && pads.ShakeOf(0) == pads.ShakeOf(1), 2000), "with the same strength: " + pads.ShakeOf(1));
+            other.Sound.On = true;
+            Check(WaitFor(() => pads.ShakeOf(1) == other.Sound.Motor(.99), 2000) && pads.ShakeOf(1) > pads.ShakeOf(0), "a second one with its own setting keeps it: " + pads.ShakeOf(1));
+            mine.Sound.On = false;
+            Check(WaitFor(() => pads.ShakeOf(0) == other.Sound.Motor(.99), 2000), "asked by the second one only: the first one feels it too");
+            other.Sound.On = false; mine.Sound.On = true; other.Vibration = 0;
+            Check(WaitFor(() => pads.ShakeOf(1) == 0 && pads.ShakeOf(0) > 0, 2000), "a profile without any vibration is left in peace");
+            other.Vibration = 50;
+            w.ChooseSlot(1);
+            Click(Find<RadioButton>(root, "TabTriggers"));
+            Check(WaitFor(() => text("SoundState").IsVisible && text("SoundState").Text == "It plays with GameSir G7 Pro, and feels the sound like it.", 2000) && !Find<FrameworkElement>(root, "SoundTune").IsVisible && Find<CheckBox>(root, "SoundOn").IsChecked == false, "its page says why it vibrates: " + text("SoundState").Text);
+            Find<ScrollViewer>(root, "TriggersPage").ScrollToEnd();
+            Shoot(w, Path.Combine(folder, "6-sound.png"));
+            Click(here);
+            Check(WaitFor(() => live().Count == 2 && pads.ShakeOf(1) == 0 && pads.ShakeOf(0) > 0, 4000), "separated: each one follows its own profile again");
+            Click(here);
+            Check(WaitFor(() => live().Count == 1 && pads.ShakeOf(1) > 0, 4000), "and together again");
+            mine.Sound.On = false;
+            Check(WaitFor(() => !sound.Asked && pads.ShakeOf(0) == 0 && pads.ShakeOf(1) == 0, 2000), "turned off: both stop");
+            sound.Low = 0;
+            Click(Find<RadioButton>(root, "TabControllers"));
+            Pump(60);
 
             w.ChooseSlot(1);
             Pump(60);

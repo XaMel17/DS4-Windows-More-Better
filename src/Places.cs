@@ -11,7 +11,7 @@ namespace MoreBetter
     {
         [DllImport("kernel32.dll", SetLastError = true)] internal static extern bool DeviceIoControl(SafeFileHandle h, uint code, byte[] input, int inputLength, byte[] output, int outputLength, out int returned, IntPtr ov);
 
-        static readonly Guid Kind = new Guid("EC87F1E3-C13B-4100-B5F7-8B84D54260CB");
+        internal static readonly Guid Kind = new Guid("EC87F1E3-C13B-4100-B5F7-8B84D54260CB");
         const uint LightState = 0x8000E008;
 
         // Four lights that blink then stay on, then the same four already on. The others say nothing about the place.

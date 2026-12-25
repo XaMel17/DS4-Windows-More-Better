@@ -30,9 +30,13 @@
     <StackPanel x:Name="FlickRow">
     <DockPanel Margin="0,10,0,0">
       <TextBlock x:Name="FlickTurnText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-      <TextBlock Text="Mouse distance of a full turn" ToolTip="Push the stick forward then make a full circle: the view must come back to the same place. Adjust until it does."/>
+      <TextBlock Text="Mouse distance of a full turn" ToolTip="Each game and each mouse speed has its own."/>
     </DockPanel>
-    <Slider x:Name="FlickTurn" Minimum="500" Maximum="20000" SmallChange="100" LargeChange="500" TickFrequency="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Mouse distance of a full turn"/>
+    <Slider x:Name="FlickTurn" Minimum="500" Maximum="30000" SmallChange="100" LargeChange="500" TickFrequency="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Mouse distance of a full turn"/>
+    <DockPanel Margin="0,6,0,4">
+      <Button x:Name="FindTurn" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="12,0,0,0" Tag="&#xE7AD;" Content="Set it in the game"/>
+      <TextBlock Style="{StaticResource Help}" VerticalAlignment="Center" Text="No guessing: you make one full turn in your game, the tool repeats it and you put it right."/>
+    </DockPanel>
     <DockPanel Margin="0,10,0,0">
       <TextBlock x:Name="FlickFromText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
       <TextBlock Text="Starts at"/>

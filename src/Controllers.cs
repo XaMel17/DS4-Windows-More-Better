@@ -50,6 +50,8 @@ namespace MoreBetter
         public bool Holds(int vid, int pid) { return vid == Vid && (pid == Pid || IsJoyCon && Models.IsNintendo(vid, pid) && pid != Models.SwitchPro); }
         // What the settings remember it by.
         public string Model { get { return IsKeys ? "KEYBOARD" : IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
+        // Its link can be cut from the PC. Windows only does that for the older kind of Bluetooth, not for the newest Xbox controllers.
+        public bool CanLeave { get { return Wireless && (!UsesSlot || DeviceTree.Radio(Unit) != 0); } }
         // Goes through XInput, which has four places for the real and the virtual Xbox controllers together.
         public bool UsesSlot { get { return Slot < HidPads.FirstSlot; } }
         // The G7 Pro only shows its rear buttons to the PC in advanced mode.
@@ -156,6 +158,7 @@ namespace MoreBetter
         public static bool IsNintendo(int vid, int pid) { return vid == Nintendo && Knows(vid, pid); }
         public static bool IsReadHere(int vid, int pid) { return IsPlayStation(vid, pid) || IsNintendo(vid, pid); }
         public static bool IsDualSense(int pid) { return pid == DualSense || pid == 0x0DF2; }
+        public static bool Is360(int pid) { return pid == Xbox360 || pid == 0x028F || pid == 0x0291 || pid == 0x02A0 || pid == 0x02A1 || pid == 0x0719; }
         public static bool IsG7Pro(int pid) { return G7Pro.Contains(pid); }
 
         public static string Name(int vid, int pid)
@@ -228,8 +231,13 @@ namespace MoreBetter
         public virtual void Feel(int slot, TriggerSettings left, TriggerSettings right) { if (slot >= HidPads.FirstSlot) sony.Feel(slot, left, right); }
         // The same, asked by a game that sees a PS5 controller. The choice of the user comes first.
         public virtual void Resist(int slot, byte[] left, byte[] right) { if (slot >= HidPads.FirstSlot) sony.Resist(slot, left, right); }
-        // Only over Bluetooth, for PS4 and PS5 controllers.
-        public virtual bool TurnOff(int slot) { return slot >= HidPads.FirstSlot && sony.TurnOff(slot); }
+        // Only over Bluetooth.
+        public virtual bool TurnOff(int slot)
+        {
+            if (slot >= HidPads.FirstSlot) return sony.TurnOff(slot);
+            var pad = XInput.List().FirstOrDefault(p => p.Slot == slot);
+            return pad != null && pad.CanLeave && BluetoothRadio.Disconnect(DeviceTree.Radio(pad.Unit));
+        }
         // Time since the last press or movement, for the controllers that can be turned off.
         public virtual int RestingMs(int slot) { return slot < HidPads.FirstSlot ? 0 : sony.RestingMs(slot); }
         public void Dispose() { Direct.Dispose(); sony.Dispose(); }
@@ -309,6 +317,13 @@ namespace MoreBetter
             if (m.Success) return (m.Groups[1].Value + m.Groups[2].Value).ToUpperInvariant();
             var last = id.Substring(id.LastIndexOf('\\') + 1);
             return !id.StartsWith(@"USB\", StringComparison.OrdinalIgnoreCase) || last.Contains('&') || last.Length < 6 ? "" : last;
+        }
+
+        // Its address when it uses the older kind of Bluetooth, or 0.
+        internal static long Radio(string id)
+        {
+            var m = Address.Match(id ?? "");
+            return m.Success && m.Groups[1].Success ? Convert.ToInt64(m.Groups[1].Value, 16) : 0;
         }
 
         // Enough to know it again, without writing its address down.

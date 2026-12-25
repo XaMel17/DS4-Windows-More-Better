@@ -43,13 +43,16 @@ namespace MoreBetter
         void ShowSound()
         {
             var s = config.Profile.Sound;
-            Get<FrameworkElement>("SoundBox").Visibility = s.On ? Visibility.Visible : Visibility.Collapsed;
+            var from = s.On ? null : LenderOf(chosen);
+            Get<FrameworkElement>("SoundTune").Visibility = s.On ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("SoundBox").Visibility = s.On || from != null ? Visibility.Visible : Visibility.Collapsed;
             Get<TextBlock>("SoundPowerText").Text = L.T("{0}%", s.Power);
             Get<TextBlock>("SoundSmallText").Text = L.T("{0}%", s.Small);
             bool bad = sound.Failure != null && state == RunState.Running;
             var text = Get<TextBlock>("SoundState");
             var name = sound.Heard > 0 ? services.ProcessName(sound.Heard) : "";
-            text.Text = Simple ? L.T("Waiting for the “Completely hidden” mode, chosen in the Controllers tab.")
+            text.Text = from != null ? L.T("It plays with {0}, and feels the sound like it.", NameOf(from))
+                : Simple ? L.T("Waiting for the “Completely hidden” mode, chosen in the Controllers tab.")
                 : state != RunState.Running ? L.T("Click Start, then go to your game.")
                 : bad ? L.T("The sound can't be heard: {0}", sound.Failure.Message)
                 : name.Length == 0 ? L.T("Go to your game: its sound will be felt.")
@@ -58,10 +61,27 @@ namespace MoreBetter
             text.Foreground = Ui.Brush(bad || Simple ? "Amber" : "Muted");
         }
 
+        static SoundSettings SoundOf(MainWindow w, Seat s) { return ((s.Host == null ? null : s.Host.Layer) ?? w.ProfileOf(s)).Sound; }
+
+        // Controllers that play as one feel the same game: one profile that asks for the sound is enough.
+        Seat LenderOf(Seat s)
+        {
+            if (s == null || !AsOne || !Partners.Contains(s) || ProfileOf(s).Vibration == 0) return null;
+            var lead = LeadOf(s);
+            return Partners.Where(x => x != s).OrderBy(x => x == lead ? 0 : 1).FirstOrDefault(x => SoundOf(this, x).On);
+        }
+
         // Windows is only listened to while a controller needs it.
         void FollowSound()
         {
-            sound.Wanted = state == RunState.Running && !Simple && seats.Any(s => s.Host != null && s.Slot >= 0 && !s.Pad.IsKeys && (s.Host.Layer ?? ProfileOf(s)).Sound.On);
+            bool any = false;
+            foreach (var s in seats.Where(x => x.Host != null))
+            {
+                var from = LenderOf(s);
+                s.Host.Lent = from == null ? null : SoundOf(this, from);
+                any |= s.Slot >= 0 && !s.Pad.IsKeys && (from != null || SoundOf(this, s).On);
+            }
+            sound.Wanted = any && state == RunState.Running && !Simple;
             if (pages[2].IsVisible) ShowSound();
         }
 

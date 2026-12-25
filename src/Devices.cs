@@ -57,6 +57,7 @@ namespace MoreBetter
             if (!places.TryGetValue(p.Slot, out device)) return;
             p.Devices = new[] { device };
             p.Unit = DeviceTree.Unit(device);
+            p.Wireless = p.Unit.StartsWith("BTH", StringComparison.OrdinalIgnoreCase);
             p.Made = DeviceTree.IsVirtual(device);
             if (!p.IsVague || !DeviceTree.TryId(p.Unit, out vid, out pid)) return;
             p.Vid = vid;

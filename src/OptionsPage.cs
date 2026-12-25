@@ -482,8 +482,7 @@ namespace MoreBetter
         async Task CopyReport()
         {
             var text = await Task.Run(() => Report());
-            try { Clipboard.SetText(text); Toast(L.T("Report copied. Paste it where you ask for help.")); }
-            catch (ExternalException) { Toast(L.T("The clipboard is busy. Try again."), isProblem: true); }
+            if (await Board.Put(text)) Toast(L.T("Report copied. Paste it where you ask for help.")); else Toast(Board.Busy, isProblem: true);
         }
 
         // For someone who helps: no name, no serial number, no path.

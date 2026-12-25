@@ -19,6 +19,8 @@ namespace MoreBetter
         public PadKind Kind() { return !PlayStation ? PadKind.Xbox : DualSense ? PadKind.DualSense : PadKind.PlayStation; }
         // Rear buttons recognised by the user: L4 => KEY:97.
         public Dictionary<string, string> Rear = new Dictionary<string, string>();
+        // Whether the user felt the motors of its triggers, empty when it was never tried. See Motors.cs.
+        public string Triggers = "";
     }
 
     // A controller plugged in, and the engine that makes the one seen by games.
@@ -40,6 +42,8 @@ namespace MoreBetter
         public bool Charging, LowTold;
         public double GoneAt, NextTurnOff;
         public bool LossTold;
+        // Sent away with the button of the tool: not a surprise.
+        public double SentAway = double.MinValue;
         public string Feel = "";
         public readonly HashSet<string> Heard = new HashSet<string>();
         public Ellipse Dot;
@@ -52,6 +56,7 @@ namespace MoreBetter
         public int UnitTries;
         public StickWear[] Wear = new StickWear[2];
         public bool DriftTold;
+        public IMotors Motors;
         public int Slot { get { return Host != null ? Host.Slot : Gone ? -1 : Pad.Slot; } }
     }
 
@@ -138,6 +143,7 @@ namespace MoreBetter
             ShowDrift();
             FollowKeys();
             FollowSound();
+            FollowMotors();
             Gather();
             raw.Follow(seats.Where(s => s.Slot >= 0 && !s.Pad.IsKeys).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
@@ -306,6 +312,7 @@ namespace MoreBetter
         {
             var h = s.Host;
             s.Host = null;
+            FollowMotors();
             if (h == null) return;
             if (wheelOf == h) HideWheel();
             await Task.Run((Action)h.Dispose);
@@ -341,6 +348,7 @@ namespace MoreBetter
         {
             padTabs = Get<StackPanel>("PadTabs");
             padRows = Get<StackPanel>("PadRows");
+            Get<Button>("LeaveHere").Click += async (o, e) => { if (chosen != null) await SendAway(chosen); };
         }
 
         // The strip under the title, and the list of the Options page.
@@ -391,7 +399,34 @@ namespace MoreBetter
             texts.Children.Add(new TextBlock { Text = string.Join(", ", about), Style = Ui.Res<Style>("Help") });
             used.Content = texts;
             used.Click += async (o, e) => await SetUsed(s.Slot, used.IsChecked == true);
-            return used;
+            var leave = new Button { Style = Ui.Res<Style>("Quiet"), Tag = "\uE7E8", Content = L.T("Disconnect"), IsEnabled = s.Slot >= 0 && s.Pad.CanLeave, ToolTip = s.Gone ? null : LeaveHelp(s), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            ToolTipService.SetShowOnDisabled(leave, true);
+            AutomationProperties.SetName(leave, L.T("Disconnect {0}", NameOf(s)));
+            leave.Click += async (o, e) => await SendAway(s);
+            var row = new DockPanel();
+            DockPanel.SetDock(leave, Dock.Right);
+            row.Children.Add(leave);
+            row.Children.Add(used);
+            return row;
+        }
+
+        static string LeaveHelp(Seat s)
+        {
+            return s.Pad.CanLeave ? L.T("Cuts its Bluetooth link, so that it turns off. Turn it on again to bring it back.")
+                : s.Pad.Wireless ? L.T("Windows can't cut the link of this controller: hold its own button to turn it off.")
+                : L.T("On a cable or a receiver, only your hand can do that. To leave it plugged in without using it, click the switch of its line.");
+        }
+
+        internal async Task SendAway(Seat s)
+        {
+            int slot = s.Slot;
+            if (slot < 0) return;
+            if (!s.Pad.CanLeave) { Toast(L.T("Only a controller connected over Bluetooth can be disconnected from here."), isProblem: true); return; }
+            var name = NameOf(s);
+            s.SentAway = clock.Elapsed.TotalMilliseconds;
+            bool done = await Task.Run(() => pads.TurnOff(slot));
+            if (!done) s.SentAway = double.MinValue;
+            Toast(done ? L.T("{0} is disconnected. Turn it on again to bring it back.", name) : L.T("Windows didn't cut the link of {0}. Hold its own button to turn it off.", name), isProblem: !done);
         }
 
         // Press a button to see which controller is which.

@@ -48,6 +48,7 @@ namespace MoreBetter
         public bool Inside;
         public StickUse Use;
         // Of the mouse or the scrolling. FlickTurn: mouse distance of a full turn in the game, in pixels.
+        public const int LeastTurn = 500, MostTurn = 30000;
         public int Speed = 100, FlickTurn = 5000;
         // The mouse goes faster the longer the stick is pushed all the way.
         public bool Rush;
@@ -83,7 +84,7 @@ namespace MoreBetter
             FlickSkip = Within(FlickSkip, 0, 60);
             if (!Enum.IsDefined(typeof(StickUse), Use)) Use = StickUse.Stick;
             Speed = Within(Speed, 10, 400);
-            FlickTurn = Within(FlickTurn, 500, 30000);
+            FlickTurn = Within(FlickTurn, LeastTurn, MostTurn);
         }
 
         public static double Tilt(short x, short y) { return Math.Sqrt((double)x * x + (double)y * y) / short.MaxValue; }
@@ -241,6 +242,10 @@ namespace MoreBetter
         // The two motors exchanged, and a vibration that a game forgot to end cut after a few seconds.
         public bool SwapMotors, EndVibration;
         public SoundSettings Sound = new SoundSettings();
+        // Light vibrations and shots felt in the triggers of the controllers that have a motor there.
+        public bool TriggerShake;
+        public int TriggerPower = 100;
+        public const int LeastTriggerPower = 20, MostTriggerPower = 200;
         // Time during which a button that has just changed cannot change again, for a worn one that presses twice.
         public int Debounce;
         public const int MaxDebounce = 60;
@@ -264,7 +269,7 @@ namespace MoreBetter
 
         public bool IsPlain()
         {
-            return !HasMotion() && Keys.IsDefault() && Sound.IsDefault() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
+            return !HasMotion() && Keys.IsDefault() && Sound.IsDefault() && Debounce == 0 && MouseSpeed == 100 && !MouseRush && !NoPad && !SwapMotors && !EndVibration && !TriggerShake && TriggerPower == 100 && LeftStick.IsDefault() && RightStick.IsDefault() && LeftTrigger.IsDefault() && RightTrigger.IsDefault() && !SwapSticks && !SwapTriggers && Vibration == 100;
         }
 
         // The file can be edited by hand or come from someone else.
@@ -287,6 +292,7 @@ namespace MoreBetter
             Sound = Sound ?? new SoundSettings();
             Sound.Repair();
             Vibration = Math.Max(0, Math.Min(MaxVibration, Vibration));
+            TriggerPower = Math.Max(LeastTriggerPower, Math.Min(MostTriggerPower, TriggerPower));
             Debounce = Math.Max(0, Math.Min(MaxDebounce, Debounce));
             MouseSpeed = Math.Max(10, Math.Min(400, MouseSpeed));
         }
@@ -541,7 +547,7 @@ namespace MoreBetter
             Names = null;
             Rear = Clean(Rear);
             Pads = (Pads ?? new List<PadSetup>()).Where(p => p != null && !string.IsNullOrEmpty(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
-            foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; }
+            foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; if (p.Triggers != TriggerMotors.Felt && p.Triggers != TriggerMotors.None) p.Triggers = ""; }
             Worn = (Worn ?? new List<StickWear>()).Where(w => w != null && w.IsValid()).ToList();
             foreach (var w in Worn) { w.Id = w.Id ?? ""; w.Unit = w.Unit ?? ""; w.On = w.On ?? ""; }
             Window = Window ?? new double[0];
