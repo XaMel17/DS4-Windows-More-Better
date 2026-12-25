@@ -337,6 +337,11 @@ A short report with the controller, the drivers and the mode in use. Nothing per
 All your profiles and options in one file => Tutti i tuoi profili e le opzioni in un file
 Back up… => Salva copia…
 Checking {0}… => Controllo di {0}…
+Background => Sfondo
+Colour of the background => Colore dello sfondo
+Brightness of the background => Luminosità dello sfondo
+From dark to light. => Da scuro a chiaro.
+Buttons and marks => Pulsanti e indicatori
 Colour of the theme => Colore del tema
 Colour {0} => Colore {0}
 Colours => Colori

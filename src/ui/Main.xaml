@@ -311,7 +311,14 @@
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Colours"/>
             <WrapPanel x:Name="ThemeList" Margin="-4,8,0,0"/>
-            <DockPanel Margin="-4,10,0,0">
+            <TextBlock Style="{StaticResource Help}" Text="Background" Margin="0,14,0,0"/>
+            <DockPanel Margin="-4,4,0,0">
+              <WrapPanel x:Name="BackList"/>
+              <g:HueStrip x:Name="BackHue" Mark="Bg" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Colour of the background"/>
+            </DockPanel>
+            <g:HueStrip x:Name="BackShade" Mark="Bg" Height="32" Margin="0,2,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="From dark to light." AutomationProperties.Name="Brightness of the background"/>
+            <TextBlock Style="{StaticResource Help}" Text="Buttons and marks" Margin="0,12,0,0"/>
+            <DockPanel Margin="-4,4,0,0">
               <WrapPanel x:Name="AccentList"/>
               <g:HueStrip x:Name="Hue" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
             </DockPanel>

@@ -329,7 +329,7 @@ namespace MoreBetter
             File.WriteAllText(path, "{\"HideRealController\":true,\"Rules\":[{\"Enabled\":true,\"Source\":\"KEY:97\",\"Mode\":0,\"Trigger\":0,\"Target\":\"A\",\"RateHz\":12,\"Macro\":\"\"}]}");
             var old = Config.Load(path);
             File.Delete(path);
-            Check(old.Profiles.Count == 1 && old.Profile.Rules.Count == 1 && old.Profile.Rules[0].Target == "A" && old.Profile.Rules[0].Duty == 50 && old.Profile.IsPlain() && old.Names.Count == 0 && old.Window.Length == 0 && !old.StartOnOpen, "settings of the previous version are read");
+            Check(old.Profiles.Count == 1 && old.Profile.Rules.Count == 1 && old.Profile.Rules[0].Target == "A" && old.Profile.Rules[0].Duty == 50 && old.Profile.IsPlain() && old.Profile.Names.Count == 0 && old.Window.Length == 0 && !old.StartOnOpen, "settings of the previous version are read");
             Check(!back.HideRealController && back.Profile.Rules.Count == 2 && back.Profile.Rules[0].Macro == macro.Macro && back.Profile.Rules[0].Mode == RuleMode.Macro && back.Profile.Rules[1].RateHz == 20, "settings saved then read back");
         }
 
@@ -714,7 +714,7 @@ namespace MoreBetter
             Click(Find<Button>(ed, "Save"));
             Pump(50);
             var saved = Config.Load(path);
-            Check(saved.Profile.Rules.Count == 1 && saved.Profile.Rules[0].Source == "KEY:97" && saved.Profile.Rules[0].Target == "LB+RT" && saved.Profile.Rules[0].RateHz == 15 && saved.Names["KEY:97"] == "Left paddle", "rule and button name saved");
+            Check(saved.Profile.Rules.Count == 1 && saved.Profile.Rules[0].Source == "KEY:97" && saved.Profile.Rules[0].Target == "LB+RT" && saved.Profile.Rules[0].RateHz == 15 && saved.Profile.Names["KEY:97"] == "Left paddle", "rule and button name saved");
 
             Click(start);
             Check(WaitFor(() => !w.Busy) && hid.Hides == 1 && w.StatusSummary.Contains("Unplug the controller, then plug"), "start: real controller hidden, then asks to replug it");
@@ -1667,16 +1667,42 @@ namespace MoreBetter
             Find<ScrollViewer>(root, "OptionsPage").ScrollToEnd();
             Shoot(w, Path.Combine(folder, "8-own-colour.png"));
 
+            Func<Color> behind = () => ((SolidColorBrush)((Panel)root).Background).Color;
+            Func<List<RadioButton>> backs = () => All<RadioButton>(Find<Panel>(root, "BackList")).ToList();
+            Click(backs().ElementAt(2));
+            Check(behind() == Palette.Parse(Palette.Backgrounds[1]) && backs().Count(r => r.IsChecked == true) == 1 && Find<HueStrip>(root, "BackHue").Hue < 0, "background chosen among the ready-made ones");
+            Find<HueStrip>(root, "BackHue").Pick(140);
+            Check(Math.Abs(Palette.Hue(behind()) - 140) < 6 && !backs().Any(r => r.IsChecked == true), "background of your own: " + Palette.Text(behind()));
+            Find<HueStrip>(root, "BackShade").Pick(0);
+            Find<HueStrip>(root, "BackShade").Pick(359);
+            Find<HueStrip>(root, "BackShade").Pick(80);
+            Check(Math.Abs(Palette.Hue(behind()) - 140) < 6 && Math.Abs(Palette.Split(behind())[2] - .234) < .01, "darker and lighter, the hue stays: " + Palette.Text(behind()));
+            Pump(500);
+            Check(Config.Load(path).Background == Palette.Text(behind()) && Config.Load(path).Theme == "original", "background saved");
+            foreach (var shot in new[] { new double[] { 140, 80 }, new double[] { 25, 45 }, new double[] { 260, 190 }, new double[] { 45, 320 } })
+            {
+                Find<HueStrip>(root, "BackHue").Pick(shot[0]);
+                Find<HueStrip>(root, "BackShade").Pick(shot[1]);
+                Click(Find<RadioButton>(root, "TabOptions"));
+                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(520);
+                Shoot(w, Path.Combine(folder, "8-back-" + shot[0] + "-options.png"));
+                Click(Find<RadioButton>(root, "TabRules"));
+                Shoot(w, Path.Combine(folder, "8-back-" + shot[0] + "-rules.png"));
+            }
+            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(All<RadioButton>(Find<Panel>(root, "ThemeList")).First());
+            Check(behind() == Palette.Parse(Palette.Themes[0].Bg) && w.Config.Background == "" && backs()[0].IsChecked == true, "choosing a theme brings its own background back");
+
             var file = Path.Combine(folder, "backup.json");
             kept.Save(file);
             Click(All<RadioButton>(Find<Panel>(root, "AccentList")).First());
             w.Rules.Clear();
-            w.Config.Names["KEY:97"] = "Changed";
+            w.Config.Profile.Names["KEY:97"] = "Changed";
             w.SetLanguage(L.French);
             w.RestoreFile(file).Wait(1);
-            Check(WaitFor(() => !w.Busy && w.ToastMessage == "Settings restored") && w.Rules.Count == 2 && w.Config.Accent == kept.Accent && Palette.Get("Accent") != Palette.Parse(Palette.Themes[0].Accent) && L.Language == L.English && !w.Config.Names.ContainsKey("KEY:97"), "backup restored: rules, names, colours and language");
+            Check(WaitFor(() => !w.Busy && w.ToastMessage == "Settings restored") && w.Rules.Count == 2 && w.Config.Accent == kept.Accent && Palette.Get("Accent") != Palette.Parse(Palette.Themes[0].Accent) && L.Language == L.English && !w.Config.Profile.Names.ContainsKey("KEY:97"), "backup restored: rules, names, colours and language");
             Click(Find<Button>(root, "ToastAction"));
-            Check(WaitFor(() => !w.Busy && w.Rules.Count == 0) && L.Language == L.French && w.Config.Names["KEY:97"] == "Changed", "restoring undone");
+            Check(WaitFor(() => !w.Busy && w.Rules.Count == 0) && L.Language == L.French && w.Config.Profile.Names["KEY:97"] == "Changed", "restoring undone");
             w.SetLanguage(L.English);
             File.WriteAllText(file, "{\"Name\":\"X\",\"Rules\":[]}");
             w.RestoreFile(file).Wait(1);
@@ -1779,11 +1805,24 @@ namespace MoreBetter
                     need("Accent", "Surface", 4.4); need("OnLight", "Accent", 4.4); need("OnLight", "Text", 7);
                 }
             Check(weak.Count == 0, "every theme stays readable with any colour " + string.Join(", ", weak.Distinct().Take(8)));
+            int tried = 0;
+            foreach (var back in Palette.Backgrounds.Concat(new[] { "#000000", "#FFFFFF", "#777777", "#FF0000", "#0000FF" }).Concat(Enumerable.Range(0, 12 * 25).Select(i => Palette.Text(Palette.FromHue(i % 12 * 30, .45 + i % 3 * .25, .02 + i / 12 * .04)))))
+                foreach (var accent in new[] { "", "#000000", "#FFFFFF", back })
+                {
+                    Palette.Apply(null, accent, back);
+                    tried++;
+                    Action<string, string, double> need = (a, b, min) => { double c = Palette.Contrast(Palette.Get(a), Palette.Get(b)); if (c < min) weak.Add(back + " " + accent + " " + a + "/" + b + " " + c.ToString("0.0")); };
+                    foreach (var b in new[] { "Bg", "Surface", "Raised" }) foreach (var a in new[] { "Text", "Muted", "Amber", "Red", "Rule", "Neutral", "FaceA", "FaceB", "FaceX", "FaceY", "Pink" }) need(a, b, 4.4);
+                    need("Text", "Surface", 7); need("Accent", "Surface", 4.4); need("Accent", "Bg", 2.95); need("OnLight", "Accent", 4); need("OnLight", "Text", 7);
+                    if (Palette.Get("Bg") != Palette.Parse(back)) weak.Add(back + " changed");
+                }
+            Check(weak.Count == 0, "readable on any background, " + tried + " tried " + string.Join(", ", weak.Distinct().Take(8)));
+            Check(new[] { "#0E1013", "#3A7F10", "#F3EADB", "#FF0000", "#808080" }.All(x => { var h = Palette.Split(Palette.Parse(x)); return Palette.Text(Palette.FromHue(h[0], h[1], h[2])) == x; }), "a colour taken apart and put back is the same");
             Palette.Apply(null, null);
             Check(Palette.Text(Palette.Get("Accent")) == "#3DD68C" && Palette.Text(Palette.Get("Rule")) == "#8AB4FF", "original colours unchanged");
             Check(Enumerable.Range(0, 24).All(i => Math.Abs(Palette.Hue(Palette.FromHue(i * 15)) - i * 15) < 1.5), "colour strip: the colour is the one under the mouse");
-            var c2 = Config.Parse("{\"Theme\":\"nope\",\"Accent\":\"red\",\"Controller\":null}");
-            Check(c2.Theme == "original" && c2.Accent == "" && c2.Controller == "", "unknown theme or colour in the file: original look");
+            var c2 = Config.Parse("{\"Theme\":\"nope\",\"Accent\":\"red\",\"Background\":\"blue\",\"Controller\":null}");
+            Check(c2.Theme == "original" && c2.Accent == "" && c2.Background == "" && c2.Controller == "", "unknown theme or colour in the file: original look");
         }
 
         class LocalInstaller : Installer

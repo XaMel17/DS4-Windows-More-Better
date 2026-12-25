@@ -6,7 +6,9 @@ namespace MoreBetter
 {
     static class Labels
     {
-        public static Dictionary<string, string> Names = new Dictionary<string, string>();
+        // Names given to the rear buttons by the profile shown.
+        public static Func<Dictionary<string, string>> Given = () => new Dictionary<string, string>();
+        public static Dictionary<string, string> Names { get { return Given(); } }
         public static Dictionary<string, string> Rear = new Dictionary<string, string>();
 
         static readonly Dictionary<int, string> Media = new Dictionary<int, string>

@@ -60,6 +60,46 @@ namespace MoreBetter
             Finding();
             PaddleWindow(folder);
             KnownPaddles(folder);
+            NamesOfAProfile(folder);
+        }
+
+        // Settings of 6.2, where a name was the same in all the profiles.
+        static void NamesOfAProfile(string folder)
+        {
+            const string old = "{\"Names\":{\"KEY:97\":\"Loot\",\"KEY:100\":\"Slide\",\"KEY:105\":\"Unused\"},\"Current\":1,\"Profiles\":[{\"Name\":\"First\",\"Rules\":[{\"Source\":\"KEY:97\",\"Target\":\"X\"},{\"Source\":\"PAD:A+KEY:100\",\"Target\":\"B\"}]},{\"Name\":\"Second\",\"Rules\":[{\"Source\":\"PAD:RT\",\"Target\":\"A\"}]},{\"Name\":\"Third\",\"Rules\":[{\"Source\":\"KEY:97\",\"Target\":\"Y\"}]}]}";
+            var read = Config.Parse(old);
+            Func<Profile, string> names = p => string.Join(",", p.Names.Select(n => n.Key + "=" + n.Value));
+            Check(names(read.Profiles[0]) == "KEY:97=Loot,KEY:100=Slide" && names(read.Profiles[1]) == "KEY:105=Unused" && names(read.Profiles[2]) == "KEY:97=Loot" && read.Names == null, "names of before: each one goes to the profiles that use it");
+            Check(names(Config.Parse(read.ToText()).Profiles[0]) == names(read.Profiles[0]) && names(Config.Import(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(read.Profiles[0])).Single()) == names(read.Profiles[0]) && names(read.Profiles[0].Clone()) == names(read.Profiles[0]), "they follow the profile: saved, shared, duplicated");
+
+            foreach (var product in new[] { Models.TarantulaPro, 0x6700 })
+            {
+                bool tells = product == Models.TarantulaPro;
+                var work = Path.Combine(folder, "names-" + product.ToString("x"));
+                if (Directory.Exists(work)) Directory.Delete(work, true);
+                Directory.CreateDirectory(work);
+                read = Config.Parse(old.Replace("\"KEY:105\":\"Unused\"", "\"KEY:98\":\"\""));
+                read.Current = 0;
+                read.Save(Path.Combine(work, "config.json"));
+                var w = OpenWindow(new SafeServices(work) { Pads = new FakePads { Product = product }, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other" });
+                var root = (FrameworkElement)w.Content;
+                Func<string> chips = () => string.Join(",", Find<Panel>(root, "RearList").Children.Cast<Border>().Select(b => ((TextBlock)b.Child).Text));
+                string first = tells ? "L4,Loot,R4,Slide" : "Loot,Slide", second = tells ? "L4,R4" : "L4,R5";
+                Check(WaitFor(() => chips() == first, 3000), product.ToString("x") + ", first profile: " + chips());
+                Shoot(w, Path.Combine(folder, "6-" + product.ToString("x") + "-first.png"));
+                w.SwitchProfile(w.Config.Profiles[1], null);
+                Check(WaitFor(() => chips() == second, 1000), "second profile, nothing left of the first: " + chips());
+                Shoot(w, Path.Combine(folder, "6-" + product.ToString("x") + "-second.png"));
+                w.NewRule("KEY:97");
+                w.Editor.Pick(Btn.B);
+                Find<TextBox>(w.Editor.Root, "NameBox").Text = "Jump";
+                w.Editor.Save();
+                Check(WaitFor(() => !w.EditorOpen) && chips().Contains("Jump") && !chips().Contains("Loot"), "same button, another name here: " + chips());
+                w.SwitchProfile(w.Config.Profiles[0], null);
+                Check(chips() == first && Config.Load(Path.Combine(work, "config.json")).Profiles[1].Names["KEY:97"] == "Jump", "back to the first one: its own names " + chips());
+                w.Close();
+                Pump(50);
+            }
         }
 
         // A Tarantula Pro on its cable, with messages of a real one.

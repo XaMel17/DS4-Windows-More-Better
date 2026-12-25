@@ -40,12 +40,14 @@ namespace MoreBetter
             new Theme { Id = "light", Name = "Light", Light = true, Bg = "#EEF1F5", Surface = "#FBFCFD", Raised = "#E6EAF0", Line = "#D8DEE6", LineStrong = "#BFC8D3", Text = "#171B21", Muted = "#59636F", Accent = "#12804F" }
         };
 
+        public static readonly string[] Backgrounds = { "#1E1E1E", "#0F1B2D", "#0E211B", "#26101A", "#2A1A10", "#3A3F47", "#F3EADB" };
         public static readonly string[] Accents = { "#3DD68C", "#4CC9F0", "#7AA2FF", "#C79BFF", "#FF7AB6", "#FF7A6B", "#FFB03A", "#E3E654" };
 
         static readonly string[] Keys = { "Bg", "Surface", "Raised", "Line", "LineStrong", "Text", "Muted", "Accent", "AccentSoft", "Rule", "Amber", "Red", "OnLight", "SwitchKnob", "Neutral", "FaceA", "FaceB", "FaceX", "FaceY", "Pink" };
         static readonly Dictionary<string, Entry> entries = Keys.ToDictionary(k => k, k => new Entry());
 
         public static Color Get(string key) { return entries[key].Color; }
+        public static bool IsLight { get; private set; }
         public static Theme Find(string id) { return Themes.FirstOrDefault(t => t.Id == id) ?? Themes[0]; }
 
         public static ResourceDictionary Brushes()
@@ -61,11 +63,33 @@ namespace MoreBetter
             return all;
         }
 
-        public static void Apply(string theme, string accent)
+        // Any background: the text turns black or white, and the cards move away from it until it can be read.
+        static Theme Around(Color back, string accent)
+        {
+            bool light = Contrast(Colors.Black, back) > Contrast(Colors.White, back);
+            Color ink = light ? Colors.Black : Colors.White, paper = light ? Colors.White : Colors.Black, card = back;
+            while (Contrast(ink, card) < 9) card = Mix(card, paper, .06);
+            var surface = Mix(card, Colors.White, light ? .75 : .035);
+            var tone = Mix(ink, back, light ? .35 : .15);
+            Func<double, double, string> above = (onLight, onDark) => Text(Mix(surface, tone, light ? onLight : onDark));
+            var raised = Mix(surface, tone, light ? .11 : .05);
+            return new Theme
+            {
+                Light = light, Accent = accent, Bg = Text(back), Surface = Text(surface), Raised = Text(raised), Line = above(.2, .1), LineStrong = above(.34, .19),
+                Text = Text(Fit(Mix(ink, back, .08), light, 9, back, surface, raised)), Muted = Text(Fit(Mix(ink, back, .4), light, 4.6, back, surface, raised))
+            };
+        }
+
+        public static void Apply(string theme, string accent, string background = null)
         {
             var t = Find(theme);
-            Color own, surface = Parse(t.Surface);
-            var chosen = Fit(TryParse(accent, out own) ? own : Parse(t.Accent), surface, t.Light);
+            Color own, back;
+            bool custom = TryParse(background, out back);
+            if (custom) t = Around(back, t.Accent);
+            IsLight = t.Light;
+            var surface = Parse(t.Surface);
+            var chosen = Fit(TryParse(accent, out own) ? own : Parse(t.Accent), t.Light, 4.5, surface);
+            if (custom) chosen = Fit(chosen, t.Light, 3, back);
             double hue = Hue(chosen);
             var colors = new Dictionary<string, string>
             {
@@ -76,6 +100,7 @@ namespace MoreBetter
                 { "Rule", Apart(hue, 217) > 40 ? (t.Light ? "#2A63D0" : "#8AB4FF") : t.Light ? "#A2560A" : "#FFC27A" }
             };
             foreach (var c in colors) entries[c.Key].Color = Parse(c.Value);
+            if (custom) foreach (var key in new[] { "Amber", "Red", "Neutral", "FaceA", "FaceB", "FaceX", "FaceY", "Pink", "Rule" }) entries[key].Color = Fit(entries[key].Color, t.Light, 4.5, back, surface, Parse(t.Raised));
             entries["Accent"].Color = chosen;
             entries["AccentSoft"].Color = Mix(surface, chosen, .2);
         }
@@ -104,11 +129,19 @@ namespace MoreBetter
         static double Luminance(Color c) { return .2126 * Light(c.R) + .7152 * Light(c.G) + .0722 * Light(c.B); }
         public static double Contrast(Color a, Color b) { double x = Luminance(a), y = Luminance(b); return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05); }
 
-        // A colour too close to the background is made lighter or darker until it can be read.
-        static Color Fit(Color c, Color background, bool light)
+        // A colour too close to what is behind it is made lighter or darker until it can be read.
+        static Color Fit(Color c, bool light, double least, params Color[] behind)
         {
-            for (int i = 0; i < 40 && Contrast(c, background) < 4.5; i++) c = Mix(c, light ? Colors.Black : Colors.White, .06);
+            var ink = light ? Colors.Black : Colors.White;
+            for (int i = 0; i < 40 && behind.Any(b => Contrast(c, b) < least); i++) c = i < 39 ? Mix(c, ink, .06) : ink;
             return c;
+        }
+
+        // Hue, strength and light of a colour, as FromHue takes them.
+        public static double[] Split(Color c)
+        {
+            double max = Math.Max(c.R, Math.Max(c.G, c.B)) / 255.0, min = Math.Min(c.R, Math.Min(c.G, c.B)) / 255.0, light = (max + min) / 2;
+            return new[] { Hue(c), max == min ? 0 : (max - min) / (1 - Math.Abs(2 * light - 1)), light };
         }
 
         public static double Hue(Color c)

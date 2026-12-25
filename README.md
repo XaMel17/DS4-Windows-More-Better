@@ -43,7 +43,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
 - Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
 - Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
-- Profiles that can switch on with a game and start a program
+- Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
 - Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller
 - Steering wheel that can turn several times, on a stick or on the triggers
@@ -53,7 +53,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Battery level, with a warning when it is low
 - Can open with Windows, next to the clock
 - Stops drawing when a game covers its window, so it can stay open
-- Five themes and any accent colour
+- Five themes, any background colour and any accent colour
 - Exact values sent by the controller, to check a stick or a trigger
 - Backup of all the settings in one file
 - Tells you when a new version is out, with a small popup: install it in one click, or keep yours. Can be turned off

@@ -417,6 +417,15 @@ namespace MoreBetter
         double hue = -1;
         // Pure colours, for a light.
         public bool Vivid { get; set; }
+        public string Mark { get; set; }
+        Brush own;
+        // Something else than a rainbow, from left to right.
+        internal void Show(Func<double, Color> colors)
+        {
+            own = new LinearGradientBrush(new GradientStopCollection(Enumerable.Range(0, 13).Select(i => new GradientStop(colors(i / 12.0), i / 12.0))), 0);
+            own.Freeze();
+            InvalidateVisual();
+        }
         public event Action<double> Picked;
 
         // Below 0: no mark, the colour comes from somewhere else.
@@ -450,10 +459,10 @@ namespace MoreBetter
         {
             double middle = ActualHeight / 2;
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-            dc.DrawRoundedRectangle(Vivid ? vivid : soft, null, new Rect(0, middle - 5, ActualWidth, 10), 5, 5);
+            dc.DrawRoundedRectangle(own ?? (Vivid ? vivid : soft), own == null ? null : Ui.Pen("LineStrong", 1), new Rect(0, middle - 5, ActualWidth, 10), 5, 5);
             if (hue < 0) return;
             var c = new Point(Math.Max(9, Math.Min(ActualWidth - 9, hue / 360 * ActualWidth)), middle);
-            dc.DrawEllipse(Vivid ? new SolidColorBrush(ColorOf(hue)) : Ui.Brush("Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
+            dc.DrawEllipse(Vivid ? new SolidColorBrush(ColorOf(hue)) : Ui.Brush(Mark ?? "Accent"), Ui.Pen("Text", 2.5), c, 8, 8);
         }
     }
 

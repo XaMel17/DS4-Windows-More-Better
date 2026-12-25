@@ -18,7 +18,11 @@ namespace MoreBetter
         // Installed, but Windows must restart before they work.
         readonly HashSet<string> waitingRestart = new HashSet<string>();
         readonly Dictionary<string, TextBlock> driverTexts = new Dictionary<string, TextBlock>();
-        readonly Dictionary<string, RadioButton> themeTiles = new Dictionary<string, RadioButton>(), accentTiles = new Dictionary<string, RadioButton>();
+        readonly Dictionary<string, RadioButton> themeTiles = new Dictionary<string, RadioButton>(), accentTiles = new Dictionary<string, RadioButton>(), backTiles = new Dictionary<string, RadioButton>();
+        // Hue, strength and light of the background: black and white would forget the first two.
+        double[] tint = { 0, 0, 0 };
+        HueStrip backHue, backShade;
+        const double Darkest = .02, Lightest = .98;
         readonly Dictionary<string, RadioButton> lightTiles = new Dictionary<string, RadioButton>();
         HueStrip hue, lightHue;
         Driver installing;
@@ -50,10 +54,10 @@ namespace MoreBetter
         // The settings that live outside this window.
         void UseSettings()
         {
-            Labels.Names = config.Names;
+            Labels.Given = () => config.Profile.Names;
             Labels.PlayStation = SendsPlayStation;
             L.Use(config.Language);
-            Palette.Apply(config.Theme, config.Accent);
+            Palette.Apply(config.Theme, config.Accent, config.Background);
         }
 
         async Task Restart()
@@ -216,26 +220,43 @@ namespace MoreBetter
                 look.Children.Add(new ThemePreview(t) { Width = 92, Height = 58 });
                 look.Children.Add(new TextBlock { Style = Ui.Res<Style>("Help"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 1) });
                 var tile = themeTiles[t.Id] = new RadioButton { Style = Ui.Res<Style>("Tile"), GroupName = "Theme", Content = look, Margin = new Thickness(0, 0, 6, 0) };
-                tile.Click += (s, e) => { config.Theme = t.Id; Recolour(); };
+                tile.Click += (s, e) => { config.Theme = t.Id; config.Background = ""; Recolour(); };
                 themes.Children.Add(tile);
             }
-            var accents = Get<Panel>("AccentList");
-            foreach (var color in new[] { "" }.Concat(Palette.Accents))
-            {
-                var c = color;
-                var spot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(7) };
-                if (c.Length > 0) spot.Background = new SolidColorBrush(Palette.Parse(c));
-                var tile = accentTiles[c] = new RadioButton { Style = Ui.Res<Style>("Tile"), GroupName = "Accent", Content = spot };
-                tile.Click += (s, e) => { config.Accent = c; Recolour(); };
-                accents.Children.Add(tile);
-            }
+            FillSpots("BackList", backTiles, Palette.Backgrounds, "Background", c => config.Background = c);
+            FillSpots("AccentList", accentTiles, Palette.Accents, "Accent", c => config.Accent = c);
+            backHue = Get<HueStrip>("BackHue");
+            backShade = Get<HueStrip>("BackShade");
+            backHue.Picked += h => Tint(h, tint[1] < .2 ? .45 : tint[1], Math.Max(.1, Math.Min(.92, tint[2])));
+            backShade.Picked += v => Tint(tint[0], tint[1], Darkest + v / 359 * (Lightest - Darkest));
             hue = Get<HueStrip>("Hue");
             hue.Picked += h => { config.Accent = Palette.Text(Palette.FromHue(h)); Recolour(); };
         }
 
+        void FillSpots(string list, Dictionary<string, RadioButton> tiles, string[] colors, string group, Action<string> choose)
+        {
+            foreach (var color in new[] { "" }.Concat(colors))
+            {
+                var c = color;
+                var spot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(7) };
+                if (group == "Background") { spot.BorderBrush = Ui.Brush("LineStrong"); spot.BorderThickness = new Thickness(1); }
+                if (c.Length > 0) spot.Background = new SolidColorBrush(Palette.Parse(c));
+                var tile = tiles[c] = new RadioButton { Style = Ui.Res<Style>("Tile"), GroupName = group, Content = spot };
+                tile.Click += (s, e) => { choose(c); Recolour(); };
+                Get<Panel>(list).Children.Add(tile);
+            }
+        }
+
+        void Tint(double h, double strength, double light)
+        {
+            tint = new[] { h, strength, light };
+            config.Background = Palette.Text(Palette.FromHue(h, strength, light));
+            Recolour();
+        }
+
         void Recolour()
         {
-            Palette.Apply(config.Theme, config.Accent);
+            Palette.Apply(config.Theme, config.Accent, config.Background);
             ShowAppearance();
             ColourCaption();
             saveTimer.Stop();
@@ -251,17 +272,27 @@ namespace MoreBetter
                 ((TextBlock)((Panel)tile.Content).Children[1]).Text = L.T(t.Name);
                 AutomationProperties.SetName(tile, L.T(t.Name));
             }
-            var own = Palette.Find(config.Theme).Accent;
-            foreach (var a in accentTiles)
+            ShowSpots(accentTiles, config.Accent, Palette.Find(config.Theme).Accent);
+            ShowSpots(backTiles, config.Background, Palette.Find(config.Theme).Bg);
+            var back = Palette.Get("Bg");
+            if (Palette.FromHue(tint[0], tint[1], tint[2]) != back) tint = Palette.Split(back);
+            backHue.Hue = backTiles.ContainsKey(config.Background) ? -1 : tint[0];
+            backShade.Show(part => Palette.FromHue(tint[0], tint[1], Darkest + part * (Lightest - Darkest)));
+            backShade.Hue = Math.Max(0, Math.Min(359, (tint[2] - Darkest) / (Lightest - Darkest) * 359));
+            if (accentTiles.ContainsKey(config.Accent)) hue.Hue = -1;
+            else if (hue.Hue < 0 || Palette.Text(Palette.FromHue(hue.Hue)) != config.Accent) hue.Hue = Palette.Hue(Palette.Parse(config.Accent));
+        }
+
+        static void ShowSpots(Dictionary<string, RadioButton> tiles, string now, string own)
+        {
+            foreach (var a in tiles)
             {
-                a.Value.IsChecked = config.Accent == a.Key || a.Key.Length == 0 && config.Accent == own;
+                a.Value.IsChecked = now == a.Key || a.Key.Length == 0 && now == own;
                 a.Value.Visibility = a.Key == own ? Visibility.Collapsed : Visibility.Visible; // already the first one
                 a.Value.ToolTip = a.Key.Length == 0 ? L.T("Colour of the theme") : null;
                 AutomationProperties.SetName(a.Value, a.Key.Length == 0 ? L.T("Colour of the theme") : L.T("Colour {0}", a.Key));
             }
-            ((Border)accentTiles[""].Content).Background = new SolidColorBrush(Palette.Parse(own));
-            if (accentTiles.ContainsKey(config.Accent)) hue.Hue = -1;
-            else if (hue.Hue < 0 || Palette.Text(Palette.FromHue(hue.Hue)) != config.Accent) hue.Hue = Palette.Hue(Palette.Parse(config.Accent));
+            ((Border)tiles[""].Content).Background = new SolidColorBrush(Palette.Parse(own));
         }
 
         // Pure colours: a light has no use for soft ones. Empty leaves the controller alone, black turns the light off.
@@ -322,7 +353,7 @@ namespace MoreBetter
             var handle = new WindowInteropHelper(this).Handle;
             if (handle == IntPtr.Zero) return;
             var c = Palette.Get("Surface");
-            int dark = Palette.Find(config.Theme).Light ? 0 : 1, caption = c.R | c.G << 8 | c.B << 16;
+            int dark = Palette.IsLight ? 0 : 1, caption = c.R | c.G << 8 | c.B << 16;
             DwmSetWindowAttribute(handle, 20, ref dark, 4);
             DwmSetWindowAttribute(handle, 35, ref caption, 4); // ignored before Windows 11
         }

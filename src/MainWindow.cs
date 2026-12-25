@@ -847,9 +847,12 @@ namespace MoreBetter
             }
         }
 
-        IEnumerable<string> KnownRear()
+        // Another profile has its own buttons and its own names.
+        IEnumerable<string> KnownRear() { return RearIn(new[] { config.Profile }); }
+
+        IEnumerable<string> RearIn(IEnumerable<Profile> profiles)
         {
-            return config.Names.Keys.Concat(Taught(chosen).Values).Concat(rear.Values).Concat(config.Profiles.SelectMany(p => p.Rules).SelectMany(r => Rule.Parts(r.Source))).Concat(chosen != null ? chosen.Heard : new HashSet<string>()).Where(s => !string.IsNullOrEmpty(s) && !Labels.IsPad(s)).Distinct().OrderBy(Labels.Source).Take(12).ToList();
+            return profiles.SelectMany(p => p.Names.Keys.Concat(p.Rules.SelectMany(r => Rule.Parts(r.Source)))).Concat(Taught(chosen).Values).Concat(rear.Values).Concat(chosen != null ? chosen.Heard : new HashSet<string>()).Where(s => !string.IsNullOrEmpty(s) && !Labels.IsPad(s)).Distinct().OrderBy(Labels.Source).Take(12).ToList();
         }
 
         void BuildRear()

@@ -253,6 +253,8 @@ namespace MoreBetter
         public string Light = "";
         // Started when the profile comes on.
         public string Program = "";
+        // Names given to the rear buttons: KEY:97 => Reload.
+        public Dictionary<string, string> Names = new Dictionary<string, string>();
 
         public bool HasMotion() { return !Gyro.IsDefault() || !Touch.IsDefault(); }
 
@@ -270,6 +272,7 @@ namespace MoreBetter
             if (!LightShow.Knows(Light)) Light = "";
             Rules = (Rules ?? new List<Rule>()).Where(r => r != null).ToList();
             foreach (var r in Rules) r.Repair();
+            Names = (Names ?? new Dictionary<string, string>()).Where(n => !string.IsNullOrWhiteSpace(n.Value)).ToDictionary(n => n.Key, n => n.Value.Trim());
             LeftStick = LeftStick ?? new StickSettings(); RightStick = RightStick ?? new StickSettings();
             LeftTrigger = LeftTrigger ?? new TriggerSettings(); RightTrigger = RightTrigger ?? new TriggerSettings();
             LeftStick.Repair(); RightStick.Repair(); LeftTrigger.Repair(); RightTrigger.Repair();
@@ -454,7 +457,8 @@ namespace MoreBetter
         public List<PadSetup> Pads = new List<PadSetup>();
         // Corrections of worn sticks, one for each stick of each controller.
         public List<StickWear> Worn = new List<StickWear>();
-        public string Theme = "", Accent = "";
+        // Background is empty for the one of the theme.
+        public string Theme = "", Accent = "", Background = "";
         // Light bar of PS4 and PS5 controllers, empty to leave it alone. See LightShow.
         public string Light = "";
         public bool LightPerProfile, BatteryAlert = true, Notices = true;
@@ -478,7 +482,8 @@ namespace MoreBetter
         public double GyroScale;
         public List<Profile> Profiles = new List<Profile>();
         public int Current;
-        public Dictionary<string, string> Names = new Dictionary<string, string>();
+        // Up to 6.2 the names were the same in all the profiles.
+        public Dictionary<string, string> Names;
         // Rear buttons recognised by the user: L4 => KEY:97.
         public Dictionary<string, string> Rear = new Dictionary<string, string>();
         public double[] Window = new double[0];
@@ -500,7 +505,13 @@ namespace MoreBetter
             if (!L.Knows(Language)) Language = L.English;
             AlertAt = Math.Max(5, Math.Min(50, AlertAt));
             Current = Math.Max(0, Math.Min(Profiles.Count - 1, Current));
-            Names = Names ?? new Dictionary<string, string>();
+            foreach (var n in Names ?? new Dictionary<string, string>())
+            {
+                var users = Profiles.Where(p => p.Rules.Any(r => Rule.Parts(r.Source).Contains(n.Key) || Rule.Parts(r.While).Contains(n.Key))).ToList();
+                foreach (var p in users.Count > 0 ? users : new List<Profile> { Profile })
+                    if (!string.IsNullOrWhiteSpace(n.Value) && !p.Names.ContainsKey(n.Key)) p.Names[n.Key] = n.Value.Trim();
+            }
+            Names = null;
             Rear = Clean(Rear);
             Pads = (Pads ?? new List<PadSetup>()).Where(p => p != null && !string.IsNullOrEmpty(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
             foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; }
@@ -514,6 +525,7 @@ namespace MoreBetter
             Theme = Palette.Find(Theme).Id;
             System.Windows.Media.Color ignored;
             if (!Palette.TryParse(Accent, out ignored)) Accent = "";
+            if (!Palette.TryParse(Background, out ignored)) Background = "";
             if (!LightShow.Knows(Light)) Light = "";
             IdleMinutes = Math.Max(0, Math.Min(120, IdleMinutes));
         }

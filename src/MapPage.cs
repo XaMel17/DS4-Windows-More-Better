@@ -156,8 +156,9 @@ namespace MoreBetter
         void FindRear()
         {
             rear = new Dictionary<string, string>(Taught(chosen));
-            var seen = KnownRear().ToList();
-            for (int i = 0; i < UsualKeys.Length; i++)
+            var seen = RearIn(config.Profiles).ToList();
+            bool tells = chosen != null && Models.OwnRear(chosen.Pad).Count > 0; // the keys are those of another controller
+            for (int i = 0; i < UsualKeys.Length && !tells; i++)
                 if (!rear.ContainsKey(GamepadView.RearNames[i]) && !rear.ContainsValue(UsualKeys[i]) && seen.Contains(UsualKeys[i])) rear[GamepadView.RearNames[i]] = UsualKeys[i];
             var moving = GyroSeat;
             var all = Complete(moving == null || moving == chosen ? rear : Taught(moving));
