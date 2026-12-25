@@ -616,7 +616,7 @@ namespace MoreBetter
                 w.SetLanguage(L.French);
                 Pump(100);
                 w.Width = 1020; w.Height = 640;
-                foreach (var tab in new[] { "Sticks", "Triggers", "Motion", "Options" }) { Click(Find<RadioButton>(root, "Tab" + tab)); Shoot(w, Path.Combine(folder, "fr-" + tab + ".png")); cut += Cut(root); }
+                foreach (var tab in new[] { "Sticks", "Triggers", "Motion", "Controllers", "App" }) { Click(Find<RadioButton>(root, "Tab" + tab)); Shoot(w, Path.Combine(folder, "fr-" + tab + ".png")); cut += Cut(root); }
                 pads.Present = false; Pump(500);
                 pads.Vid = Models.GameSir; pads.Product = 0x6700; pads.Present = true;
                 Click(Find<RadioButton>(root, "TabMotion"));
@@ -899,7 +899,7 @@ namespace MoreBetter
             Check(pads.Resistance == "None Click" && Find<FrameworkElement>(trigger, "ForceRow").IsVisible, "sent to the controller");
             Shoot(w, Path.Combine(folder, "10-triggers.png"));
 
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Pump(50);
             var tiles = All<RadioButton>(Find<Panel>(root, "LightList")).ToList();
             Click(tiles.First(t => ((string)t.ToolTip).StartsWith("Battery level")));
@@ -924,9 +924,9 @@ namespace MoreBetter
             Click(idle[1]);
             Pump(50);
             Shoot(w, Path.Combine(folder, "11-options.png"));
-            Find<ScrollViewer>(root, "OptionsPage").ScrollToEnd();
+            Find<ScrollViewer>(root, "ControllersPage").ScrollToEnd();
             Shoot(w, Path.Combine(folder, "12-options-end.png"));
-            Find<ScrollViewer>(root, "OptionsPage").ScrollToTop();
+            Find<ScrollViewer>(root, "ControllersPage").ScrollToTop();
             int offs = pads.Offs;
             pads.Resting = 6 * 60000;
             Check(WaitFor(() => pads.Offs == offs + 1) && Config.Load(path).IdleMinutes == 5, "unused for 5 minutes: turned off");

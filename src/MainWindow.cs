@@ -99,7 +99,7 @@ namespace MoreBetter
         readonly TextBlock statusIcon, statusTitle, statusText, padText, rearHelp, ruleCount, toastText, toastIcon;
         readonly Ellipse statusHalo, padDot;
         readonly Button start, toastAction;
-        readonly CheckBox autoStart, toTray, swapSticks, swapTriggers;
+        readonly CheckBox autoStart, toTray, stayOpen, swapSticks, swapTriggers;
         readonly RadioButton modeHidden, modeSimple;
         readonly RadioButton[] tabs;
         readonly FrameworkElement[] pages;
@@ -120,7 +120,7 @@ namespace MoreBetter
 
         volatile bool wantHidden;
         RunState state = RunState.Stopped;
-        bool starting, replugging, closeWhenReady, autoPending, loading = true;
+        bool starting, replugging, closeWhenReady, quitting, autoPending, loading = true;
         double nextSlow;
         string busyText = "";
         Rule editing;
@@ -180,7 +180,7 @@ namespace MoreBetter
             rearList = Get<WrapPanel>("RearList"); rearHelp = Get<TextBlock>("RearHelp");
             ruleCount = Get<TextBlock>("RuleCount"); ruleList = Get<StackPanel>("RuleList"); editorHost = Get<ContentControl>("EditorHost");
             start = Get<Button>("StartButton");
-            modeHidden = Get<RadioButton>("ModeHidden"); modeSimple = Get<RadioButton>("ModeSimple"); autoStart = Get<CheckBox>("AutoStart"); toTray = Get<CheckBox>("ToTray");
+            modeHidden = Get<RadioButton>("ModeHidden"); modeSimple = Get<RadioButton>("ModeSimple"); autoStart = Get<CheckBox>("AutoStart"); toTray = Get<CheckBox>("ToTray"); stayOpen = Get<CheckBox>("StayOpen");
             toast = Get<Border>("Toast"); toastText = Get<TextBlock>("ToastText"); toastIcon = Get<TextBlock>("ToastIcon"); toastAction = Get<Button>("ToastAction");
 
             editor = new Editor(ReadPad, ReadSent, KnownRear, () => raw.DownAt(Slot), x => Rules.Any(r => r != editing && r.Enabled && r.Gesture == x.Gesture && links.Mine(r).Start == links.Mine(x).Start), () => Simple, Toast);
@@ -195,8 +195,8 @@ namespace MoreBetter
                 editor.Open(links.Mine(rule), title);
             };
 
-            tabs = new[] { Get<RadioButton>("TabRules"), Get<RadioButton>("TabSticks"), Get<RadioButton>("TabTriggers"), Get<RadioButton>("TabMotion"), Get<RadioButton>("TabOptions") };
-            pages = new[] { rulesPage, Get<FrameworkElement>("SticksPage"), Get<FrameworkElement>("TriggersPage"), Get<FrameworkElement>("MotionBox"), Get<FrameworkElement>("OptionsPage") };
+            tabs = new[] { Get<RadioButton>("TabRules"), Get<RadioButton>("TabSticks"), Get<RadioButton>("TabTriggers"), Get<RadioButton>("TabMotion"), Get<RadioButton>("TabControllers"), Get<RadioButton>("TabApp") };
+            pages = new[] { rulesPage, Get<FrameworkElement>("SticksPage"), Get<FrameworkElement>("TriggersPage"), Get<FrameworkElement>("MotionBox"), Get<FrameworkElement>("ControllersPage"), Get<FrameworkElement>("AppPage") };
             foreach (var t in tabs) t.Checked += (s, e) => { ShowPage(!EditorOpen); ShowMode(); };
 
             Say say = Toast;
@@ -248,10 +248,11 @@ namespace MoreBetter
             Get<Button>("EmptyAdd").Click += (s, e) => NewRule();
             Get<Button>("ToastClose").Click += (s, e) => HideToast();
             toastAction.Click += (s, e) => { var a = toastClick; HideToast(); if (a != null) a(); };
-            toastTimer.Tick += (s, e) => { if (!toast.IsMouseOver && WindowState != WindowState.Minimized) HideToast(); };
+            toastTimer.Tick += (s, e) => { if (!toast.IsMouseOver && IsVisible && WindowState != WindowState.Minimized) HideToast(); };
 
             autoStart.IsChecked = config.StartOnOpen;
             toTray.IsChecked = config.MinimizeToTray;
+            stayOpen.IsChecked = config.StayOpen;
             editor.RecordSticks = config.RecordSticks;
             modeHidden.Click += async (s, e) => await SetMode(true);
             modeSimple.Click += async (s, e) => await SetMode(false);
@@ -270,8 +271,10 @@ namespace MoreBetter
             };
             autoStart.Click += (s, e) => { config.StartOnOpen = autoStart.IsChecked == true; SaveConfig(); };
             toTray.Click += (s, e) => { config.MinimizeToTray = toTray.IsChecked == true; SaveConfig(); };
+            stayOpen.Click += (s, e) => { config.StayOpen = stayOpen.IsChecked == true; SaveConfig(); };
 
-            tray = new TrayIcon(AppName, ShowAgain, ToggleRun, Close);
+            tray = new TrayIcon(AppName, ShowAgain, ToggleRun, Quit);
+            Application.Current.SessionEnding += WindowsCloses;
             raw.Pressed += (s, slot) => { if (Dispatcher.CheckAccess()) OnSignal(s, slot); else Dispatcher.BeginInvoke(new Action(() => OnSignal(s, slot))); };
             Localize();
             Microsoft.Win32.SystemEvents.SessionSwitch += SessionSwitched;
@@ -387,10 +390,23 @@ namespace MoreBetter
         protected override void OnStateChanged(EventArgs e)
         {
             base.OnStateChanged(e);
-            if (WindowState != WindowState.Minimized || !config.MinimizeToTray) return;
+            if (WindowState == WindowState.Minimized && config.MinimizeToTray) PutAway();
+        }
+
+        void PutAway()
+        {
             Hide();
             tray.Show(state == RunState.Running, ShowActivated);
         }
+
+        // Closes for good, even when closing the window only puts it next to the clock.
+        internal void Quit()
+        {
+            quitting = true;
+            Close();
+        }
+
+        internal void WindowsCloses(object sender, SessionEndingCancelEventArgs e) { quitting = true; }
 
         internal void ShowAgain()
         {
@@ -402,23 +418,33 @@ namespace MoreBetter
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
-            if (Installing) { e.Cancel = true; Toast(L.T("Wait for the installation to finish."), isProblem: true); }
-            else if (state == RunState.Busy) { closeWhenReady = true; e.Cancel = true; }
-            else
+            if (Installing)
             {
-                config.Maximized = WindowState == WindowState.Maximized;
-                var b = RestoreBounds;
-                if (!b.IsEmpty && b.Width >= MinWidth) { config.Window = new[] { b.Left, b.Top, b.Width, b.Height }; }
-                saveTimer.Stop();
-                SaveConfig();
+                e.Cancel = true;
+                quitting = false;
+                if (!IsVisible) Dispatcher.BeginInvoke(new Action(ShowAgain));
+                Toast(L.T("Wait for the installation to finish."), isProblem: true);
             }
+            else if (config.StayOpen && !quitting) { e.Cancel = true; KeepPlace(); PutAway(); }
+            else if (state == RunState.Busy) { closeWhenReady = true; e.Cancel = true; }
+            else KeepPlace();
             base.OnClosing(e);
+        }
+
+        void KeepPlace()
+        {
+            if (WindowState != WindowState.Minimized) config.Maximized = WindowState == WindowState.Maximized;
+            var b = RestoreBounds;
+            if (!b.IsEmpty && b.Width >= MinWidth) { config.Window = new[] { b.Left, b.Top, b.Width, b.Height }; }
+            saveTimer.Stop();
+            SaveConfig();
         }
 
         protected override void OnClosed(EventArgs e)
         {
             timer.Stop();
             Microsoft.Win32.SystemEvents.SessionSwitch -= SessionSwitched;
+            if (Application.Current != null) Application.Current.SessionEnding -= WindowsCloses;
             tray.Dispose();
             if (wheel != null) wheel.Close();
             if (server != null) server.Dispose();
@@ -471,7 +497,7 @@ namespace MoreBetter
             if (!HasBus) { Toast(L.T("Restart Windows to finish installing {0}.", Driver.ViGEmBus.Name), isProblem: true); return; }
             Look();
             var playing = seats.Where(x => x.Slot >= 0 && !x.Setup.Off).ToList();
-            if (playing.Count == 0) { Toast(seats.Count > 0 ? L.T("This controller is not used: turn it on in Options.") : L.T("Controller not found. Plug it in and try again."), isProblem: true); return; }
+            if (playing.Count == 0) { Toast(seats.Count > 0 ? L.T("This controller is not used: turn it on in the Controllers tab.") : L.T("Controller not found. Plug it in and try again."), isProblem: true); return; }
             state = RunState.Busy;
             starting = true;
             lastProblem = null;
@@ -507,7 +533,7 @@ namespace MoreBetter
             Ready(error == null ? RunState.Running : RunState.Stopped);
         }
 
-        string NotSeen(IEnumerable<PadInfo> missing) { return L.T("HidHide can't find this controller: {0}. Unplug it and plug it back in, or choose simple mode in Options.", string.Join(", ", missing.Select(p => p.Name).Distinct())); }
+        string NotSeen(IEnumerable<PadInfo> missing) { return L.T("HidHide can't find this controller: {0}. Unplug it and plug it back in, or choose simple mode in the Controllers tab.", string.Join(", ", missing.Select(p => p.Name).Distinct())); }
 
         const int PatienceMs = 3000, AskAgainMs = 300, CheckMs = 500;
         internal static int Checks = 20;
@@ -801,12 +827,12 @@ namespace MoreBetter
             bool hiding = running && (replugging || waiting.Count > 0 && waiting.All(x => x.Checking));
             if (hiding) waiting.Clear();
             if (state == RunState.Busy || hiding) { icon = "\uE895"; color = "Muted"; title = L.T("One moment"); text = hiding ? L.T("Hiding the real controller from games.") : busyText; }
-            else if (found && chosen.Setup.Off) { icon = "\uE71A"; color = "Muted"; title = L.T("Controller not used"); text = L.T("The tool leaves it alone. Turn it on in Options."); }
+            else if (found && chosen.Setup.Off) { icon = "\uE71A"; color = "Muted"; title = L.T("Controller not used"); text = L.T("The tool leaves it alone. Turn it on in the Controllers tab."); }
             else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, on any USB port. PlayStation and Switch ones also work over Bluetooth."); }
             else if (!running && lastProblem != null) { icon = "\uE7BA"; color = "Amber"; title = L.T("Stopped because of a problem"); text = lastProblem; }
             else if (!running) { icon = "\uE71A"; color = "Muted"; title = L.T("Stopped"); text = L.T("Your settings do nothing until the tool is started."); }
             else if (!wantHidden) { icon = "\uE73E"; color = "Accent"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
-            else if (waiting.Count > 0) { icon = "\uE88E"; color = "Amber"; title = HowToReplug(waiting); text = (waiting.Count > 1 ? string.Join(", ", waiting.Select(NameOf)) + ". " : "") + L.T("So that nothing is doubled in your game. To avoid this step, choose simple mode in Options."); }
+            else if (waiting.Count > 0) { icon = "\uE88E"; color = "Amber"; title = HowToReplug(waiting); text = (waiting.Count > 1 ? string.Join(", ", waiting.Select(NameOf)) + ". " : "") + L.T("So that nothing is doubled in your game. To avoid this step, choose simple mode in the Controllers tab."); }
             else { icon = "\uE73E"; color = "Accent"; title = L.T("Active"); text = L.T("Profile “{0}”. You can play, keep the tool open.", (h != null && h.Layer != null ? h.Layer : config.Profile).Name); }
             if (statusIcon.Text != icon && !loading) Motion.Pop(statusIcon);
             statusIcon.Text = icon;

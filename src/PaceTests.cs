@@ -171,7 +171,7 @@ namespace MoreBetter
             Click(act);
             Click(act);
             Check(WaitFor(() => (string)act.Content == "Back to normal" && act.IsVisible) && toast.Text.StartsWith("Done") && text("PaceTip").Contains("in use"), "installed: " + toast.Text);
-            Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(260);
+            Find<ScrollViewer>(root, "ControllersPage").ScrollToVerticalOffset(260);
             Shoot(w, Path.Combine(folder, "4-on.png"));
             Click(act);
             Check(WaitFor(() => (string)act.Content == "Go to 1000" && act.IsVisible) && speed.On == null, "and back to normal in one click");
@@ -205,7 +205,7 @@ namespace MoreBetter
             new Config { DirectGyro = true }.Save(Path.Combine(work, "config.json"));
             var w = OpenWindow(services);
             var root = (FrameworkElement)w.Content;
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Func<string, string> text = name => Find<TextBlock>(root, name).Text;
             var act = Find<Button>(root, "PaceAct");
             Check(WaitFor(() => act.IsVisible) && text("PaceTotal") == "-" && text("PaceHelp") == "Start the tool to measure it.", "stopped: nothing to measure yet");
@@ -233,7 +233,7 @@ namespace MoreBetter
             var slower = text("PaceTotal");
             Pace.Fast = true;
             Check(grew && WaitFor(() => total() < quick + .1, 3000), "the number follows at once: " + slower + ", then " + text("PaceTotal"));
-            Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(260);
+            Find<ScrollViewer>(root, "ControllersPage").ScrollToVerticalOffset(260);
             Shoot(w, Path.Combine(folder, "1-pace.png"));
             turning = false;
             hand.Join();
@@ -258,7 +258,7 @@ namespace MoreBetter
             {
                 w.SetLanguage(language);
                 Pump(450);
-                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(260);
+                Find<ScrollViewer>(root, "ControllersPage").ScrollToVerticalOffset(260);
                 Shoot(w, Path.Combine(folder, "2-" + language + ".png"));
                 Click(act);
                 Pump(300);

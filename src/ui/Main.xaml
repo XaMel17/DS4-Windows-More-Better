@@ -109,7 +109,8 @@
         <RadioButton x:Name="TabSticks" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 8,1 a 7,7 0 1 0 .01,0 Z M 8,4.5 a 3.5,3.5 0 1 0 .01,0 Z" Content="Sticks" ToolTip="Ctrl + 2"/>
         <RadioButton x:Name="TabTriggers" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 3,14 C 2,7 5,2 11,1.5 C 13,1.5 13.5,3 13.5,5 L 13.5,14 C 10,12.8 6,12.8 3,14 Z" Content="Triggers" ToolTip="Ctrl + 3"/>
         <RadioButton x:Name="TabMotion" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 2,8 A 6,6 0 0 1 13.2,5 M 14,2 L 13.4,5.4 L 10,4.8 M 14,8 A 6,6 0 0 1 2.8,11 M 2,14 L 2.6,10.6 L 6,11.2" Content="Motion" ToolTip="Ctrl + 4"/>
-        <RadioButton x:Name="TabOptions" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 1.5,4 H 9 M 13,4 H 14.5 M 11,2 a 2,2 0 1 0 .01,0 Z M 1.5,12 H 3 M 7,12 H 14.5 M 5,10 a 2,2 0 1 0 .01,0 Z" Content="Options" ToolTip="Ctrl + 5"/>
+        <RadioButton x:Name="TabControllers" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 4.6,4 H 11.4 C 14,4 15,8 15,10.8 C 15,13.4 12.9,13.4 11.6,11.4 L 11,10.4 H 5 L 4.4,11.4 C 3.1,13.4 1,13.4 1,10.8 C 1,8 2,4 4.6,4 Z M 4.2,7.2 H 6.6 M 5.4,6 V 8.4 M 10.6,7.2 H 10.7" Content="Controllers" ToolTip="Ctrl + 5"/>
+        <RadioButton x:Name="TabApp" GroupName="Page" Style="{StaticResource Tab}" g:Look.Icon="M 1.5,4 H 9 M 13,4 H 14.5 M 11,2 a 2,2 0 1 0 .01,0 Z M 1.5,12 H 3 M 7,12 H 14.5 M 5,10 a 2,2 0 1 0 .01,0 Z" Content="App" ToolTip="Ctrl + 6"/>
       </StackPanel>
       <Border x:Name="TabLine" Height="2" Width="0" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{StaticResource Text}"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
       </Grid>
@@ -250,7 +251,7 @@
       <ContentControl x:Name="MotionHost" Focusable="False" Margin="0,0,24,80"/>
     </ScrollViewer>
 
-    <ScrollViewer x:Name="OptionsPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+    <ScrollViewer x:Name="ControllersPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
       <StackPanel Margin="0,0,24,80">
         <Border Style="{StaticResource Card}">
           <StackPanel>
@@ -336,23 +337,6 @@
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Colours"/>
-            <WrapPanel x:Name="ThemeList" Margin="-4,8,0,0"/>
-            <TextBlock Style="{StaticResource Help}" Text="Background" Margin="0,14,0,0"/>
-            <DockPanel Margin="-4,4,0,0">
-              <WrapPanel x:Name="BackList"/>
-              <g:HueStrip x:Name="BackHue" Mark="Bg" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Colour of the background"/>
-            </DockPanel>
-            <g:HueStrip x:Name="BackShade" Mark="Bg" Height="32" Margin="0,2,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="From dark to light." AutomationProperties.Name="Brightness of the background"/>
-            <TextBlock Style="{StaticResource Help}" Text="Buttons and marks" Margin="0,12,0,0"/>
-            <DockPanel Margin="-4,4,0,0">
-              <WrapPanel x:Name="AccentList"/>
-              <g:HueStrip x:Name="Hue" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
-            </DockPanel>
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-          <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Light of the controller"/>
             <TextBlock x:Name="LightHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
             <StackPanel x:Name="LightChoice">
@@ -380,30 +364,72 @@
             </DockPanel>
           </StackPanel>
         </Border>
-        <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,10,18,8">
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
-            <DockPanel Margin="0,4,0,8">
-              <Button x:Name="LanguageChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130"/>
-              <TextBlock Text="Language" VerticalAlignment="Center"/>
+            <DockPanel>
+              <Button x:Name="ShowReadings" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center"/>
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Style="{StaticResource H2}" Text="Readings"/>
+                <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="The exact values sent by the controller, to check a stick or a trigger."/>
+              </StackPanel>
             </DockPanel>
-            <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Start when opened"/><TextBlock Style="{StaticResource Help}" Text="As soon as the controller is plugged in, without clicking Start."/></StackPanel>
-            </CheckBox>
-            <CheckBox x:Name="WithWindows" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Open with Windows"/><TextBlock Style="{StaticResource Help}" Text="Directly next to the clock, without showing the window."/></StackPanel>
-            </CheckBox>
-            <CheckBox x:Name="Notices" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Notifications"/><TextBlock Style="{StaticResource Help}" Text="Tells you when the profile changes behind a game, or when the battery is low."/></StackPanel>
-            </CheckBox>
-            <CheckBox x:Name="ToTray" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Minimize next to the clock"/><TextBlock Style="{StaticResource Help}" Text="The minimized window becomes a small icon and the tool keeps running."/></StackPanel>
-            </CheckBox>
+            <TextBlock x:Name="Readings" FontFamily="Consolas" FontSize="12.5" Margin="0,14,0,0" Visibility="Collapsed"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Drivers"/>
             <StackPanel x:Name="DriverList" Margin="0,10,0,0"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <ScrollViewer x:Name="AppPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+      <StackPanel Margin="0,0,24,80">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Opening and closing" Margin="0,0,0,4"/>
+            <CheckBox x:Name="WithWindows" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Start with Windows"/><TextBlock Style="{StaticResource Help}" Text="Directly next to the clock, without showing the window."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Start my rules automatically"/><TextBlock Style="{StaticResource Help}" Text="As soon as the controller is plugged in, without clicking Start."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="StayOpen" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Keep running when I close the window"/><TextBlock Style="{StaticResource Help}" Text="The tool goes next to the clock. To close it for good, right-click its icon, then Quit."/></StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="ToTray" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Minimize next to the clock"/><TextBlock Style="{StaticResource Help}" Text="The minimized window becomes a small icon and the tool keeps running."/></StackPanel>
+            </CheckBox>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,10,18,8">
+          <StackPanel>
+            <DockPanel Margin="0,4,0,8">
+              <Button x:Name="LanguageChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130"/>
+              <TextBlock Text="Language" VerticalAlignment="Center"/>
+            </DockPanel>
+            <CheckBox x:Name="Notices" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Notifications"/><TextBlock Style="{StaticResource Help}" Text="Tells you when the profile changes behind a game, or when the battery is low."/></StackPanel>
+            </CheckBox>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Colours"/>
+            <WrapPanel x:Name="ThemeList" Margin="-4,8,0,0"/>
+            <TextBlock Style="{StaticResource Help}" Text="Background" Margin="0,14,0,0"/>
+            <DockPanel Margin="-4,4,0,0">
+              <WrapPanel x:Name="BackList"/>
+              <g:HueStrip x:Name="BackHue" Mark="Bg" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Colour of the background"/>
+            </DockPanel>
+            <g:HueStrip x:Name="BackShade" Mark="Bg" Height="32" Margin="0,2,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="From dark to light." AutomationProperties.Name="Brightness of the background"/>
+            <TextBlock Style="{StaticResource Help}" Text="Buttons and marks" Margin="0,12,0,0"/>
+            <DockPanel Margin="-4,4,0,0">
+              <WrapPanel x:Name="AccentList"/>
+              <g:HueStrip x:Name="Hue" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
+            </DockPanel>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
@@ -415,18 +441,6 @@
               <Button x:Name="Restore" Style="{StaticResource Button}" Tag="&#xE777;" Content="Restore…" ToolTip="Replaces every profile and option by those of the file" Margin="0,0,8,0"/>
               <Button x:Name="OpenFolder" Style="{StaticResource Button}" Tag="&#xE838;" Content="Open folder"/>
             </WrapPanel>
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-          <StackPanel>
-            <DockPanel>
-              <Button x:Name="ShowReadings" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center"/>
-              <StackPanel Margin="0,0,16,0">
-                <TextBlock Style="{StaticResource H2}" Text="Readings"/>
-                <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="The exact values sent by the controller, to check a stick or a trigger."/>
-              </StackPanel>
-            </DockPanel>
-            <TextBlock x:Name="Readings" FontFamily="Consolas" FontSize="12.5" Margin="0,14,0,0" Visibility="Collapsed"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">

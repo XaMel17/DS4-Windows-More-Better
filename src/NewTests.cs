@@ -131,11 +131,12 @@ namespace MoreBetter
             Shoot(w, Path.Combine(folder, "7-rules.png"));
 
             // Options: readings, update, languages.
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Check(services.Page.Asked == 1 && !Find<FrameworkElement>(root, "Offer").IsVisible && !Find<Button>(root, "CheckUpdate").IsVisible, "GitHub asked once, by itself: nothing newer, nothing shown");
             Click(Find<Button>(root, "ShowReadings"));
             pads.Now = new Pad { LX = 16384, RT = 77 };
             Check(WaitFor(() => Find<TextBlock>(root, "Readings").Text.Contains("50") && Find<TextBlock>(root, "Readings").Text.Contains("77")), "exact values of the controller");
+            Click(Find<RadioButton>(root, "TabApp"));
             services.Page.Answer = new Release { Version = new Version(99, 1), Page = "https://github.com/", Address = "https://github.com/x.exe", Bytes = 10 };
             Func<bool> offered = () => Find<FrameworkElement>(root, "Offer").IsVisible;
             var ignored = w.AskForUpdate();
@@ -163,7 +164,7 @@ namespace MoreBetter
             Check(!offered(), "and it stays closed");
             Click(Find<CheckBox>(root, "Updates"));
             Check(WaitFor(offered) && services.Page.Asked > before + 1, "turned on: asked at once");
-            Bottom(w, "OptionsPage");
+            Bottom(w, "AppPage");
             Shoot(w, Path.Combine(folder, "8-options.png"));
             Check(w.Config.AskedOn.Length > 0, "asked for the day, GitHub having answered");
             services.Page.Fails = true;
@@ -177,7 +178,7 @@ namespace MoreBetter
                 w.SetLanguage(code);
                 Pump(100);
                 var cut = new List<string>();
-                foreach (var tab in new[] { "TabRules", "TabSticks", "TabTriggers", "TabMotion", "TabOptions" })
+                foreach (var tab in new[] { "TabRules", "TabSticks", "TabTriggers", "TabMotion", "TabControllers", "TabApp" })
                 {
                     Click(Find<RadioButton>(root, tab));
                     Pump(60);
@@ -190,13 +191,14 @@ namespace MoreBetter
             w.SetLanguage("en");
 
             services.Page.Installed = 0;
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabApp"));
             services.Page.Blocked = true;
             Click(Find<Button>(root, "OfferInstall"));
             Check(WaitFor(() => services.Page.Undone == 1 && outs.Count == 2 && !w.Busy, 5000) && w.IsVisible && Find<TextBlock>(root, "ToastText").Text.Contains("could not be installed"), "the new version can't be opened: the old one is put back and goes on");
             services.Page.Blocked = false;
             services.Page.Installed = 0;
             game = outs[1];
+            w.Config.StayOpen = true;
             Click(Find<Button>(root, "OfferInstall"));
             Check(WaitFor(() => services.Page.Installed == 1 && services.Page.Restarted == 1 && !w.IsVisible, 5000) && game.Disposed && services.Page.Resumed, "update installed: the tool stops, closes, and the new one goes on");
         }

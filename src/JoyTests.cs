@@ -117,7 +117,7 @@ namespace MoreBetter
             pads.Product = Models.LeftJoyCon;
             Check(WaitFor(() => w.MotionTab.Model.Kind == PadShape.LeftJoyCon), "motion: the left one alone in 3D");
 
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Check(WaitFor(() => seen("Join") && seen("JoyConsApart")), "options: the same button, and the choice for two players");
             Shoot(w, Path.Combine(folder, "7-options.png"));
             Click(Find<CheckBox>(root, "JoyConsApart"));

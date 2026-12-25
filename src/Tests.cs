@@ -37,6 +37,7 @@ namespace MoreBetter
     // --model report.txt      the controller in three dimensions, as pictures
     // --listen report.txt     writes what a real GameSir controller on a cable says
     // --edges report.txt      sticks pushed all the way to each side
+    // --away report.txt       the two pages of options, and closing to the background
     // --sticks report.txt     macros that move the sticks, recorded, edited and played
     // --drift report.txt      worn sticks measured and corrected, with simulated ones
     // --driftwords report.txt every step of the measurement in every language
@@ -69,6 +70,7 @@ namespace MoreBetter
                     case "--hide": Hide(); break;
                     case "--start": StartUp(); break;
                     case "--start-again": return Program.Run("MoreBetter-test", () => { throw new InvalidOperationException("only one window expected"); });
+                    case "--away": Away(Path.GetDirectoryName(args[1])); break;
                     case "--sticks": StickPage(Path.GetDirectoryName(args[1])); break;
                     case "--ui": Interface(Path.GetDirectoryName(args[1])); break;
                     case "--open": return Program.Open("MoreBetter-open", args[1]);
@@ -862,7 +864,7 @@ namespace MoreBetter
             Extras(w, root, folder, path, pads, hid, outs, rear, id => front = id);
 
             w.Width = 1020; w.Height = 600;
-            foreach (var tab in new[] { "Sticks", "Triggers", "Options", "Rules" })
+            foreach (var tab in new[] { "Sticks", "Triggers", "Controllers", "App", "Rules" })
             {
                 Click(Find<RadioButton>(root, "Tab" + tab));
                 Shoot(w, Path.Combine(folder, "24-small-" + tab + ".png"));
@@ -880,7 +882,7 @@ namespace MoreBetter
             w.Editor.Escape();
             Pump(50);
             var small = (FrameworkElement)w.Content;
-            foreach (var tab in new[] { "Rules", "Sticks", "Triggers", "Options" })
+            foreach (var tab in new[] { "Rules", "Sticks", "Triggers", "Controllers", "App" })
             {
                 Click(Find<RadioButton>(small, "Tab" + tab));
                 Shoot(w, Path.Combine(folder, "17-small-" + tab + ".png"));
@@ -983,7 +985,7 @@ namespace MoreBetter
             Pump(500);
             var kept = Config.Load(path).Profile;
             Check(kept.LeftStick.DeadZone == 8 && kept.RightStick.Curve == 60 && kept.RightTrigger.Instant && kept.Vibration == 40, "settings saved automatically");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Shoot(w, Path.Combine(folder, "15-options.png"));
             Click(Find<RadioButton>(root, "TabRules"));
 
@@ -1038,7 +1040,7 @@ namespace MoreBetter
         static void SimpleMode(MainWindow w, FrameworkElement root, string folder, string path, FakePads pads, FakeHidHide hid, List<FakeOut> outs, Action<ushort, bool> rear)
         {
             int count = outs.Count, hides = hid.Hides;
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Click(Find<RadioButton>(root, "ModeSimple"));
             Check(WaitFor(() => outs.Count == count + 1 && w.StatusSummary.StartsWith("Active, simple mode")), "simple mode chosen while running: active again without replugging");
             Check(!hid.Hidden && hid.Hides == hides && outs[count - 1].Disposed && !Config.Load(path).HideRealController, "simple mode: the real controller is visible, and the choice is saved");
@@ -1077,12 +1079,12 @@ namespace MoreBetter
         {
             var ed = w.Editor.Root;
             Shoot(w, Path.Combine(folder, "21-english.png"));
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabApp"));
             w.SetLanguage(L.French);
             Pump(50);
             Check(!outs.Last().Disposed && w.StatusSummary.StartsWith("Actif"), "language changed while running, nothing is interrupted");
             Check(Config.Load(path).Language == "fr" && (string)Find<RadioButton>(root, "TabRules").Content == "Boutons" && (string)Find<Button>(root, "StartButton").Content == "Arrêter", "the window is in French, and the choice is saved");
-            foreach (var tab in new[] { "Rules", "Sticks", "Triggers", "Options" })
+            foreach (var tab in new[] { "Rules", "Sticks", "Triggers", "Controllers", "App" })
             {
                 Click(Find<RadioButton>(root, "Tab" + tab));
                 Shoot(w, Path.Combine(folder, "22-fr-" + tab + ".png"));
@@ -1196,15 +1198,15 @@ namespace MoreBetter
             pads.Now = new Pad();
 
             Motion.Force = true;
-            var pages = new[] { "RulesPage", "SticksPage", "TriggersPage", "OptionsPage" }.Select(n => Find<FrameworkElement>(root, n)).ToArray();
+            var pages = new[] { "RulesPage", "SticksPage", "TriggersPage", "ControllersPage", "AppPage" }.Select(n => Find<FrameworkElement>(root, n)).ToArray();
             var line = Find<Border>(root, "TabLine");
             Func<double> at = () => ((TranslateTransform)line.RenderTransform).X;
             double from = at();
             Click(Find<RadioButton>(root, "TabRules"));
             Check(WaitFor(() => pages[0].Opacity < 1 && at() > 1 && at() < from, 200), "changing tab: the page appears while the line slides to its tab");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabApp"));
             Pump(700);
-            var tab = Find<RadioButton>(root, "TabOptions");
+            var tab = Find<RadioButton>(root, "TabApp");
             Check(Math.Abs(at() - tab.TranslatePoint(new Point(), Find<StackPanel>(root, "TabBar")).X) < .5 && Math.Abs(line.ActualWidth - tab.ActualWidth) < .5, "interrupted half way: the line ends under the last tab");
             Check(pages.All(p => p.Opacity == 1 && (p.RenderTransform as TranslateTransform ?? new TranslateTransform()).X == 0), "nothing stays faded or shifted");
             Click(Find<RadioButton>(root, "TabRules"));
@@ -1294,7 +1296,7 @@ namespace MoreBetter
             Click(Find<Button>(root, "StartButton"));
             Pump(50);
             Check(w.ToastMessage.Contains("ViGEmBus"), "missing driver: clear message");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Shoot(w, Path.Combine(folder, "drivers.png"));
             Check(All<Button>(Find<StackPanel>(root, "DriverList")).Count() == 4, "both drivers can be installed, or taken from their official page");
             w.Close();
@@ -1342,7 +1344,7 @@ namespace MoreBetter
             Func<ButtonGrid, bool> touch = g => All<ToggleButton>(g).First(k => (string)k.Content == "Touchpad").IsVisible;
 
             Check(!view.PlayStation && !w.Map.View.PlayStation && w.Map.LabelOf("L4") != null && Find<FrameworkElement>(root, "RearBox").IsVisible, "G7 Pro: Xbox drawing with its rear buttons");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Pump(50);
             Check(!Find<FrameworkElement>(root, "LightChoice").IsVisible && Find<TextBlock>(root, "LightHelp").Text.StartsWith("No known command"), "G7 Pro: says that its light can't be changed");
             pads.Vid = Models.Microsoft; pads.Product = 0x0B00;
@@ -1439,7 +1441,7 @@ namespace MoreBetter
             pads.Now = new Pad { RT = 255 };
             Check(WaitFor(() => outs.Last().Last.RY < -6000 && outs.Last().Last.RT == 255), "recoil sent to the game");
             pads.Now = new Pad();
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             pads.Gyro = new byte[63]; pads.Gyro[12] = 9;
             Click(Find<RadioButton>(root, "KindPlayStation"));
             Check(WaitFor(() => !w.Busy && outs.Last().Kind == PadKind.PlayStation && outs.Last().Motion != null && outs.Last().Motion[12] == 9), "and as a PS4 one, gyroscope included");
@@ -1571,11 +1573,16 @@ namespace MoreBetter
             installer.Go.Reset();
             Click(Find<Button>(root, "ToastAction"));
             Check(WaitFor(() => noteText.Text == "Downloading ViGEmBus: 45%") && !install.IsVisible, "progress shown");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Shoot(w, Path.Combine(folder, "2-installing.png"));
             w.Close();
             Pump(50);
             Check(w.IsVisible && w.ToastMessage.StartsWith("Wait for"), "closing waits for the end of the installation");
+            w.Config.StayOpen = true;
+            w.Quit();
+            Pump(50);
+            Check(w.IsVisible, "and so does Quit");
+            w.Config.StayOpen = false;
             installer.Go.Set();
             Check(WaitFor(() => !w.Installing) && installer.Asked.SequenceEqual(new[] { "ViGEmBus", "HidHide" }) && w.ToastMessage == "Installed: ViGEmBus + HidHide", "both installed one after the other");
             Pump(50);
@@ -1604,7 +1611,7 @@ namespace MoreBetter
             w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = hid, Installer = installer, CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } });
             root = (FrameworkElement)w.Content;
             ed = w.Editor.Root;
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Click(Find<RadioButton>(root, "ModeHidden"));
             w.Rules.Add(new Rule { Source = "KEY:97", Target = "A+LB", RateHz = 15 });
             w.Rules.Add(new Rule { Source = "PAD:R3", Mode = RuleMode.Macro, Macro = "A:50, -:50, B:80, X:60, Y:90, Touchpad:70" });
@@ -1631,7 +1638,7 @@ namespace MoreBetter
             Shoot(w, Path.Combine(folder, "6-ps4-macro.png"));
             w.Editor.Escape();
 
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             pads.Others.Add(new PadInfo { Slot = 2, Vid = Models.Microsoft, Pid = 0x0B12 });
             Pump(50);
             Check(Find<TextBlock>(root, "PadText").Text == "GameSir G7 Pro", "the model is shown: " + Find<TextBlock>(root, "PadText").Text);
@@ -1669,11 +1676,11 @@ namespace MoreBetter
             var line = Find<StackPanel>(root, "TabBar");
             foreach (var theme in Palette.Themes)
             {
-                Click(Find<RadioButton>(root, "TabOptions"));
+                Click(Find<RadioButton>(root, "TabApp"));
                 Click(All<RadioButton>(Find<Panel>(root, "ThemeList")).ElementAt(Array.IndexOf(Palette.Themes, theme)));
                 Pump(30);
                 Check(((SolidColorBrush)((Panel)root).Background).Color == Palette.Parse(theme.Bg) && ((SolidColorBrush)w.Background).Color == Palette.Parse(theme.Bg), "theme " + theme.Name + ": the whole window follows");
-                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(theme.Light ? 340 : 0);
+                Find<ScrollViewer>(root, "AppPage").ScrollToVerticalOffset(theme.Light ? 340 : 0);
                 Shoot(w, Path.Combine(folder, "7-" + theme.Id + "-options.png"));
                 Click(Find<RadioButton>(root, "TabSticks"));
                 Shoot(w, Path.Combine(folder, "7-" + theme.Id + "-sticks.png"));
@@ -1685,7 +1692,7 @@ namespace MoreBetter
             w.Edit(w.Rules[1]);
             Shoot(w, Path.Combine(folder, "7-light-macro.png"));
             w.Editor.Escape();
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabApp"));
             Click(All<RadioButton>(Find<Panel>(root, "ThemeList")).First());
             Click(All<RadioButton>(Find<Panel>(root, "AccentList")).ElementAt(5));
             Check(Palette.Get("Accent") == Palette.Parse(Palette.Accents[4]) && All<RadioButton>(Find<Panel>(root, "AccentList")).Count(r => r.IsChecked == true) == 1, "colour chosen among the ready-made ones");
@@ -1693,7 +1700,7 @@ namespace MoreBetter
             Pump(500);
             var kept = Config.Load(path);
             Check(kept.Theme == "original" && Math.Abs(Palette.Hue(Palette.Parse(kept.Accent)) - 265) < 2 && !All<RadioButton>(Find<Panel>(root, "AccentList")).Any(r => r.IsChecked == true), "a colour of your own, saved: " + kept.Accent);
-            Find<ScrollViewer>(root, "OptionsPage").ScrollToEnd();
+            Find<ScrollViewer>(root, "AppPage").ScrollToEnd();
             Shoot(w, Path.Combine(folder, "8-own-colour.png"));
 
             Func<Color> behind = () => ((SolidColorBrush)((Panel)root).Background).Color;
@@ -1712,13 +1719,13 @@ namespace MoreBetter
             {
                 Find<HueStrip>(root, "BackHue").Pick(shot[0]);
                 Find<HueStrip>(root, "BackShade").Pick(shot[1]);
-                Click(Find<RadioButton>(root, "TabOptions"));
-                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(520);
+                Click(Find<RadioButton>(root, "TabApp"));
+                Find<ScrollViewer>(root, "AppPage").ScrollToVerticalOffset(520);
                 Shoot(w, Path.Combine(folder, "8-back-" + shot[0] + "-options.png"));
                 Click(Find<RadioButton>(root, "TabRules"));
                 Shoot(w, Path.Combine(folder, "8-back-" + shot[0] + "-rules.png"));
             }
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabApp"));
             Click(All<RadioButton>(Find<Panel>(root, "ThemeList")).First());
             Check(behind() == Palette.Parse(Palette.Themes[0].Bg) && w.Config.Background == "" && backs()[0].IsChecked == true, "choosing a theme brings its own background back");
 
@@ -1744,7 +1751,7 @@ namespace MoreBetter
             w.Width = 1020; w.Height = 600;
             foreach (int y in new[] { 0, 420, 2000 })
             {
-                Find<ScrollViewer>(root, "OptionsPage").ScrollToVerticalOffset(y);
+                Find<ScrollViewer>(root, "AppPage").ScrollToVerticalOffset(y);
                 Shoot(w, Path.Combine(folder, "9-fr-small-" + y + ".png"));
             }
             Check(L.Missing.Count == 0, "no missing translation " + string.Join(" / ", L.Missing));
@@ -1966,7 +1973,7 @@ namespace MoreBetter
             string status = null;
             double cpu = -1, shownAfter = 0;
             int second = -1;
-            bool tucked = false, back = false;
+            bool tucked = false, back = false, away = false;
             Program.Run("MoreBetter-test", () =>
             {
                 w = new MainWindow(new Services(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings")) { Covered = x => true }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
@@ -1990,7 +1997,14 @@ namespace MoreBetter
                         WaitFor(() => again.HasExited, 8000);
                         second = again.HasExited ? again.ExitCode : -2;
                         back = WaitFor(() => w.IsVisible && w.WindowState == WindowState.Normal, 2000);
+                        w.Config.StayOpen = true;
                         w.Close();
+                        Pump(300);
+                        away = !w.IsVisible;
+                        again = Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--start-again") { UseShellExecute = false });
+                        WaitFor(() => again.HasExited, 8000);
+                        away &= WaitFor(() => w.IsVisible, 2000);
+                        w.Quit();
                     }));
                 };
                 return w;
@@ -2000,6 +2014,7 @@ namespace MoreBetter
             Check(cpu >= 0 && cpu < 10, "idle behind a game: " + cpu.ToString("0.0") + " % of one core");
             Check(tucked, "minimized next to the clock");
             Check(second == 0 && back, "starting the tool again brings the open window back");
+            Check(away, "closed with the background option: still there, back when started again, and Quit ends it");
         }
 
         static void Full(string folder)

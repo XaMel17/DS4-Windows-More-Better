@@ -221,7 +221,7 @@ namespace MoreBetter
             await StopAsync();
             try { services.Updater.Restart(exe, was); }
             catch (Exception e) { error = e; }
-            if (error == null) { Close(); return; }
+            if (error == null) { Quit(); return; }
             try { services.Updater.Undo(exe); }
             catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; }
             if (was) ToggleRun();

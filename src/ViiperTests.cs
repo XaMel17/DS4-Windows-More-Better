@@ -172,7 +172,7 @@ namespace MoreBetter
             var root = (FrameworkElement)w.Content;
             var box = Find<FrameworkElement>(root, "Ps5Box");
             var ps5 = Find<RadioButton>(root, "KindDualSense");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Pump(50);
             Check(!box.IsVisible && All<Button>(Find<StackPanel>(root, "DriverList")).Count() == 0, "nothing about PS5 until it is asked");
             Click(ps5);
@@ -203,7 +203,7 @@ namespace MoreBetter
             pads.Gyro = Moves(0, -90, 0, 0, 1, 0, new[] { 500, 500 });
             w = OpenWindow(services);
             root = (FrameworkElement)w.Content;
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Click(Find<Button>(root, "StartButton"));
             Check(WaitFor(() => !w.Busy && outs.Count == 1) && outs[0].Kind == PadKind.Xbox, "after the restart, still Xbox");
             Click(Find<RadioButton>(root, "KindDualSense"));

@@ -72,7 +72,7 @@ namespace MoreBetter
                 bool gone = mine != null && mine.HasExited;
                 if (!gone && waited.ElapsedMilliseconds < StartMs) { Thread.Sleep(50); continue; }
                 End();
-                throw new InvalidOperationException(L.T("VIIPER doesn't start. Choose PS4 in Options."));
+                throw new InvalidOperationException(L.T("VIIPER doesn't start. Choose PS4 in the Controllers tab."));
             }
         }
 
@@ -199,7 +199,7 @@ namespace MoreBetter
         public ViiperPad(Viiper server)
         {
             this.server = server;
-            if (!server.HasServer || !server.HasDriver) throw new InvalidOperationException(L.T("The PS5 controller needs VIIPER and usbip-win2. Install them in Options, or choose PS4 there."));
+            if (!server.HasServer || !server.HasDriver) throw new InvalidOperationException(L.T("The PS5 controller needs VIIPER and usbip-win2. Install them in the Controllers tab, or choose PS4 there."));
             server.Enter();
             try
             {
@@ -212,7 +212,7 @@ namespace MoreBetter
                 var waited = Stopwatch.StartNew();
                 while (server.Shown <= before)
                 {
-                    if (waited.ElapsedMilliseconds > ArriveMs) throw new InvalidOperationException(L.T("Windows doesn't show the PS5 controller. Restart Windows, or choose PS4 in Options."));
+                    if (waited.ElapsedMilliseconds > ArriveMs) throw new InvalidOperationException(L.T("Windows doesn't show the PS5 controller. Restart Windows, or choose PS4 in the Controllers tab."));
                     Thread.Sleep(50);
                 }
             }

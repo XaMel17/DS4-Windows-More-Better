@@ -138,7 +138,7 @@ namespace MoreBetter
             Click(Find<Button>(root, "StartButton"));
             Check(WaitFor(() => outs.Count == 1 && !w.Busy), "started with a PS5 controller");
             var sides = new[] { new Pad { LX = short.MinValue, RX = short.MinValue }, new Pad { LY = short.MinValue, RY = short.MinValue }, new Pad { LX = short.MinValue, LY = short.MinValue, RX = short.MinValue, RY = short.MinValue }, new Pad { LX = 32767, LY = 32767, RX = 32767, RY = 32767 } };
-            foreach (var tab in new[] { "TabRules", "TabSticks", "TabTriggers", "TabMotion", "TabOptions" })
+            foreach (var tab in new[] { "TabRules", "TabSticks", "TabTriggers", "TabMotion", "TabControllers", "TabApp" })
             {
                 Click(Find<RadioButton>(root, tab));
                 foreach (var p in sides) { pads.Now = p; Pump(90); }

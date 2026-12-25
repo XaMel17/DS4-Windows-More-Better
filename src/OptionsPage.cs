@@ -433,6 +433,7 @@ namespace MoreBetter
             ColourCaption();
             autoStart.IsChecked = config.StartOnOpen;
             toTray.IsChecked = config.MinimizeToTray;
+            stayOpen.IsChecked = config.StayOpen;
             Get<RadioButton>(config.ShowMap ? "ViewMap" : "ViewList").IsChecked = true;
             Localize();
             if (state == RunState.Running) await Restart();

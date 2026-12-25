@@ -319,7 +319,7 @@ namespace MoreBetter
             w.ChooseSlot(4);
             Pump(50);
             Check(Labels.HeldPlayStation && Find<GamepadView>(root, "PadView").PlayStation, "a PS5 one chosen: its drawing");
-            Click(Find<RadioButton>(root, "TabOptions"));
+            Click(Find<RadioButton>(root, "TabControllers"));
             Pump(50);
             Check(Find<StackPanel>(root, "PadRows").Children.Count == 3 && Find<FrameworkElement>(root, "PadPlaces").IsVisible, "options: one line for each");
             Shoot(w, Path.Combine(folder, "2-options.png"));

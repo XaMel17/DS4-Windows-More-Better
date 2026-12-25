@@ -26,7 +26,9 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![Gyroscope and touchpad of a PS5 controller](motion.png)
 
-![Options with a PS5 controller](options.png)
+![The page of the controllers, with a PS5 one](options.png)
+
+![The page of the tool](app.png)
 
 ## What it does
 
@@ -57,7 +59,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Motion server for emulators (Cemuhook protocol)
 - Response time shown live, in milliseconds, and PS4 and PS5 controllers taken from 250 to 1000 messages per second by cable with one button
 - Battery level, with a warning when it is low
-- Can open with Windows, next to the clock
+- Can start with Windows, and keep running next to the clock when its window is closed
 - Stops drawing when a game covers its window, so it can stay open
 - Five themes, any background colour and any accent colour
 - Exact values sent by the controller, to check a stick or a trigger
@@ -77,7 +79,7 @@ To build it yourself, run `build.cmd`. It uses the C# compiler that comes with W
 
 The drivers are [ViGEmBus](https://github.com/nefarius/ViGEmBus), which creates the virtual controller, and [HidHide](https://github.com/nefarius/HidHide), which hides the real one and is only needed for the completely hidden mode. The tool downloads the official installers and checks their SHA-256 before running them. They can also be installed by hand.
 
-PS5 output needs two more programs, which the tool only offers when you choose PS5 in Options:
+PS5 output needs two more programs, which the tool only offers when you choose PS5 in the Controllers tab:
 
 - [VIIPER](https://github.com/Alia5/VIIPER) makes the controller. It is kept in the settings folder, started when needed and only reachable from this PC.
 - [usbip-win2](https://github.com/vadimgrn/usbip-win2) is its driver. While it is being installed all USB devices restart, and Windows must restart afterwards. It is recent and some games with an anti-cheat may refuse it.
@@ -88,7 +90,7 @@ They come from their official pages, with the same SHA-256 check. For everything
 
 Any controller that Windows treats as an Xbox controller should work, on any USB port: plug it in and it is detected.
 
-With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. Options has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
+With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. The Controllers tab has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
 DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360, a PS4 or a PS5 controller. With the last two, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
@@ -99,7 +101,7 @@ DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetoo
 
 The next times, any button of the Joy-Con is enough. If it was used with the console in between, do step 2 again. If nothing comes, remove it in the Bluetooth settings of Windows first: the tool only removes one that is asking to be paired again.
 
-The two of them make one controller. One alone is held sideways. For two players with one each, turn on the switch in Options. Joy-Con 2 are not supported.
+The two of them make one controller. One alone is held sideways. For two players with one each, turn on the switch in the Controllers tab. Joy-Con 2 are not supported.
 
 ### Switch Pro Controller and PS3
 
@@ -137,7 +139,7 @@ With several controllers, each one is hidden on its own. If one is slow to appea
 
 ## Response time
 
-Options, Response time shows one number, live: the average time between a press and the moment the game receives it. It adds half the time between two messages of the controller to the time taken by the tool. What happens inside the controller, in the game and on the screen can't be measured from there.
+In the Controllers tab, Response time shows one number, live: the average time between a press and the moment the game receives it. It adds half the time between two messages of the controller to the time taken by the tool. What happens inside the controller, in the game and on the screen can't be measured from there.
 
 The tool itself has nothing to set. It looks at the controller about twice per millisecond, and PS4, PS5 and Switch ones wake it up as soon as they send something. On the development PC it adds 0.3 ms on average with an Xbox controller, and less than 0.1 ms with the others, measured with simulated ones.
 
@@ -252,7 +254,8 @@ The wheel is a window drawn over the game. Nothing is added to the game itself, 
 ## Good to know
 
 - Made on Windows 11.
-- If something goes wrong, Options has a button that copies a short report with the controller, the drivers and the mode in use.
+- To play without the window: in the App tab, turn on "Start with Windows", "Start my rules automatically" and "Keep running when I close the window". The tool stays next to the clock. Right-click its icon to stop it or quit.
+- If something goes wrong, the App tab has a button that copies a short report with the controller, the drivers and the mode in use.
 - Some online games forbid turbo, macros and recoil rules and can ban you for using them. Check the rules of your game.
 - Settings are stored in `C:\ProgramData\DS4 Windows More Better`. Those of G7 Pro Turbo are taken over the first time.
 

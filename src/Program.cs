@@ -7,7 +7,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("DS4 Windows More Better")]
 [assembly: AssemblyProduct("DS4 Windows More Better")]
-[assembly: AssemblyVersion("7.3.1.0")]
+[assembly: AssemblyVersion("7.4.0.0")]
 // Without this, WPF imitates .NET 4.0 and is blurry on a second screen.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
@@ -70,7 +70,7 @@ namespace MoreBetter
                     if (!EventWaitHandle.TryOpenExisting(signal, out other))
                     {
                         L.Use(System.IO.File.Exists(System.IO.Path.Combine(Services.DefaultFolder, "config.json")) ? ReadLanguage(Services.DefaultFolder) : ReadLanguage(Services.OldFolder));
-                        MessageBox.Show(L.T("Another version is still open. Close its window, then start this one again."), MainWindow.AppName);
+                        MessageBox.Show(L.T("Another version is still open, maybe next to the clock. Quit it, then start this one again."), MainWindow.AppName);
                         return 1;
                     }
                     AllowSetForegroundWindow(-1);

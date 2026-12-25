@@ -449,7 +449,7 @@ namespace MoreBetter
     {
         public bool HideRealController = true;
         public string Language = L.English;
-        public bool StartOnOpen, MinimizeToTray, ShowMap;
+        public bool StartOnOpen, MinimizeToTray, StayOpen, ShowMap;
         // Games see a PS4 controller instead of an Xbox 360 one, or a PS5 one when both are set.
         public bool PlayStation, DualSense;
         // The controller shown by the window when there are several, empty for the first one.

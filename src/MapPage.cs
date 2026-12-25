@@ -53,7 +53,8 @@ namespace MoreBetter
                 var free = GamepadView.MoreNames.FirstOrDefault(n => RearSignal(n) == null);
                 if (free == null) Toast(L.T("Eight extra buttons at most."), isProblem: true); else Learn(new[] { free }, false);
             };
-            foreach (var t in tabs) t.SizeChanged += (s, e) => MoveTabLine();
+            foreach (var t in tabs) t.SizeChanged += (s, e) => SpaceTabs();
+            ((FrameworkElement)tabBar.Parent).SizeChanged += (s, e) => SpaceTabs();
             ShowLook();
             ShowPage();
         }
@@ -106,6 +107,17 @@ namespace MoreBetter
             if (!animate) return;
             if (page != before) Motion.Enter(pages[page], page > before ? 28 : -28, 0);
             else if (wasMap != shownMap) Motion.Enter(shownMap ? map : Get<FrameworkElement>("RuleScroll"), 0, 14);
+        }
+
+        // Closer together when the window is small or the words are long.
+        void SpaceTabs()
+        {
+            double room = ((FrameworkElement)tabBar.Parent).ActualWidth, used = tabs.Sum(t => t.ActualWidth);
+            if (room <= 0 || used <= 0) return;
+            double gap = Math.Max(8, Math.Min(26, Math.Floor((room - used) / (tabs.Length - 1))));
+            for (int i = 0; i < tabs.Length; i++) tabs[i].Margin = new Thickness(0, 0, i < tabs.Length - 1 ? gap : 0, 0);
+            tabBar.UpdateLayout();
+            MoveTabLine();
         }
 
         void MoveTabLine()
