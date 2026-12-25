@@ -448,6 +448,15 @@ namespace MoreBetter
             return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging }).ToList();
         }
 
+        public string[] UnitsOf(int slot)
+        {
+            var p = At(slot);
+            var pair = p as JoyPair;
+            return p == null ? new[] { "", "" } : new[] { CodeOf(p.Path), CodeOf(pair != null ? pair.Right.Path : p.Path) };
+        }
+
+        static string CodeOf(string path) { return DeviceTree.Code(DeviceTree.OwnNumber(DeviceTree.Unit(Hid.DeviceOf(path)))); }
+
         IHidPad At(int slot) { return shown.FirstOrDefault(p => p.Slot == slot); }
         public bool TryRead(int slot, out Pad pad) { var p = At(slot); if (p != null) return p.TryRead(out pad); pad = new Pad(); return false; }
         public byte[] Motion(int slot) { var p = At(slot); return p == null ? null : p.Motion; }

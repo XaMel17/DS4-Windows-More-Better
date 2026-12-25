@@ -42,6 +42,12 @@ namespace MoreBetter
         // Reads the buttons that only this tool knows.
         public IEars Ears;
         public string EarsKey = "";
+        // Which one of its model it is, for each stick, and the corrections of the sticks. See StickWear.
+        public string[] Units = { "", "" };
+        public string UnitsKey;
+        public int UnitTries;
+        public StickWear[] Wear = new StickWear[2];
+        public bool DriftTold;
         public int Slot { get { return Host != null ? Host.Slot : Gone ? -1 : Pad.Slot; } }
     }
 
@@ -122,7 +128,8 @@ namespace MoreBetter
             if (chosen != null && !seats.Contains(chosen) && chosen.Setup.Id.Length > 0) keep = chosen.Setup.Id;
             if (chosen == null || !seats.Contains(chosen)) Choose(seats.FirstOrDefault(IsWanted) ?? seats.FirstOrDefault(), false);
             else if (!IsWanted(chosen) && !EditorOpen) { var wanted = seats.FirstOrDefault(IsWanted); if (wanted != null) Choose(wanted, false); }
-            foreach (var s in seats) Listen(s);
+            foreach (var s in seats) { Listen(s); Mend(s); }
+            ShowDrift();
             FollowSearch(list, now);
             raw.Follow(seats.Where(s => s.Slot >= 0).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
@@ -200,6 +207,7 @@ namespace MoreBetter
             if (byHand && s.Setup.Id.Length > 0) config.Controller = s.Setup.Id;
             if (s == chosen) return;
             if (EditorOpen) editor.Leave();
+            if (DriftOpen) { if (byHand) LeaveDrift(); else DriftLost(); }
             StopLearning();
             chosen = s;
             if (s != null) Open(s);
@@ -234,6 +242,7 @@ namespace MoreBetter
             made.Asked += r => Dispatcher.BeginInvoke(new Action(() => Do(s, r)));
             made.Adjusted += (r, n) => Dispatcher.BeginInvoke(new Action(() => RecoilAdjusted(r, n)));
             made.Server = server;
+            made.Wear = s.Wear;
             made.SetProfile(ProfileOf(s), config.Profiles);
         }
 

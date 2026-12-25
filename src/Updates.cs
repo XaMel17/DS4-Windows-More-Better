@@ -25,7 +25,7 @@ namespace MoreBetter
     // Newer versions, from the page of the project on GitHub.
     public class Updater
     {
-        internal const string After = "--after", Owner = "https://github.com/XaMel17/", Project = "G7-Pro-Macro";
+        internal const string After = "--after", Owner = "https://github.com/XaMel17/", Project = "DS4-Windows-More-Better";
         const string Latest = "https://api.github.com/repos/XaMel17/" + Project + "/releases/latest";
 
         // Null when nothing was ever published.

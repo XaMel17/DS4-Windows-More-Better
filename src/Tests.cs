@@ -32,6 +32,8 @@ namespace MoreBetter
     // --several report.txt    several simulated controllers at the same time
     // --paddles report.txt    buttons of unknown controllers, with simulated messages
     // --model report.txt      the controller in three dimensions, as pictures
+    // --drift report.txt      worn sticks measured and corrected, with simulated ones
+    // --driftwords report.txt every step of the measurement in every language
     // --hands report.txt      types F24 and moves the mouse by a few pixels, for real
     // --sony report.txt       real ViGEmBus: a virtual PS4 controller read as a real one
     // --start report.txt      real start-up, second launch, tray, idle cost
@@ -75,6 +77,8 @@ namespace MoreBetter
                     case "--fine": FineSettings(); break;
                     case "--joycon": JoyCons(Path.GetDirectoryName(args[1])); break;
                     case "--new": NewPages(Path.GetDirectoryName(args[1])); break;
+                    case "--drift": Drift(Path.GetDirectoryName(args[1])); break;
+                    case "--driftwords": DriftWords(Path.GetDirectoryName(args[1])); break;
                     case "--nearby": RealNearby(); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
                     case "--options": Options(Path.GetDirectoryName(args[1])); break;
@@ -546,6 +550,8 @@ namespace MoreBetter
             public bool Wireless;
             public byte[] Gyro;
             public FakePads() { Direct = new FakeDirect(); }
+            public readonly Dictionary<int, string> Units = new Dictionary<int, string>(); // the number of each controller
+            public override string[] UnitsOf(PadInfo pad, string told) { string u; lock (Units) if (!Units.TryGetValue(pad.Slot, out u)) u = ""; return new[] { u, u }; }
             public override byte[] Motion(int slot) { return Gyro ?? base.Motion(slot); }
             public int Shake;
             readonly Dictionary<int, int> shaken = new Dictionary<int, int>();
@@ -653,8 +659,7 @@ namespace MoreBetter
 
         static void Interface(string folder)
         {
-            IntPtr keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true);
-            if (keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
+            var keys = RearKeys();
             var work = Path.Combine(folder, "app");
             Directory.CreateDirectory(work);
             var path = Path.Combine(work, "config.json");
@@ -1067,8 +1072,7 @@ namespace MoreBetter
 
         static void Look(string folder)
         {
-            IntPtr keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true);
-            if (keys == IntPtr.Zero) throw new InvalidOperationException("G7 Pro missing or not in advanced mode.");
+            var keys = RearKeys();
             var work = Path.Combine(folder, "app");
             Directory.CreateDirectory(work);
             var path = Path.Combine(work, "config.json");
@@ -1984,6 +1988,15 @@ namespace MoreBetter
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetRawInputDeviceList(byte[] list, ref uint count, uint size);
         [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetRawInputDeviceInfoW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         static extern uint GetDeviceName(IntPtr h, uint cmd, char[] data, ref uint size);
+
+        // The keys sent by the rear buttons of the G7 Pro, or simulated ones.
+        static IntPtr RearKeys()
+        {
+            var keys = FindRaw("VID_3537&PID_6700&MI_01&COL01", 1, true);
+            if (keys != IntPtr.Zero) return keys;
+            report.Add("note  no G7 Pro in advanced mode: its rear buttons are simulated");
+            return RawInput.Simulated = new IntPtr(0x7FFF0001);
+        }
 
         static IntPtr FindRaw(string text, uint type, bool wanted)
         {

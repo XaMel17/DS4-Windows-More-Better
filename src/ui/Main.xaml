@@ -167,6 +167,16 @@
 
     <ScrollViewer x:Name="SticksPage" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
       <StackPanel Margin="0,0,24,80">
+        <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14">
+          <DockPanel>
+            <Button x:Name="FindDrift" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            <CheckBox x:Name="UseDrift" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip="Correct the drift" AutomationProperties.Name="Correct the drift"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="DriftTitle" Style="{StaticResource H2}" Text="Stick drift"/>
+              <TextBlock x:Name="DriftText" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
         <UniformGrid Columns="2">
           <ContentControl x:Name="LeftStick" Focusable="False" Margin="0,0,6,0"/>
           <ContentControl x:Name="RightStick" Focusable="False" Margin="6,0,0,0"/>
@@ -412,6 +422,7 @@
     </ScrollViewer>
     </Grid>
     <ContentControl x:Name="EditorHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
+    <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
 
     <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="640" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="16,8,8,8" Visibility="Collapsed" Opacity="0">
       <Border.RenderTransform><TranslateTransform Y="16"/></Border.RenderTransform>

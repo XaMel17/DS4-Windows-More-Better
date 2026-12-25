@@ -67,6 +67,8 @@ namespace MoreBetter
         public void Centre() { centre = true; }
         volatile bool centre;
         public Profile Layer { get { return layer; } }
+        // Corrections of the two sticks, or null.
+        public volatile StickWear[] Wear;
         public bool GyroOff { get { return aim.GyroOff; } }
         public System.Windows.Media.Color? GameLight { get { lock (padGate) return pad.Light; } }
 
@@ -276,6 +278,7 @@ namespace MoreBetter
                 byte[] lastMotion = null;
                 var shaper = new Shaper();
                 var steady = new Steady();
+                var mender = new Mender();
                 var keys = new HashSet<Btn>();
                 double nextScan = 0;
                 bool wasConnected = slot >= 0, waitRelease = false;
@@ -296,6 +299,7 @@ namespace MoreBetter
                         strangers.Clear();
                         strangers.UnionWith(pads.List().Select(p => p.Slot));
                     }
+                    if (!addOnly && slot >= 0) mender.Fix(Wear, ref input);
                     if (now < ownUntil && now >= nextOwn && pad.UsesSlot) FindOwn(now);
                     var signals = extras();
                     if (muted) waitRelease = true;

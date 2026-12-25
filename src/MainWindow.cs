@@ -30,6 +30,7 @@ namespace MoreBetter
         public Installer Installer = new Installer();
         public Func<int> FrontProcess = MainWindow.ReadFrontProcess;
         public Func<IntPtr, bool> Covered = MainWindow.IsCovered;
+        public bool Alone; // for the tests: what the user does in other windows changes nothing
         public Func<int, string> ProcessName = MainWindow.ReadProcessName;
         public Func<Dictionary<string, string>> Programs = MainWindow.ReadPrograms;
         public Func<IHands> NewHands = () => new WindowsHands();
@@ -226,6 +227,7 @@ namespace MoreBetter
             BuildMap();
             BuildExtras();
             BuildOptions();
+            BuildDrift();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
 
@@ -283,6 +285,8 @@ namespace MoreBetter
             Get<Button>("LanguageChoice").Content = Ui.WithArrow(L.NameOf(L.Language));
             foreach (var c in cards.Cast<Card>().Concat(triggerCards)) c.Localize();
             L.Refresh(motion.Root);
+            L.Refresh(driftPage.Root);
+            shownDrift = "";
             ShowExtras();
             Get<TextBlock>("FolderText").Text = services.Folder + "\n" + L.T("The program is a single file: move it wherever you like, your settings follow.");
             BuildDrivers();
@@ -422,7 +426,7 @@ namespace MoreBetter
         protected override void OnDeactivated(EventArgs e)
         {
             base.OnDeactivated(e);
-            if (EditorOpen) editor.Unfocused();
+            if (EditorOpen && !services.Alone) editor.Unfocused();
         }
 
         protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -433,10 +437,11 @@ namespace MoreBetter
             int page = e.Key - Key.D1;
             if (EditorOpen && editor.Capturing && e.Key != Key.Escape) { e.Handled = true; return; }
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-            if (e.Key == Key.Escape && EditorOpen) editor.Escape();
+            if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
+            else if (e.Key == Key.Escape && EditorOpen) editor.Escape();
             else if (e.Key == Key.S && ctrl && EditorOpen) editor.Save();
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
-            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) tabs[page].IsChecked = true;
+            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
             else { base.OnPreviewKeyDown(e); return; }
             e.Handled = true;
@@ -563,12 +568,21 @@ namespace MoreBetter
             UpdateStatus();
         }
 
-        Pad ReadPad()
+        Pad ReadRaw()
         {
             int s = Slot;
             Pad p;
             return s >= 0 && pads.TryRead(s, out p) ? p : new Pad();
         }
+
+        // As the engine reads it: a worn stick is corrected before anything else.
+        Pad ReadPad()
+        {
+            var p = ReadRaw();
+            if (chosen != null && !Simple) mender.Fix(chosen.Wear, ref p);
+            return p;
+        }
+        readonly Mender mender = new Mender();
 
         void Tick()
         {
@@ -600,9 +614,10 @@ namespace MoreBetter
             // Drawing the controller costs the most: not done for a window that a game hides.
             bool visible = IsVisible && WindowState != WindowState.Minimized && (IsActive || !services.Covered(new WindowInteropHelper(this).Handle));
             ShowLightNow(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null ? 16 : !visible ? LightMoves ? 60 : 250 : IsActive || EditorOpen ? 16 : 50);
-            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen ? 16 : !visible ? LightMoves ? 60 : 250 : IsActive || EditorOpen ? 16 : 50);
+            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen);
             WatchFinder(now);
+            if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
             if (!visible) return;
 
             ShowDots();
@@ -617,13 +632,14 @@ namespace MoreBetter
             bool connected = Slot >= 0;
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
             if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(raw.DownAt(Slot))); }
-            if (pages[4].IsVisible && readings.IsVisible) ShowReadings(connected, now, input);
+            if (pages[4].IsVisible && readings.IsVisible) ShowReadings(connected, now, ReadRaw());
             if (pages[2].IsVisible) { triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }
             var down = raw.DownAt(Slot);
             if (map.IsVisible) map.Show(connected, input, sent, output, now, RearDown(down));
             else { padView.Show(connected, input, sent, output, now); padView.ShowRear(RearDown(down)); }
             foreach (var c in rearChips) Highlight(c.Value, down.Contains(c.Key));
             foreach (var l in lights) l.Value.Fill = Ui.Brush(h != null && h.IsActive(l.Key) ? "Accent" : "LineStrong");
+            WatchDrift(now, input);
         }
 
         static void Highlight(Border chip, bool on)
@@ -735,6 +751,7 @@ namespace MoreBetter
         void ShowEditor(bool show)
         {
             bool was = EditorOpen;
+            LeaveDrift();
             StopLearning();
             editorHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             pagesBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;

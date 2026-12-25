@@ -43,6 +43,7 @@ namespace MoreBetter
                 NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
                 Covered = x => false;
+                Alone = true;
                 AskProgram = w => Program;
                 Launch = (path, once) => Launched.Add(path + (once ? " once" : ""));
                 WithWindows = () => Opens;

@@ -14,6 +14,7 @@ namespace MoreBetter
             TriggerLevels();
             SecondActions();
             FineSticks();
+            DriftMath();
             FineMotion();
             FineTouch();
             FineMouse();
@@ -311,8 +312,8 @@ namespace MoreBetter
         static void Updating()
         {
             var mine = Updater.Mine;
-            Func<string, string, string> page = (tag, files) => "{\"tag_name\":\"" + tag + "\",\"html_url\":\"https://github.com/XaMel17/G7-Pro-Macro/releases/tag/x\",\"assets\":[" + files + "]}";
-            string good = "{\"name\":\"DS4.exe\",\"size\":9,\"browser_download_url\":\"https://github.com/XaMel17/G7-Pro-Macro/releases/download/x/DS4.exe\",\"digest\":\"sha256:" + new string('a', 64) + "\"}";
+            Func<string, string, string> page = (tag, files) => "{\"tag_name\":\"" + tag + "\",\"html_url\":\"https://github.com/XaMel17/DS4-Windows-More-Better/releases/tag/x\",\"assets\":[" + files + "]}";
+            string good = "{\"name\":\"DS4.exe\",\"size\":9,\"browser_download_url\":\"https://github.com/XaMel17/DS4-Windows-More-Better/releases/download/x/DS4.exe\",\"digest\":\"sha256:" + new string('a', 64) + "\"}";
             var next = Updater.Read(page("v" + (mine.Major + 1) + ".0", "{\"name\":\"notes.txt\",\"size\":1,\"browser_download_url\":\"https://github.com/XaMel17/x\"}," + good));
             Check(Updater.IsNewer(next) && next.Address.EndsWith("/DS4.exe") && next.Bytes == 9 && next.Sha256 == new string('A', 64), "newer version found on the page");
             Check(!Updater.IsNewer(Updater.Read(page("v" + mine.ToString(2), good))) && !Updater.IsNewer(Updater.Read(page("v1.0", good))) && Updater.Read(page("latest", good)) == null && !Updater.IsNewer(null), "the same version or an older one: nothing to do");

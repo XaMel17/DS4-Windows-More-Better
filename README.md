@@ -14,6 +14,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![List of rules](screenshot.png)
 
+![Stick drift measured and corrected](drift.png)
+
 ![Three controllers at the same time](several.png)
 
 ![Recoil rule](recoil.png)
@@ -28,6 +30,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 - A view of the controller that tells what each button does, click one to change it. It takes the shape of the one plugged in: Xbox, PS5 or Joy-Con
 - Joy-Con connected over Bluetooth from the tool, with one button
+- Stick drift: a few movements show how each stick is worn, then it is corrected, and the tool remembers it for that controller
 - Several controllers at the same time, each with its own profile and its own virtual controller
 - Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
@@ -36,7 +39,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Recoil rules: choose a strength, and change it with the D-pad while you play
 - Special actions: change profile, keep another profile on while a button is held, start a program, show the battery, recentre the gyroscope, take a picture or a video with Windows, turn the controller off
 - Short, long and double presses, combinations of up to three buttons, and rules that only work while another button is held
-- Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, correction of a worn centre, inversion and swap
+- Stick dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
 - Trigger range, response, instant trigger, a second action when it is pressed all the way, vibration up to 200%
 - Filter for a worn button that presses twice, speed of the mouse moved by buttons, and a profile that only sends keys and mouse
@@ -58,11 +61,13 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ## Setup
 
-1. Run `build.cmd`. It uses the C# compiler that comes with Windows and creates `DS4 Windows More Better.exe`.
+1. Download the program from the [releases](https://github.com/XaMel17/DS4-Windows-More-Better/releases/latest). It is a single file. The program is not signed, so Windows can show a warning the first time.
 2. Open it. If a driver is missing, click Install and accept the Windows prompt.
 3. For the rear buttons, open GameSir Nexus, assign Numpad 1, 2, 3 and 4 to L4, R4, L5 and R5, then close Nexus. The controller remembers it, so this is done once. Not needed while the gyroscope of the G7 Pro is turned on, see below.
 4. If the rear buttons are not seen, hold View + X for 3 seconds to leave standard mode.
 5. Add a rule and click Start.
+
+To build it yourself, run `build.cmd`. It uses the C# compiler that comes with Windows, there is nothing to install.
 
 The drivers are [ViGEmBus](https://github.com/nefarius/ViGEmBus), which creates the virtual controller, and [HidHide](https://github.com/nefarius/HidHide), which hides the real one and is only needed for the completely hidden mode. The tool downloads the official installers and checks their SHA-256 before running them. They can also be installed by hand.
 
@@ -91,7 +96,11 @@ PS3 controllers need the [DsHidMini](https://github.com/nefarius/DsHidMini) driv
 
 ### What has been tested
 
-Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for Joy-Con, their connection over Bluetooth, the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
+The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats. The same goes for the Pro Controller and PS3 controllers: nobody has tried them with this tool on real ones yet.
+
+A real pair of Joy-Con has been used as one controller: connection in one click, buttons, movements in 3D and vibration.
+
+The correction of stick drift has been tested with simulated worn sticks, not with a worn controller yet.
 
 The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
@@ -106,6 +115,20 @@ The colour of the Xbox button on the G7 Pro cannot be changed: no known command 
 **Completely hidden** hides the real controller, so games only see the virtual one. Every setting works. If the game was already running, unplug the controller and plug it back in once. Over Bluetooth, turn it off and on again.
 
 **Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once. PlayStation and Switch controllers over Bluetooth work better in the hidden mode: once the tool reads their movements, some games no longer understand them directly.
+
+## Stick drift
+
+Open Sticks and click Measure and correct. For each stick:
+
+1. Let go of it for a second.
+2. Push it to each side shown on the screen and let it snap back. A worn stick does not stop at the same place each time.
+3. Turn it slowly all the way around, against the edge.
+
+The tool then tells where the stick rests, how far apart its stops are, whether it trembles and whether a side stays short. Games get the real middle, the smallest dead zone that hides the wear, and the full range on every side.
+
+The correction belongs to the controller, not to the profile. It is saved, and comes back each time this controller is connected. Joy-Con, PS4 and PS5 controllers over Bluetooth, and USB controllers that have a serial number are told apart, even two of the same model. The settings only keep a short code made from that number. A controller without one is known by its model.
+
+The tool has to be started, in the completely hidden mode. If a stick moves on its own while the window is open, the tool offers to measure it. No setting can repair a stick that no longer says where it is.
 
 ## Recoil
 

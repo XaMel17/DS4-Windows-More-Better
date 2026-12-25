@@ -544,9 +544,12 @@ namespace MoreBetter
             return usages.Take(ok ? (int)n : 0);
         }
 
+        internal static IntPtr Simulated; // for the tests: the keys of a G7 Pro that is not plugged in
+
         Source Describe(IntPtr device)
         {
             var s = new Source();
+            if (device != IntPtr.Zero && device == Simulated) { s.Vid = Models.GameSir; s.Pid = 0x6700; s.Unit = "simulated"; s.Owner = OwnerOf(s); return s; }
             uint size = 0;
             GetRawInputDeviceInfo(device, 0x20000007, null, ref size);
             if (size == 0) return s;

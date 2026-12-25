@@ -452,6 +452,8 @@ namespace MoreBetter
         // The controller shown by the window when there are several, empty for the first one.
         public string Controller = "";
         public List<PadSetup> Pads = new List<PadSetup>();
+        // Corrections of worn sticks, one for each stick of each controller.
+        public List<StickWear> Worn = new List<StickWear>();
         public string Theme = "", Accent = "";
         // Light bar of PS4 and PS5 controllers, empty to leave it alone. See LightShow.
         public string Light = "";
@@ -500,6 +502,8 @@ namespace MoreBetter
             Rear = Clean(Rear);
             Pads = (Pads ?? new List<PadSetup>()).Where(p => p != null && !string.IsNullOrEmpty(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
             foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; }
+            Worn = (Worn ?? new List<StickWear>()).Where(w => w != null && w.IsValid()).ToList();
+            foreach (var w in Worn) { w.Id = w.Id ?? ""; w.Unit = w.Unit ?? ""; w.On = w.On ?? ""; }
             Window = Window ?? new double[0];
             Controller = Controller ?? "";
             AskedOn = AskedOn ?? "";

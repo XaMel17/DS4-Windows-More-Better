@@ -172,6 +172,14 @@ namespace MoreBetter
         public int GyroSlot { get { return gyroSlot; } set { gyroSlot = value; } }
         bool HasGyro(int slot) { int g = gyroSlot; return slot < HidPads.FirstSlot && (g < 0 || g == slot); }
 
+        // Codes of the left and right sticks, which are two controllers for a pair of Joy-Con. See DeviceTree.CodeOf.
+        public virtual string[] UnitsOf(PadInfo pad, string told)
+        {
+            if (!pad.UsesSlot) return sony.UnitsOf(pad.Slot);
+            var one = DeviceTree.CodeOf(pad.Vid, pad.Pid, told);
+            return new[] { one, one };
+        }
+
         // Two Joy-Con for two players.
         public virtual bool Apart { set { sony.Apart = value; } }
 
@@ -247,6 +255,41 @@ namespace MoreBetter
             if (!TryId(id, out vid, out pid)) return id;
             for (var up = Parent(id); up != null && TryId(up, out v, out p) && (v == vid || vid == Models.Microsoft && pid == Models.AnyXboxOne); up = Parent(up)) { id = up; vid = v; pid = p; }
             return id;
+        }
+
+        static readonly Regex Address = new Regex(@"^BTHENUM\\.*&([0-9A-F]{12})_C[0-9A-F]{8}$|^BTHLEDEVICE\\[^\\]*_([0-9A-F]{12})\\", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // The number that a device gives as its own. Windows makes one up from its place, with "&" in it, when there is none.
+        internal static string OwnNumber(string id)
+        {
+            if (id == null) return "";
+            var m = Address.Match(id);
+            if (m.Success) return (m.Groups[1].Value + m.Groups[2].Value).ToUpperInvariant();
+            var last = id.Substring(id.LastIndexOf('\\') + 1);
+            return !id.StartsWith(@"USB\", StringComparison.OrdinalIgnoreCase) || last.Contains('&') || last.Length < 6 ? "" : last;
+        }
+
+        // Enough to know it again, without writing its address down.
+        internal static string Code(string number)
+        {
+            if (string.IsNullOrEmpty(number)) return "";
+            using (var hash = System.Security.Cryptography.SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes("stick " + number)), 0, 4).Replace("-", "").ToLowerInvariant();
+        }
+
+        // The controllers of this product that are plugged in or connected over Bluetooth.
+        static List<string> Present(int vid, int pid)
+        {
+            int v, p;
+            var usb = Known(@"USB\VID_" + vid.ToString("X4") + "&PID_" + pid.ToString("X4"), true);
+            return usb.Count > 0 ? usb : Known("BTHLEDEVICE", true).Where(d => TryId(d, out v, out p) && v == vid && p == pid).GroupBy(OwnNumber).Select(g => g.First()).ToList();
+        }
+
+        // "told" is the device that raw input found for this controller, when there are two alike. Null while nobody knows which one it is.
+        public static string CodeOf(int vid, int pid, string told)
+        {
+            var all = Present(vid, pid);
+            if (all.Count > 1 && told == null) return all.All(d => OwnNumber(d).Length == 0) ? "" : null;
+            return Code(OwnNumber(all.Count > 1 ? told : all.FirstOrDefault()));
         }
 
         // A device made by a program hangs straight from the root. A real one goes through the USB controller of the PC first.
