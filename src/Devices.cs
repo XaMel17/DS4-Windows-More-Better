@@ -308,18 +308,41 @@ namespace MoreBetter
         public const int KeptMouse = -1, DirectButtons = -2; // in place of a device of Windows
         const ushort ButtonPage = 0x09, MediaPage = 0x0C;
 
-        class Source { public bool Wanted, IsGameSir; public byte[] Preparsed; public HashSet<string> Down = new HashSet<string>(); }
+        const int Nobody = -1, Everyone = -2;
+
+        class Source
+        {
+            public int Vid, Pid, Owner = Nobody;
+            public bool IsPad; // the gamepad side of the controller
+            public string Unit; // the USB device it belongs to
+            public byte[] Preparsed;
+            public HashSet<string> Down = new HashSet<string>();
+        }
 
         readonly Dictionary<IntPtr, Source> sources = new Dictionary<IntPtr, Source>();
         readonly object gate = new object();
         HashSet<string> down = new HashSet<string>();
-        int vid = Models.GameSir, pid;
+        volatile Dictionary<int, HashSet<string>> perSlot = new Dictionary<int, HashSet<string>>();
+        List<PadInfo> pads = new List<PadInfo> { new PadInfo { Slot = 0, Vid = Models.GameSir } };
+        // Two controllers of the same model: which USB device is in which slot.
+        readonly Dictionary<string, int> units = new Dictionary<string, int>();
+        static readonly HashSet<string> Nothing = new HashSet<string>();
 
-        public event Action<string> Pressed;
+        // Told with the slot of the controller, or below 0 when it is not known.
+        public event Action<string, int> Pressed;
         // Mouse movements of a GameSir controller.
-        public event Action<int, int> Moved;
+        public event Action<int, int, int> Moved;
+        // Is a button of this slot held, as XInput sees it?
+        public Func<int, bool> IsHeld = slot => { Pad p; return XInput.TryRead(slot, out p) && p.Held().Count > 0; };
 
+        // Of all the controllers, then of one.
         public ICollection<string> Down { get { lock (gate) return down; } }
+        public ICollection<string> DownAt(int slot)
+        {
+            HashSet<string> found;
+            var now = perSlot;
+            return now.TryGetValue(slot, out found) ? found : now.TryGetValue(Everyone, out found) ? found : Nothing;
+        }
 
         public void Register(IntPtr window)
         {
@@ -336,27 +359,74 @@ namespace MoreBetter
                 throw new Win32Exception(Marshal.GetLastWin32Error(), L.T("Raw Input is not available"));
         }
 
-        // Only the keys typed by this controller count, never those of the keyboard.
-        public void Follow(PadInfo pad)
-        {
-            if (pad.Vid == vid && pad.Pid == pid) return;
-            lock (gate) { vid = pad.Vid; pid = pad.Pid; }
-            Clear();
-        }
-
-        public void Clear()
-        {
-            lock (gate) { sources.Clear(); down = new HashSet<string>(); }
-        }
-
-        public void Forget(IntPtr device)
+        // Only the keys typed by these controllers count, never those of the keyboard.
+        public void Follow(params PadInfo[] now)
         {
             lock (gate)
             {
-                sources.Remove(device);
-                down = new HashSet<string>(sources.Values.SelectMany(x => x.Down));
+                if (now.Length == pads.Count && now.Zip(pads, (a, b) => a.Slot == b.Slot && a.Vid == b.Vid && a.Pid == b.Pid).All(same => same)) return;
+                pads = now.Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid }).ToList();
+                foreach (var unit in units.Where(u => pads.All(p => p.Slot != u.Value)).Select(u => u.Key).ToList()) units.Remove(unit);
+                foreach (var s in sources.Values.Where(s => s.Vid != 0)) { s.Owner = OwnerOf(s); if (s.Owner == Nobody) s.Down.Clear(); }
+                Gather();
             }
         }
+
+        // Same product, or the same model in another mode, or the only GameSir controller there is.
+        int OwnerOf(Source s)
+        {
+            int slot;
+            if (s.Unit != null && units.TryGetValue(s.Unit, out slot)) return slot;
+            if (Models.IsPlayStation(s.Vid, s.Pid)) return Nobody;
+            var same = pads.Where(p => p.Vid == s.Vid && p.Pid == s.Pid).ToList();
+            if (same.Count == 0 && s.Vid == Models.GameSir)
+            {
+                var maker = pads.Where(p => p.IsGameSir).ToList();
+                same = maker.Where(p => p.Pid == 0 || Models.MayBeSame(p.Pid, s.Pid)).ToList();
+                if (same.Count == 0 && maker.Count == 1) same = maker;
+            }
+            if (same.Count == 0) return Nobody;
+            var free = same.FirstOrDefault(p => !units.ContainsValue(p.Slot));
+            return (free ?? same[0]).Slot;
+        }
+
+        // The same model twice: the device that moves while only one of the two slots does is that one.
+        void Tell(Source s, bool held)
+        {
+            if (!held || s.Unit == null || units.ContainsKey(s.Unit)) return;
+            var same = pads.Where(p => p.Vid == s.Vid && p.Pid == s.Pid).ToList();
+            if (same.Count < 2) return;
+            var moving = same.Where(p => !units.ContainsValue(p.Slot) && IsHeld(p.Slot)).ToList();
+            if (moving.Count != 1) return;
+            units[s.Unit] = moving[0].Slot;
+            foreach (var o in sources.Values.Where(o => o.Vid == s.Vid)) o.Owner = OwnerOf(o);
+        }
+
+        // For the tests: a device that Windows would have described, then one of its buttons.
+        internal void Place(int device, int vid, int pid, string unit, bool isPad)
+        {
+            lock (gate) { var s = sources[(IntPtr)device] = new Source { Vid = vid, Pid = pid, Unit = unit, IsPad = isPad }; s.Owner = OwnerOf(s); }
+        }
+        internal void Play(int device, params string[] down)
+        {
+            lock (gate) { var s = sources[(IntPtr)device]; if (s.IsPad) Tell(s, down.Length > 0); else s.Down = new HashSet<string>(down); Gather(); }
+        }
+
+        // The USB device in this slot, once it is known which of two twins it is.
+        public string UnitOf(int slot) { lock (gate) return units.Where(u => u.Value == slot).Select(u => u.Key).FirstOrDefault(); }
+
+        void Gather()
+        {
+            down = new HashSet<string>(sources.Values.SelectMany(x => x.Down));
+            var everyone = sources.Values.Where(x => x.Owner == Everyone).SelectMany(x => x.Down).ToList();
+            var next = sources.Values.Where(x => x.Owner >= 0).GroupBy(x => x.Owner).ToDictionary(g => g.Key, g => new HashSet<string>(g.SelectMany(x => x.Down).Concat(everyone)));
+            next[Everyone] = new HashSet<string>(everyone);
+            perSlot = next;
+        }
+
+        public void Clear() { lock (gate) { sources.Clear(); Gather(); } }
+
+        public void Forget(IntPtr device) { lock (gate) { sources.Remove(device); Gather(); } }
 
         public void Handle(IntPtr lParam)
         {
@@ -370,19 +440,19 @@ namespace MoreBetter
         internal void Process(byte[] d)
         {
             var device = (IntPtr)BitConverter.ToInt64(d, 8);
-            HashSet<string> before, after;
+            Source s;
+            HashSet<string> before;
             int x = 0, y = 0;
             lock (gate)
             {
-                before = down;
-                Source s;
                 if (!sources.TryGetValue(device, out s)) sources[device] = s = Describe(device);
-                if (!s.Wanted) return;
+                if (s.Owner == Nobody) return;
+                before = new HashSet<string>(s.Down);
                 switch (BitConverter.ToInt32(d, 0))
                 {
                     case 0:
                         ReadMouse(s, BitConverter.ToUInt16(d, HeaderSize + 4), BitConverter.ToUInt16(d, HeaderSize + 6));
-                        if (!s.IsGameSir || (d[HeaderSize] & 1) != 0) break; // 1: a place on the screen
+                        if (s.Vid != Models.GameSir || (d[HeaderSize] & 1) != 0) break; // 1: a place on the screen
                         x = BitConverter.ToInt32(d, HeaderSize + 12);
                         y = BitConverter.ToInt32(d, HeaderSize + 16);
                         break;
@@ -393,25 +463,32 @@ namespace MoreBetter
                         break;
                     case 2: ReadHid(s, d); break;
                 }
-                down = after = new HashSet<string>(sources.Values.SelectMany(i => i.Down));
+                if (!before.SetEquals(s.Down)) Gather();
             }
-            if ((x != 0 || y != 0) && Moved != null) Moved(x, y);
-            Tell(before, after);
+            if ((x != 0 || y != 0) && Moved != null) Moved(x, y, s.Owner);
+            Say(s, before);
         }
 
-        void Tell(HashSet<string> before, HashSet<string> after) { if (Pressed != null) foreach (var signal in after.Except(before)) Pressed(signal); }
+        void Say(Source s, HashSet<string> before)
+        {
+            if (Pressed == null) return;
+            List<string> fresh;
+            lock (gate) fresh = s.Down.Except(before).ToList();
+            foreach (var signal in fresh) Pressed(signal, s.Owner);
+        }
 
         // Buttons that the tool reads by itself, without Windows.
-        public void Hold(int from, ICollection<string> buttons)
+        public void Hold(int from, ICollection<string> buttons, int slot = Everyone)
         {
-            HashSet<string> before, after;
+            Source s, old;
+            HashSet<string> before;
             lock (gate)
             {
-                before = down;
-                sources[(IntPtr)from] = new Source { Down = new HashSet<string>(buttons) };
-                down = after = new HashSet<string>(sources.Values.SelectMany(i => i.Down));
+                before = sources.TryGetValue((IntPtr)from, out old) ? old.Down : new HashSet<string>();
+                sources[(IntPtr)from] = s = new Source { Owner = slot, Down = new HashSet<string>(buttons) };
+                Gather();
             }
-            Tell(before, after);
+            Say(s, before);
         }
 
         volatile int lastKey = Environment.TickCount - 60000;
@@ -444,7 +521,7 @@ namespace MoreBetter
             }
         }
 
-        static void ReadHid(Source s, byte[] d)
+        void ReadHid(Source s, byte[] d)
         {
             if (s.Preparsed == null) return;
             int len = BitConverter.ToInt32(d, HeaderSize), count = BitConverter.ToInt32(d, HeaderSize + 4);
@@ -453,7 +530,9 @@ namespace MoreBetter
             Array.Copy(d, HeaderSize + 8 + len * (count - 1), report, 0, len);
             s.Down.RemoveWhere(x => x.StartsWith("HID:") || x.StartsWith("MEDIA:"));
             // Buttons 1-10 are the standard ones, already read through XInput.
-            if (s.IsGameSir) foreach (var u in Usages(s, ButtonPage, report)) if (u > 10) s.Down.Add("HID:" + u);
+            var buttons = s.IsPad ? Usages(s, ButtonPage, report).ToList() : new List<ushort>();
+            Tell(s, buttons.Count > 0);
+            if (s.Vid == Models.GameSir) foreach (var u in buttons) if (u > 10) s.Down.Add("HID:" + u);
             foreach (var u in Usages(s, MediaPage, report)) if (u > 0) s.Down.Add("MEDIA:" + u);
         }
 
@@ -473,17 +552,20 @@ namespace MoreBetter
             if (size == 0) return s;
             var name = new char[size];
             GetRawInputDeviceInfo(device, 0x20000007, name, ref size);
-            int v, p;
-            if (!DeviceTree.TryId(new string(name), out v, out p)) return s;
-            s.IsGameSir = v == Models.GameSir;
-            s.Wanted = v == vid && !Models.IsPlayStation(v, p) && (s.IsGameSir || p == pid);
+            var path = new string(name).TrimEnd('\0');
+            if (!DeviceTree.TryId(path, out s.Vid, out s.Pid)) return s;
+            if (pads.Any(p => p.Vid == s.Vid)) s.Unit = DeviceTree.Unit(Hid.DeviceOf(path));
+            s.Owner = OwnerOf(s);
+            if (s.Owner == Nobody) return s;
             size = 0;
             GetRawInputDeviceBytes(device, 0x20000005, null, ref size);
-            if (s.Wanted && size > 0)
-            {
-                s.Preparsed = new byte[size];
-                GetRawInputDeviceBytes(device, 0x20000005, s.Preparsed, ref size);
-            }
+            if (size == 0) return s;
+            s.Preparsed = new byte[size];
+            GetRawInputDeviceBytes(device, 0x20000005, s.Preparsed, ref size);
+            var caps = new ushort[32]; // usage, then page
+            var held = GCHandle.Alloc(s.Preparsed, GCHandleType.Pinned);
+            try { s.IsPad = Hid.HidP_GetCaps(held.AddrOfPinnedObject(), caps) == Hid.Ok && caps[1] == 1 && (caps[0] == 4 || caps[0] == 5); }
+            finally { held.Free(); }
             return s;
         }
     }

@@ -3,7 +3,7 @@
       xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter"
       Background="{StaticResource Bg}" TextElement.Foreground="{StaticResource Text}" TextElement.FontFamily="{StaticResource Sans}" TextElement.FontSize="13"
       UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
 
   <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,16">
     <Grid>
@@ -23,7 +23,16 @@
     </Grid>
   </Border>
 
-  <Grid Grid.Row="1">
+  <Border x:Name="PadStrip" Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,10" Visibility="Collapsed">
+    <DockPanel>
+      <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Left" VerticalAlignment="Center">
+        <StackPanel x:Name="PadTabs" Orientation="Horizontal"/>
+      </Border>
+      <TextBlock Style="{StaticResource Help}" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="Each controller has its own profile. Press a button to see which one it is."/>
+    </DockPanel>
+  </Border>
+
+  <Grid Grid.Row="2">
     <Grid.ColumnDefinitions><ColumnDefinition Width="396"/><ColumnDefinition/></Grid.ColumnDefinitions>
 
     <ScrollViewer x:Name="Side" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -49,7 +58,8 @@
             <StackPanel x:Name="RearBox">
             <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,14"/>
             <DockPanel Margin="0,-4,-6,-4">
-              <Button x:Name="DetectRear" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Detect" Padding="8,4" ToolTip="Press each rear button when asked: the drawing then shows them."/>
+              <Button x:Name="AddRear" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE710;" ToolTip="Add another extra button: front, middle, anywhere"/>
+              <Button x:Name="DetectRear" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Detect" Padding="8,4" ToolTip="Press each rear button when asked. Works with any controller that says something to the PC for it."/>
               <TextBlock Style="{StaticResource H2}" Text="Rear buttons" VerticalAlignment="Center"/>
             </DockPanel>
             <WrapPanel x:Name="RearList" Margin="0,10,0,0"/>
@@ -193,13 +203,10 @@
       <StackPanel Margin="0,0,24,80">
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <DockPanel>
-              <Button x:Name="PadChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" VerticalAlignment="Center" ToolTip="Automatic takes your GameSir first, then the first Xbox controller found."/>
-              <StackPanel>
-                <TextBlock Style="{StaticResource H2}" Text="Controller used"/>
-                <TextBlock x:Name="PadChoiceHelp" Style="{StaticResource Help}" Margin="0,2,0,0"/>
-              </StackPanel>
-            </DockPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Controllers"/>
+            <TextBlock x:Name="NoPad" Style="{StaticResource Help}" Margin="0,4,0,0" Text="Not plugged in"/>
+            <StackPanel x:Name="PadRows" Margin="0,4,0,0"/>
+            <TextBlock x:Name="PadPlaces" Style="{StaticResource Help}" Margin="0,8,0,0" Text="Windows has four places for Xbox controllers, real and virtual ones together. With more than two, choose PS4 as the controller seen by games."/>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
             <DockPanel>
               <Border DockPanel.Dock="Right" Style="{StaticResource SegmentBox}">
@@ -208,7 +215,7 @@
                   <RadioButton x:Name="KindPlayStation" GroupName="PadKind" Style="{StaticResource Segment}" Content="PS4"/>
                 </StackPanel>
               </Border>
-              <TextBlock Style="{StaticResource H2}" Text="Controller seen by games" VerticalAlignment="Center"/>
+              <TextBlock x:Name="KindTitle" Style="{StaticResource H2}" VerticalAlignment="Center"/>
             </DockPanel>
             <TextBlock x:Name="KindHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>

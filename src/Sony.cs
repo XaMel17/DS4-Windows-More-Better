@@ -192,10 +192,11 @@ namespace MoreBetter
         public bool Charging { get { return charging; } }
         public int RestingMs { get { return unchecked(Environment.TickCount - activeAt); } }
 
-        public SonyPad(string path, int vid, int pid, int slot, Color? light, byte[] left, byte[] right)
+        internal string Feel = "";
+
+        public SonyPad(string path, int vid, int pid, int slot)
         {
             Path = path; Vid = vid; Pid = pid; Slot = slot;
-            this.light = light; this.left = left; this.right = right;
             dualSense = vid == Models.Sony && Models.IsDualSense(pid);
             writer = new Thread(WriteLoop) { IsBackground = true, Name = "sony write" };
             reader = new Thread(ReadLoop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "sony read" };
@@ -222,7 +223,7 @@ namespace MoreBetter
 
         public void SetLight(Color? color)
         {
-            lock (gate) light = color;
+            lock (gate) { if (light == color) return; light = color; }
             wake.Set();
         }
 
@@ -395,24 +396,16 @@ namespace MoreBetter
         readonly Dictionary<string, int> refused = new Dictionary<string, int>();
         volatile SonyPad[] open = new SonyPad[0];
         int scannedAt = Environment.TickCount - ScanMs;
-        Color? light;
-        byte[] left, right;
-        string feel = "";
 
-        public Color? Light
-        {
-            get { return light; }
-            set { if (light == value) return; light = value; foreach (var p in open) p.SetLight(value); }
-        }
+        public void SetLight(int slot, Color? color) { var p = At(slot); if (p != null) p.SetLight(color); }
 
-        public void Feel(TriggerSettings l, TriggerSettings r)
+        public void Feel(int slot, TriggerSettings l, TriggerSettings r)
         {
+            var p = At(slot);
             var now = l.Feel + " " + l.Force + " " + r.Feel + " " + r.Force;
-            if (now == feel) return;
-            feel = now;
-            left = l.Feel == TriggerFeel.None ? null : SonyReport.Effect(l.Feel, l.Force);
-            right = r.Feel == TriggerFeel.None ? null : SonyReport.Effect(r.Feel, r.Force);
-            foreach (var p in open) p.SetFeel(left, right);
+            if (p == null || now == p.Feel) return;
+            p.Feel = now;
+            p.SetFeel(l.Feel == TriggerFeel.None ? null : SonyReport.Effect(l.Feel, l.Force), r.Feel == TriggerFeel.None ? null : SonyReport.Effect(r.Feel, r.Force));
         }
 
         public bool TurnOff(int slot) { var p = At(slot); return p != null && p.TurnOff(); }
@@ -451,7 +444,7 @@ namespace MoreBetter
                 if (!AllowVirtual && !DeviceTree.IsReal(Hid.DeviceOf(path))) continue; // the one made by this tool or another one
                 int slot = FirstSlot;
                 while (kept.Any(p => p.Slot == slot)) slot++;
-                kept.Add(new SonyPad(path, vid, pid, slot, light, left, right));
+                kept.Add(new SonyPad(path, vid, pid, slot));
             }
             open = kept.ToArray();
         }

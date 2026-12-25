@@ -28,7 +28,11 @@ namespace MoreBetter
         // The virtual controllers of this tool copy the ID of these two.
         public bool SharesId { get { return MayBeVirtual || Vid == Models.Sony && Pid == Models.DualShock4; } }
         // GameSir controllers change product ID with their mode.
-        public bool SameModel(PadInfo o) { return o != null && Vid == o.Vid && (Pid == o.Pid || IsGameSir); }
+        public bool SameModel(PadInfo o) { return o != null && Vid == o.Vid && (Pid == o.Pid || IsGameSir && Models.MayBeSame(Pid, o.Pid)); }
+        // What the settings remember it by.
+        public string Model { get { return IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
+        // Goes through XInput, which has four places for the real and the virtual Xbox controllers together.
+        public bool UsesSlot { get { return Slot < SonyPads.FirstSlot; } }
         // The G7 Pro only shows its rear buttons to the PC in advanced mode.
         public bool InStandardMode { get { return IsGameSir && !Models.Advanced.Contains(Pid) && (Models.IsG7Pro(Pid) || !Models.Knows(Vid, Pid)); } }
     }
@@ -45,10 +49,10 @@ namespace MoreBetter
             Tuple.Create(GameSir, "GameSir G7 Pro 8K", new[] { 0x0913, 0x0914, 0x1032, 0x1033, 0x1034, 0x1035, 0x10B7, 0x10B9, 0x10C5, 0x10C6, 0x10C7, 0x10C8 }),
             Tuple.Create(GameSir, "GameSir G7 SE", new[] { 0x1010, 0x1069 }),
             Tuple.Create(GameSir, "GameSir Cyclone 2", new[] { 0x0575, 0x100B, 0x1053 }),
-            Tuple.Create(GameSir, "GameSir Tarantula Pro", new[] { 0x103C, 0x103D, 0x10FF }),
+            Tuple.Create(GameSir, "GameSir Tarantula Pro", new[] { 0x103C, 0x103D, 0x1050, 0x10FF }),
             Tuple.Create(GameSir, "GameSir Kaleid", new[] { 0x1012, 0x1086 }),
             Tuple.Create(GameSir, "GameSir Nova 2 Lite", new[] { 0x100F, 0x1098 }),
-            Tuple.Create(GameSir, "GameSir Super Nova", new[] { 0x103E }),
+            Tuple.Create(GameSir, "GameSir Super Nova", new[] { 0x100E, 0x103E }),
             Tuple.Create(Microsoft, "Xbox 360", new[] { Xbox360, 0x028F, 0x0291, 0x02A0, 0x02A1, 0x0719 }),
             Tuple.Create(Microsoft, "Xbox One", new[] { 0x02D1, 0x02DD, 0x02E6 }),
             Tuple.Create(Microsoft, "Xbox One S", new[] { 0x02E0, 0x02EA, 0x02FD, 0x0B20 }),
@@ -97,6 +101,13 @@ namespace MoreBetter
             return parts.Length == 2 && int.TryParse(parts[0], hex, null, out vid) && int.TryParse(parts[1], hex, null, out pid) ? Name(vid, pid) : id;
         }
 
+        // Two GameSir product IDs: false when they are known to be two different controllers.
+        public static bool MayBeSame(int a, int b)
+        {
+            string x, y;
+            return !Names.TryGetValue(GameSir << 16 | a, out x) || !Names.TryGetValue(GameSir << 16 | b, out y) || x == y;
+        }
+
         public static bool Knows(int vid, int pid) { return Names.ContainsKey(vid << 16 | pid); }
         public static bool IsPlayStation(int vid, int pid) { return vid == Sony && Knows(vid, pid) || PlayStationLike.ContainsKey(vid << 16 | pid); }
         public static bool IsDualSense(int pid) { return pid == 0x0CE6 || pid == 0x0DF2; }
@@ -114,30 +125,49 @@ namespace MoreBetter
     public class Pads : IDisposable
     {
         readonly SonyPads sony = new SonyPads();
-        volatile string wanted = "";
-        volatile int own = -1;
+        readonly object gate = new object();
+        // Slots of the virtual controllers made here, and slots of the real ones with whoever plays them.
+        readonly HashSet<int> own = new HashSet<int>();
+        readonly Dictionary<object, int> taken = new Dictionary<object, int>();
+        volatile int gyroSlot = -1;
 
-        // Product ID chosen by the user when several controllers are plugged in, empty for automatic.
-        public string Wanted { get { return wanted; } set { wanted = value ?? ""; } }
-        // Slot taken by the virtual controller.
-        public int Own { get { return own; } set { own = value; } }
+        public bool IsOwn(int slot) { lock (gate) return own.Contains(slot); }
+        // False when it was already known.
+        public bool AddOwn(int slot) { lock (gate) return own.Add(slot); }
+        public void DropOwn(int slot) { lock (gate) own.Remove(slot); }
 
-        // Light bar of PS4 and PS5 controllers. Null leaves it as it is.
-        public Color? Light { get { return sony.Light; } set { sony.Light = value; } }
+        public bool Claim(object who, int slot)
+        {
+            lock (gate)
+            {
+                if (own.Contains(slot) || taken.Any(t => t.Value == slot && t.Key != who)) return false;
+                taken[who] = slot;
+                return true;
+            }
+        }
+        public void Release(object who) { lock (gate) taken.Remove(who); }
+        public bool IsTaken(int slot, object besides = null) { lock (gate) return taken.Any(t => t.Value == slot && t.Key != besides); }
+
+        // The controller that the gyroscope read outside XInput belongs to. Below 0 when there is only one.
+        public int GyroSlot { get { return gyroSlot; } set { gyroSlot = value; } }
+        bool HasGyro(int slot) { int g = gyroSlot; return slot < SonyPads.FirstSlot && (g < 0 || g == slot); }
+
+        // Light bar of a PS4 or PS5 controller. Null leaves it as it is.
+        public virtual void SetLight(int slot, Color? color) { if (slot >= SonyPads.FirstSlot) sony.SetLight(slot, color); }
 
         public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).ToList(); }
         public virtual bool TryRead(int slot, out Pad pad) { return slot < SonyPads.FirstSlot ? XInput.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
         // Gyroscope and touchpad, as a PS4 controller sends them.
-        public virtual byte[] Motion(int slot) { return slot < SonyPads.FirstSlot ? Direct.Block() ?? FromMouse.Block() : sony.Motion(slot); }
+        public virtual byte[] Motion(int slot) { return HasGyro(slot) ? Direct.Block() ?? FromMouse.Block() : slot < SonyPads.FirstSlot ? null : sony.Motion(slot); }
         // The gyroscope of the GameSir controllers: read from the controller, or sent as a mouse.
         public DirectGyro Direct = new DirectGyro();
         public readonly MouseGyro FromMouse = new MouseGyro();
         // The controller already corrects its mistakes at rest before it moves a mouse.
-        public bool Corrected(int slot) { return slot < SonyPads.FirstSlot && !Direct.Live; }
+        public bool Corrected(int slot) { return HasGyro(slot) && !Direct.Live; }
         public bool MovesPointer(int slot) { return Corrected(slot) && FromMouse.MovesPointer; }
         public virtual void Rumble(int slot, byte large, byte small) { if (slot < SonyPads.FirstSlot) XInput.Rumble(slot, large, small); else sony.Shake(slot, large, small); }
         // Resistance of the triggers of a PS5 controller.
-        public virtual void Feel(TriggerSettings left, TriggerSettings right) { sony.Feel(left, right); }
+        public virtual void Feel(int slot, TriggerSettings left, TriggerSettings right) { if (slot >= SonyPads.FirstSlot) sony.Feel(slot, left, right); }
         // Only over Bluetooth, for PS4 and PS5 controllers.
         public virtual bool TurnOff(int slot) { return slot >= SonyPads.FirstSlot && sony.TurnOff(slot); }
         // Time since the last press or movement, for the controllers that can be turned off.
@@ -149,15 +179,15 @@ namespace MoreBetter
 
         public List<PadInfo> Real(IEnumerable<PadInfo> from)
         {
-            var list = from.Where(p => p.Slot != own).ToList();
+            var list = from.Where(p => !IsOwn(p.Slot)).ToList();
             if (list.Any(p => p.MayBeVirtual) && !HasRealXbox360()) list.RemoveAll(p => p.MayBeVirtual);
             return list;
         }
 
-        public PadInfo Choose(IEnumerable<PadInfo> from)
-        {
-            return Real(from).OrderBy(p => p.Id == wanted ? 0 : p.IsGameSir ? 1 : p.MayBeVirtual ? 3 : 2).ThenBy(p => p.Slot).FirstOrDefault();
-        }
+        // GameSir first, then the others, in the order of their slots.
+        public static IEnumerable<PadInfo> Sort(IEnumerable<PadInfo> from) { return from.OrderBy(p => p.IsGameSir ? 0 : p.MayBeVirtual ? 2 : 1).ThenBy(p => p.Slot); }
+
+        public PadInfo Choose(IEnumerable<PadInfo> from, object who = null) { return Sort(Real(from).Where(p => !IsTaken(p.Slot, who))).FirstOrDefault(); }
     }
 
     static class DeviceTree
@@ -185,6 +215,15 @@ namespace MoreBetter
             var name = new char[256];
             if (CM_Locate_DevNodeW(out node, id, 0) != 0 || CM_Get_Parent(out parent, node, 0) != 0 || CM_Get_Device_IDW(parent, name, name.Length, 0) != 0) return null;
             return new string(name).TrimEnd('\0');
+        }
+
+        // The highest device of the same maker: all the sides of one controller share it.
+        public static string Unit(string id)
+        {
+            int vid, pid, v, p;
+            if (!TryId(id, out vid, out pid)) return id;
+            for (var up = Parent(id); up != null && TryId(up, out v, out p) && (v == vid || vid == Models.Microsoft && pid == Models.AnyXboxOne); up = Parent(up)) { id = up; vid = v; pid = p; }
+            return id;
         }
 
         // A device made by a program hangs straight from the root. A real one goes through the USB controller of the PC first.

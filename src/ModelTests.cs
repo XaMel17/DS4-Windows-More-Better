@@ -417,7 +417,7 @@ namespace MoreBetter
                             var none = new Pad();
                             a.Read(now, ref none, MotionBlock.Make(k, now, ways[i][0] * part, ways[i][1] * part, ways[i][2] * part, up.X * 8192, up.Y * 8192, up.Z * 8192), true);
                             hold.Feed(now, a);
-                            model.Show(now, a, pad, i == 1 ? new[] { "R4", "L5" } : None, playStation, null);
+                            model.Show(now, a, pad, i == 1 ? new[] { "R4", "L5" } : None, playStation ? new[] { "L4", "R4" } : GamepadView.RearNames, playStation, null);
                         }
                         box.UpdateLayout();
                         var picture = new RenderTargetBitmap(1240, 540, 192, 192, PixelFormats.Pbgra32);

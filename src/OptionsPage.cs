@@ -27,12 +27,11 @@ namespace MoreBetter
 
         bool HasBus { get { return services.HasBus() && !waitingRestart.Contains(Driver.ViGEmBus.Name); } }
         bool CanHide { get { return services.CanHide() && !waitingRestart.Contains(Driver.HidHide.Name); } }
-        PadKind Kind { get { return config.PlayStation ? PadKind.PlayStation : PadKind.Xbox; } }
+        bool SendsPlayStation { get { return chosen != null ? chosen.Setup.PlayStation : config.PlayStation; } }
         internal bool Installing { get { return installing != null; } }
 
         void BuildOptions()
         {
-            Get<Button>("PadChoice").Click += (s, e) => ChoosePad((Button)s);
             Get<RadioButton>("KindXbox").Click += async (s, e) => await SetKind(false);
             Get<RadioButton>("KindPlayStation").Click += async (s, e) => await SetKind(true);
             Get<Button>("InstallDrivers").Click += async (s, e) => await InstallAsync(Needed());
@@ -52,34 +51,9 @@ namespace MoreBetter
         void UseSettings()
         {
             Labels.Names = config.Names;
-            Labels.PlayStation = config.PlayStation;
+            Labels.PlayStation = SendsPlayStation;
             L.Use(config.Language);
-            pads.Wanted = config.Controller;
             Palette.Apply(config.Theme, config.Accent);
-        }
-
-        void ChoosePad(Button near)
-        {
-            var menu = Menu(near);
-            Add(menu, config.Controller == "" ? "\uE73E" : "", L.T("Automatic"), async () => await SetController(""));
-            foreach (var pad in pads.Real(pads.List()).GroupBy(p => p.Id).Select(g => g.First()))
-            {
-                var id = pad.Id;
-                Add(menu, config.Controller == id ? "\uE73E" : "", pad.Name, async () => await SetController(id));
-            }
-            menu.IsOpen = true;
-        }
-
-        internal async Task SetController(string id)
-        {
-            config.Controller = pads.Wanted = id;
-            SaveConfig();
-            nextSlow = 0;
-            ShowMode();
-            var h = host;
-            var next = pads.Find();
-            if (state != RunState.Running || h == null || next == null || h.Slot == next.Slot) return;
-            await Restart();
         }
 
         async Task Restart()
@@ -92,8 +66,10 @@ namespace MoreBetter
 
         internal async Task SetKind(bool playStation)
         {
-            if (config.PlayStation == playStation || Busy) { ShowMode(); return; }
-            config.PlayStation = Labels.PlayStation = playStation;
+            if (SendsPlayStation == playStation || Busy) { ShowMode(); return; }
+            Labels.PlayStation = playStation;
+            if (chosen != null) chosen.Setup.PlayStation = playStation;
+            if (!Several) config.PlayStation = playStation; // also for the next controller
             SaveConfig();
             Localize();
             var h = host;
@@ -101,7 +77,7 @@ namespace MoreBetter
             state = RunState.Busy;
             busyText = L.T("Creating the virtual controller.");
             UpdateStatus();
-            var kind = Kind;
+            var kind = playStation ? PadKind.PlayStation : PadKind.Xbox;
             Exception error = null;
             try { await Task.Run(() => h.Replace(() => services.NewPad(kind))); }
             catch (Exception e) { error = e; }
@@ -114,17 +90,11 @@ namespace MoreBetter
         void ShowKind()
         {
             ShowLight();
-            Get<RadioButton>("KindXbox").IsChecked = !config.PlayStation;
-            Get<RadioButton>("KindPlayStation").IsChecked = config.PlayStation;
-            Get<TextBlock>("KindHelp").Text = !config.PlayStation ? L.T("Works with almost every PC game.")
+            Get<RadioButton>("KindXbox").IsChecked = !SendsPlayStation;
+            Get<RadioButton>("KindPlayStation").IsChecked = SendsPlayStation;
+            Get<TextBlock>("KindTitle").Text = Several ? L.T("{0}: seen by games as", NameOf(chosen)) : L.T("Controller seen by games");
+            Get<TextBlock>("KindHelp").Text = !SendsPlayStation ? L.T("Works with almost every PC game.")
                 : (Labels.HeldPlayStation ? L.T("Games see a DualShock 4, with its gyroscope and touchpad.") : L.T("Games see a DualShock 4 and show its symbols: A becomes ✕, B ○, X ☐, Y △.")) + (Simple ? " " + L.T("In simple mode, they still see your real controller as well: “Completely hidden” works better.") : "");
-            var name = new StackPanel { Orientation = Orientation.Horizontal };
-            name.Children.Add(new TextBlock { Text = config.Controller == "" ? L.T("Automatic") : Models.NameOf(config.Controller), MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis });
-            var arrow = Ui.Icon("\uE70D", "Muted", 10);
-            arrow.Margin = new Thickness(9, 2, 0, 0);
-            name.Children.Add(arrow);
-            Get<Button>("PadChoice").Content = name;
-            AutomationProperties.SetName(Get<Button>("PadChoice"), L.T("Controller used"));
         }
 
         IEnumerable<Driver> Needed()
@@ -379,6 +349,7 @@ namespace MoreBetter
         {
             config.Take(from);
             SaveConfig();
+            foreach (var s in seats) s.Setup = SetupOf(s.Pad);
             UseSettings();
             UseServer();
             ColourCaption();
@@ -399,25 +370,27 @@ namespace MoreBetter
         // For someone who helps: no name, no serial number, no path.
         internal string Report()
         {
-            var h = host;
             var lines = new List<string>();
             lines.Add(AppName + " " + GetType().Assembly.GetName().Version.ToString(2) + ", Windows " + Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "?"));
             lines.Add("ViGEmBus: " + (services.HasBus() ? VirtualPad.Version : "missing") + ", HidHide: " + (services.CanHide() ? HidHide.Version : "missing") + (waitingRestart.Count > 0 ? ", waiting for a restart" : ""));
             var used = Seen;
             var list = pads.List();
             if (list.Count == 0) lines.Add("No controller");
-            foreach (var p in list) lines.Add("Slot " + p.Slot + ": " + p.Id + " " + p.Name + (p.Slot == pads.Own ? " (virtual, made by the tool)" : used != null && p.Slot == used.Slot ? " (used)" : ""));
-            lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", games see: " + (config.PlayStation ? "PS4" : "Xbox 360") + ", state: " + state + (used != null && used.Wireless ? ", Bluetooth" : ""));
-            if (h != null) lines.Add("Unplugged since start: " + h.Reconnections + ", replug done: " + (!wantHidden || replugged));
-            if (h != null && wantHidden && used != null)
+            foreach (var p in list) lines.Add("Slot " + p.Slot + ": " + p.Id + " " + p.Name + (pads.IsOwn(p.Slot) ? " (virtual, made by the tool)" : used != null && p.Slot == used.Slot ? " (shown)" : ""));
+            lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", state: " + state);
+            foreach (var s in seats)
             {
-                bool covered = false;
-                try { lock (hidGate) covered = hidHide.CoversConnected(used); }
-                catch (Exception e) { lines.Add("HidHide: " + e.GetType().Name); }
-                lines.Add("Real controller hidden: " + covered);
+                var line = "Seat " + (s.Port + 1) + ": " + s.Pad.Id + ", slot " + s.Slot + ", games see: " + (s.Setup.PlayStation ? "PS4" : "Xbox 360") + (s.Pad.Wireless ? ", Bluetooth" : "") + (s.Setup.Off ? ", not used" : "") + ", battery: " + s.Battery + (s.Charging ? ", charging" : "");
+                if (s.Host != null) line += ", unplugged since start: " + s.Host.Reconnections + ", replug done: " + (!wantHidden || s.Replugged);
+                if (s.Host != null && wantHidden && s.Slot >= 0)
+                {
+                    try { lock (hidGate) line += ", hidden: " + hidHide.CoversConnected(s.Pad); }
+                    catch (Exception e) { line += ", HidHide: " + e.GetType().Name; }
+                }
+                lines.Add(line);
             }
             lines.Add("Rules: " + string.Join(", ", config.Profile.Rules.GroupBy(r => r.Mode).Select(g => g.Count() + " " + g.Key)) + ". Rear keys: " + string.Join(", ", rear.Select(r => r.Key + "=" + r.Value)));
-            lines.Add("Battery: " + battery + (charging ? ", charging" : "") + ", gyroscope: " + config.Profile.Gyro.Use + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
+            lines.Add("Gyroscope: " + config.Profile.Gyro.Use + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
             lines.Add("Mouse of the controller: " + (services.MouseSide.Kept ? "kept for the tool" : services.MouseSide.Found ? "used by Windows" : "none") + ", movements: " + (pads.FromMouse.Received ? "received" : "none") + ", read from the controller: " + (config.DirectGyro ? pads.Direct.Now.ToString() : "off") + (pads.Direct.Installed ? "" : ", no service") + ", scale: " + Math.Round(pads.FromMouse.Scale, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (lastProblem != null) lines.Add("Last problem: " + lastProblem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
             return string.Join("\r\n", lines);

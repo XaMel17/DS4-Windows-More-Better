@@ -14,6 +14,11 @@ namespace MoreBetter
         [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
 
         readonly Pads pads;
+        // Several can run together, each with its controller. Alone, it takes any that is plugged in.
+        readonly bool tied;
+        readonly int port; // of the motion server
+        readonly object seat = new object();
+        int mine = -1; // slot of the virtual controller
         readonly Func<ICollection<string>> extras;
         readonly object padGate = new object();
         IVirtualPad pad;
@@ -71,8 +76,10 @@ namespace MoreBetter
             lock (sent) { var list = new List<Btn>(sent); list.Sort(); sent.Clear(); return list; }
         }
 
-        public Host(Profile profile, Pads pads, Func<ICollection<string>> extras, Func<IVirtualPad> createPad, bool addOnly = false, IHands hands = null, IEnumerable<Profile> all = null)
+        public Host(Profile profile, Pads pads, Func<ICollection<string>> extras, Func<IVirtualPad> createPad, bool addOnly = false, IHands hands = null, IEnumerable<Profile> all = null, PadInfo tiedTo = null, int port = 0)
         {
+            tied = tiedTo != null;
+            this.port = port;
             this.hands = new Hands(hands);
             Remember(all);
             this.profile = profile;
@@ -80,18 +87,34 @@ namespace MoreBetter
             engine = new Engine(profile.Rules);
             this.pads = pads;
             this.extras = extras;
-            pads.Own = -1;
             var seen = pads.List();
-            current = pads.Choose(seen);
-            slot = current != null ? current.Slot : -1;
+            var first = tiedTo ?? pads.Choose(seen);
+            if (first != null && !Take(first)) current = first;
             before = seen.Select(p => p.Slot).ToList();
-            pad = createPad();
+            try { pad = createPad(); }
+            catch { pads.Release(this); throw; }
             pad.Rumble += Shake;
             thread = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "pad loop" };
             thread.Start();
         }
 
-        void Remember(IEnumerable<Profile> all) { if (all != null) others = all.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First()); }
+        // True when another controller was not already playing with it.
+        public bool Take(PadInfo next)
+        {
+            lock (seat)
+            {
+                if (slot >= 0 || stop || !pads.Claim(this, next.Slot)) return false;
+                current = next;
+                slot = next.Slot;
+                return true;
+            }
+        }
+
+        // The slot of the virtual controller is known, or it doesn't use any.
+        public bool Settled { get { lock (padGate) return !padChanged && (mine >= 0 || !pad.UsesSlot); } }
+        public PadKind Kind { get { lock (padGate) return pad.UsesSlot ? PadKind.Xbox : PadKind.PlayStation; } }
+
+        public void Remember(IEnumerable<Profile> all) { if (all != null) others = all.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First()); }
 
         public void SetProfile(Profile p, IEnumerable<Profile> all = null)
         {
@@ -194,9 +217,9 @@ namespace MoreBetter
             nextOwn = now + 100;
             List<int> known;
             lock (padGate) known = before;
-            var mine = pads.List().FirstOrDefault(p => p.MayBeVirtual && p.Slot != slot && !known.Contains(p.Slot));
-            if (mine == null) return;
-            pads.Own = mine.Slot;
+            var made = pads.List().FirstOrDefault(p => p.MayBeVirtual && !known.Contains(p.Slot) && !pads.IsTaken(p.Slot) && !pads.IsOwn(p.Slot));
+            if (made == null || !pads.AddOwn(made.Slot)) return;
+            mine = made.Slot;
             ownUntil = 0;
         }
 
@@ -212,11 +235,18 @@ namespace MoreBetter
         {
             var seen = pads.List();
             strangers.RemoveWhere(s => seen.All(p => p.Slot != s));
-            var next = pads.Choose(seen.Where(p => p.SameModel(current) || !strangers.Contains(p.Slot)));
-            if (next == null) return false;
-            current = next;
-            slot = next.Slot;
-            return true;
+            var old = current;
+            var next = pads.Choose(seen.Where(p => p.SameModel(old) || !strangers.Contains(p.Slot) && (!tied || MayBeMine(p, old))), this);
+            return next != null && Take(next);
+        }
+
+        // A GameSir controller that changes mode comes back without a name for a moment.
+        static bool MayBeMine(PadInfo p, PadInfo old) { return old == null || p.IsVague && (old.IsGameSir || old.Vid == Models.Microsoft) || old.IsVague && (p.IsGameSir || p.Vid == Models.Microsoft && !p.MayBeVirtual); }
+
+        void DropOwn()
+        {
+            if (mine >= 0) pads.DropOwn(mine);
+            mine = -1;
         }
 
         void Loop()
@@ -243,6 +273,7 @@ namespace MoreBetter
                     if (slot >= 0 && !pads.TryRead(slot, out input))
                     {
                         slot = -1;
+                        pads.Release(this);
                         nextScan = now + ScanMs;
                         strangers.Clear();
                         strangers.UnionWith(pads.List().Select(p => p.Slot));
@@ -274,11 +305,11 @@ namespace MoreBetter
                     if (rules.Started.Count + rules.Ended.Count > 0) Obey(rules);
                     WatchVibration(now, used);
                     var server = Server;
-                    if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion);
+                    if (server != null) server.Publish(now, slot >= 0, current, input, senses, motion, port);
                     lock (padGate)
                     {
                         motion = !addOnly && !waitRelease && !pad.UsesSlot ? aim.ForGame(motion, used) : null;
-                        if (padChanged) { pads.Own = -1; ownUntil = now + 10000; }
+                        if (padChanged) { DropOwn(); ownUntil = now + 10000; }
                         if (padChanged || !next.SameAs(last) || motion != null && motion != lastMotion) pad.Submit(next, motion);
                         lastMotion = motion;
                         padChanged = false;
@@ -304,7 +335,8 @@ namespace MoreBetter
             thread.Join(2000);
             if (slot >= 0) pads.Rumble(slot, 0, 0);
             pad.Dispose();
-            pads.Own = -1;
+            DropOwn();
+            lock (seat) pads.Release(this);
         }
     }
 }

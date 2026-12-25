@@ -49,12 +49,9 @@ namespace MoreBetter
         MotionPage motion;
         MotionServer server;
         CheckBox withWindows, notices, offOnStop, lightPerProfile, batteryAlert, swapMotors, endVibration;
-        double nextBattery, nextTurnOff;
+        double nextBattery;
         string gyroPad;
         bool directSeen;
-        bool lowTold;
-        int battery = -1;
-        bool charging;
         Color? shownLight;
 
         internal MotionPage MotionTab { get { return motion; } }
@@ -70,10 +67,10 @@ namespace MoreBetter
             motion.KeepAsked += KeepGyro;
             motion.DirectAsked += UseDirect;
             motion.RemoveAsked += RemoveDirect;
-            pads.Direct.Held += names => raw.Hold(RawInput.DirectButtons, names.Where(directNames.ContainsKey).Select(n => directNames[n]).ToList());
-            raw.Moved += (x, y) => pads.FromMouse.Add(x, y, true);
+            pads.Direct.Held += names => Play(RawInput.DirectButtons, names.Where(directNames.ContainsKey).Select(n => directNames[n]).ToList());
+            raw.Moved += (x, y, slot) => { if (pads.GyroSlot < 0 || slot < 0 || slot == pads.GyroSlot) pads.FromMouse.Add(x, y, true); };
             services.MouseSide.Moved += (x, y) => pads.FromMouse.Add(x, y, false);
-            services.MouseSide.Held += buttons => raw.Hold(RawInput.KeptMouse, buttons);
+            services.MouseSide.Held += buttons => Play(RawInput.KeptMouse, buttons);
             swapMotors = Option("SwapMotors", on => { config.Profile.SwapMotors = on; Tuned(); });
             endVibration = Option("EndVibration", on => { config.Profile.EndVibration = on; Tuned(); });
             offOnStop = Option("OffOnStop", on => { config.OffOnStop = on; SaveConfig(); });
@@ -105,6 +102,9 @@ namespace MoreBetter
             editor.AskProgram = () => services.AskProgram(this);
             UseServer();
         }
+
+        // Buttons read outside Windows, on the controller that has the gyroscope.
+        void Play(int from, ICollection<string> buttons) { if (pads.GyroSlot >= 0) raw.Hold(from, buttons, pads.GyroSlot); else raw.Hold(from, buttons); }
 
         async void KeepGyro(bool keep)
         {
@@ -147,7 +147,7 @@ namespace MoreBetter
         void ShowMotion(bool connected, double now, Pad input, ICollection<string> rearDown)
         {
             var h = host;
-            motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff, now, input, rearDown, shownLight);
+            motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff, now, input, rearDown, RearOwned, shownLight);
         }
 
         RadioButton IdleButton(int i) { return (RadioButton)Get<Panel>("IdleChoice").Children[i]; }
@@ -212,40 +212,52 @@ namespace MoreBetter
             if (!IsActive && ShowActivated && config.Notices) tray.Say(text);
         }
 
-        // A special action asked by a rule.
-        void Do(Rule rule)
+        // A special action asked by a rule, for the controller that has it.
+        void Do(Seat s, Rule rule)
         {
-            var h = host;
+            var h = s.Host;
             if (h == null || EditorOpen) return;
-            int i = config.Current, n = config.Profiles.Count;
+            var mine = ProfileOf(s);
+            int i = config.Profiles.IndexOf(mine), n = config.Profiles.Count;
             switch (rule.Action)
             {
                 case Act.Profile:
                     var wanted = config.Profiles.FirstOrDefault(p => p.Name == rule.Argument);
                     if (wanted == null) Toast(L.T("There is no profile “{0}” any more.", rule.Argument), isProblem: true);
-                    else if (wanted != config.Profile) Change(wanted);
+                    else if (wanted != mine) Change(s, wanted);
                     break;
                 case Act.Hold:
                     if (config.Profiles.All(p => p.Name != rule.Argument)) Toast(L.T("There is no profile “{0}” any more.", rule.Argument), isProblem: true);
                     break;
-                case Act.Next: if (n > 1) Change(config.Profiles[(i + 1) % n]); break;
-                case Act.Previous: if (n > 1) Change(config.Profiles[(i + n - 1) % n]); break;
+                case Act.Next: if (n > 1) Change(s, config.Profiles[(i + 1) % n]); break;
+                case Act.Previous: if (n > 1) Change(s, config.Profiles[(i + n - 1) % n]); break;
                 case Act.Run: Launch(rule.Argument, false); break;
-                case Act.Battery: nextBattery = 0; ReadBattery(); Notify(battery < 0 ? L.T("This controller doesn't give its battery level.") : L.T("Battery: {0}", BatteryText())); break;
-                case Act.Gyro: Notify(h.GyroOff ? L.T("Gyroscope off") : L.T("Gyroscope on")); break;
-                case Act.Off: if (!pads.TurnOff(Slot)) Toast(L.T("Only a PS4 or PS5 controller connected over Bluetooth can be turned off from here."), isProblem: true); break;
+                case Act.Battery: nextBattery = 0; ReadBattery(); Notify(Of(s, s.Battery < 0 ? L.T("This controller doesn't give its battery level.") : L.T("Battery: {0}", BatteryText(s)))); break;
+                case Act.Gyro: Notify(Of(s, h.GyroOff ? L.T("Gyroscope off") : L.T("Gyroscope on"))); break;
+                case Act.Off: if (!pads.TurnOff(s.Slot)) Toast(L.T("Only a PS4 or PS5 controller connected over Bluetooth can be turned off from here."), isProblem: true); break;
             }
         }
 
-        void Change(Profile p)
+        void Change(Seat s, Profile p)
         {
-            SwitchProfile(p, null);
-            Notify(L.T("Profile “{0}”", p.Name));
+            Give(s, p);
+            Notify(Of(s, L.T("Profile “{0}”", p.Name)));
+        }
+
+        // The one shown changes the whole window, another one only plays differently.
+        void Give(Seat s, Profile p)
+        {
+            if (s == chosen) { SwitchProfile(p, null); return; }
+            s.Setup.Profile = p.Name;
+            if (s.Host != null) s.Host.SetProfile(p, config.Profiles);
+            SaveConfig();
+            ShowPads();
+            if (p.Program.Length > 0) Launch(p.Program, true);
         }
 
         void RecoilAdjusted(Rule rule, int notches)
         {
-            if (!Rules.Contains(rule)) return;
+            if (!config.Profiles.Any(p => p.Rules.Contains(rule))) return;
             rule.Adjust(notches);
             var steps = RecoilText.Parse(rule.Recoil);
             Toast(L.T("Recoil: strength {0}%", steps.Count == 1 ? steps[0].Down : rule.Power));
@@ -254,36 +266,42 @@ namespace MoreBetter
             saveTimer.Start();
         }
 
-        string BatteryText() { return L.T("{0}%", battery) + (charging ? " " + L.T("(charging)") : ""); }
+        string BatteryText() { return BatteryText(chosen); }
+        static string BatteryText(Seat s) { return L.T("{0}%", s.Battery) + (s.Charging ? " " + L.T("(charging)") : ""); }
 
         void ReadBattery()
         {
             double now = clock.Elapsed.TotalMilliseconds;
             if (now < nextBattery) return;
             nextBattery = now + BatteryMs;
-            int slot = Slot;
-            var pad = slot < 0 ? null : pads.List().FirstOrDefault(p => p.Slot == slot);
-            battery = pad == null ? -1 : pad.Battery;
-            charging = pad != null && pad.Charging;
-            if (pad != null && battery < 0 && pad.IsGameSir && pads.Direct.Live) { battery = pads.Direct.Battery; charging = pads.Direct.Charging; }
-            var seen = Seen;
-            if (seen != null && pad != null) { seen.Battery = battery; seen.Charging = charging; }
-            bool low = battery >= 0 && battery <= LowBattery && !charging;
-            if (low && !lowTold && config.BatteryAlert) Notify(L.T("The battery of the controller is low: {0}%", battery));
-            lowTold = low || lowTold && battery < 0;
+            var list = pads.List();
+            var moving = GyroSeat;
+            foreach (var s in seats)
+            {
+                int slot = s.Slot;
+                var pad = slot < 0 ? null : list.FirstOrDefault(p => p.Slot == slot);
+                s.Battery = pad == null ? -1 : pad.Battery;
+                s.Charging = pad != null && pad.Charging;
+                if (pad != null && s.Battery < 0 && s == moving && pads.Direct.Live) { s.Battery = pads.Direct.Battery; s.Charging = pads.Direct.Charging; }
+                if (pad != null) { s.Pad.Battery = s.Battery; s.Pad.Charging = s.Charging; }
+                bool low = s.Battery >= 0 && s.Battery <= LowBattery && !s.Charging;
+                if (low && !s.LowTold && config.BatteryAlert) Notify(Of(s, L.T("The battery of the controller is low: {0}%", s.Battery)));
+                s.LowTold = low || s.LowTold && s.Battery < 0;
+            }
         }
 
         // Every 400 ms.
         void WatchExtras(double now)
         {
             ReadBattery();
-            var seen = Seen;
-            if (seen != null && seen.Id != gyroPad) { gyroPad = seen.Id; pads.FromMouse.Forget(); }
-            services.MouseSide.Watch(seen);
-            pads.Direct.Watch(seen, config.DirectGyro);
+            var seat = GyroSeat;
+            var moving = seat != null ? seat.Pad : Several ? null : Seen;
+            if (moving != null && moving.Id != gyroPad) { gyroPad = moving.Id; pads.FromMouse.Forget(); }
+            services.MouseSide.Watch(moving);
+            pads.Direct.Watch(moving, config.DirectGyro);
             if (pads.Direct.Live != directSeen) { directSeen = !directSeen; nextBattery = 0; BuildRear(); }
-            int slot = Slot;
-            if (config.IdleMinutes > 0 && slot >= 0 && now >= nextTurnOff && pads.RestingMs(slot) > config.IdleMinutes * 60000) { nextTurnOff = now + 10000; pads.TurnOff(slot); }
+            if (config.IdleMinutes <= 0) return;
+            foreach (var s in seats.Where(x => x.Slot >= 0 && now >= x.NextTurnOff && pads.RestingMs(x.Slot) > config.IdleMinutes * 60000)) { s.NextTurnOff = now + 10000; pads.TurnOff(s.Slot); }
         }
 
         internal string LightChosen
@@ -292,25 +310,30 @@ namespace MoreBetter
             set { if (config.LightPerProfile) config.Profile.Light = value; else config.Light = value; }
         }
 
+        string LightOf(Seat s) { return !config.LightPerProfile ? config.Light : (s.Host != null && s.Host.Layer != null ? s.Host.Layer : ProfileOf(s)).Light; }
+
         void ShowLightNow(double now)
         {
-            if (!Labels.HeldPlayStation) return;
-            var h = host;
-            var layer = h != null ? h.Layer : null;
-            var light = LightShow.At(config.LightPerProfile && layer != null ? layer.Light : LightChosen, now, battery, charging, h != null ? h.GameLight : null, config.BatteryAlert);
-            pads.Light = light;
-            if (light == shownLight) return;
-            shownLight = light;
-            padView.LightBar = map.View.LightBar = light;
+            foreach (var s in seats.Where(x => x.Slot >= 0 && x.Pad.IsPlayStation))
+            {
+                var light = LightShow.At(LightOf(s), now, s.Battery, s.Charging, s.Host != null ? s.Host.GameLight : null, config.BatteryAlert);
+                pads.SetLight(s.Slot, s.Setup.Off ? null : light);
+                if (s != chosen || light == shownLight) continue;
+                shownLight = light;
+                padView.LightBar = map.View.LightBar = light;
+            }
         }
 
-        bool LightMoves { get { return Labels.HeldPlayStation && (LightShow.Moves(LightChosen) || battery >= 0 && battery <= LowBattery); } }
+        bool LightMoves { get { return seats.Any(s => s.Slot >= 0 && s.Pad.IsPlayStation && (LightShow.Moves(LightOf(s)) || s.Battery >= 0 && s.Battery <= LowBattery)); } }
 
         void UseFeel()
         {
-            var p = config.Profile;
-            bool on = state == RunState.Running && !Simple;
-            pads.Feel(on ? p.LeftTrigger : new TriggerSettings(), on ? p.RightTrigger : new TriggerSettings());
+            foreach (var s in seats.Where(x => x.Slot >= 0))
+            {
+                var p = ProfileOf(s);
+                bool on = state == RunState.Running && s.Host != null && !Simple;
+                pads.Feel(s.Slot, on ? p.LeftTrigger : new TriggerSettings(), on ? p.RightTrigger : new TriggerSettings());
+            }
         }
 
         void UseServer()
@@ -321,8 +344,7 @@ namespace MoreBetter
                 catch (System.Net.Sockets.SocketException e) { config.MotionServer = false; Toast(L.T("The motion server can't start: {0}", e.Message), isProblem: true); }
             }
             else if (!config.MotionServer && server != null) { server.Dispose(); server = null; }
-            var h = host;
-            if (h != null) h.Server = server;
+            foreach (var h in Hosts) h.Server = server;
             motion.ShowServer(server != null);
         }
 

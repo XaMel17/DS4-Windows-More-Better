@@ -113,9 +113,9 @@ namespace MoreBetter
         {
             if (config.Profiles.Any(x => x != p && x.Name == name)) name = FreeName(name);
             foreach (var r in config.Profiles.SelectMany(x => x.Rules)) if (Act.NeedsProfile(r.Action) && r.Argument == p.Name) r.Argument = name;
+            foreach (var setup in config.Pads.Concat(seats.Select(s => s.Setup)).Where(s => s.Profile == p.Name).ToList()) setup.Profile = name;
             p.Name = name;
-            var h = host;
-            if (h != null) h.SetProfile(config.Profile, config.Profiles);
+            Spread();
         }
 
         string FreeName(string wanted)
@@ -146,8 +146,10 @@ namespace MoreBetter
             if (i < 0) return;
             if (EditorOpen) editor.Leave();
             config.Current = i;
+            if (chosen != null) chosen.Setup.Profile = p.Name;
             OpenProfile();
             Apply();
+            ShowPads();
             if (MapShown) Motion.Enter(map, 0, 10); else Motion.Cascade(ruleList);
             if (p.Program.Length > 0) Launch(p.Program, true);
             if (message != null) Notify(message);
@@ -174,17 +176,25 @@ namespace MoreBetter
             if (i < 0 || config.Profiles.Count < 2) return;
             var next = config.Profile == p ? config.Profiles[i > 0 ? i - 1 : 1] : config.Profile;
             bool wasCurrent = config.Profile == p;
+            var users = config.Pads.Where(x => x.Profile == p.Name).ToList();
+            foreach (var x in users) x.Profile = next.Name;
             config.Profiles.RemoveAt(i);
             config.Current = config.Profiles.IndexOf(next);
             if (wasCurrent) SwitchProfile(next, null); else ProfilesChanged();
+            Follow();
             Toast(L.T("Profile “{0}” deleted", p.Name), L.T("Cancel"), () =>
             {
                 var now = config.Profile;
                 config.Profiles.Insert(Math.Min(i, config.Profiles.Count), p);
                 config.Current = config.Profiles.IndexOf(now);
+                foreach (var x in users) x.Profile = p.Name;
                 if (wasCurrent) SwitchProfile(p, null); else ProfilesChanged();
+                Follow();
             });
         }
+
+        // Controllers that are not shown, after their profile changed under them.
+        void Follow() { foreach (var s in seats.Where(x => x != chosen && x.Host != null)) s.Host.SetProfile(ProfileOf(s), config.Profiles); ShowPads(); }
 
         void Export(Profile p)
         {
@@ -223,7 +233,32 @@ namespace MoreBetter
             frontProcess = id;
             var name = services.ProcessName(id);
             var linked = config.Profiles.FirstOrDefault(p => p.Game.Length > 0 && string.Equals(p.Game, name, StringComparison.OrdinalIgnoreCase));
-            if (linked != null && linked != config.Profile) SwitchProfile(linked, L.T("Profile “{0}” switched on with {1}", linked.Name, GameName(linked)));
+            if (linked == null || seats.Count > 0 && ProfileOf(seats[0]) == linked || seats.Count == 0 && linked == config.Profile) return;
+            // The first controller, and those that play like it. A guest keeps another profile.
+            var before = seats.Count > 0 ? ProfileOf(seats[0]) : null;
+            if (seats.Count == 0) SwitchProfile(linked, null);
+            foreach (var s in seats.Where(x => ProfileOf(x) == before).ToList()) Give(s, linked);
+            Notify(L.T("Profile “{0}” switched on with {1}", linked.Name, GameName(linked)));
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct Edges { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Edges e);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
+
+        [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
+        static readonly int Own = Process.GetCurrentProcess().Id;
+
+        // Is this window entirely under the one in front? The desktop, or one that can be seen through, doesn't count.
+        internal static bool IsCovered(IntPtr window)
+        {
+            var front = GetForegroundWindow();
+            int id, desktop;
+            GetWindowThreadProcessId(front, out id);
+            GetWindowThreadProcessId(GetShellWindow(), out desktop);
+            Edges a, b;
+            if (front == IntPtr.Zero || id == Own || id == desktop || (GetWindowLong(front, -20) & 0x80020) != 0 || !GetWindowRect(front, out a) || !GetWindowRect(window, out b)) return false;
+            return a.Left <= b.Left && a.Top <= b.Top && a.Right >= b.Right && a.Bottom >= b.Bottom;
         }
 
         internal static int ReadFrontProcess()

@@ -14,16 +14,17 @@ namespace MoreBetter
         public const int DefaultPort = 26760;
         const ushort Version = 1001;
         const uint AskVersion = 0x100000, AskPorts = 0x100001, AskData = 0x100002;
+        public const int Ports = 4;
         const int HeaderLength = 16, DataLength = 100, ForgetMs = 5000, SilentMs = 8, SioConnectionReset = -1744830452;
 
         readonly Socket socket;
         readonly uint id = (uint)new Random().Next();
-        readonly Dictionary<EndPoint, int> clients = new Dictionary<EndPoint, int>();
+        // For each program, when it last asked for each controller.
+        readonly Dictionary<EndPoint, int?[]> clients = new Dictionary<EndPoint, int?[]>();
         volatile bool stop;
-        volatile byte[] about = Port(false, false, 0);
-        byte[] seen;
-        double nextQuiet;
-        uint number;
+        readonly byte[][] about = Enumerable.Range(0, Ports).Select(i => Port(i, false, false, 0)).ToArray(), seen = new byte[Ports][];
+        readonly double[] nextQuiet = new double[Ports];
+        readonly uint[] number = new uint[Ports];
 
         internal int LocalPort { get { return ((IPEndPoint)socket.LocalEndPoint).Port; } }
         public int Listeners { get { lock (clients) return clients.Count; } }
@@ -41,9 +42,9 @@ namespace MoreBetter
             new Thread(Listen) { IsBackground = true, Name = "motion server" }.Start();
         }
 
-        static byte[] Port(bool connected, bool wireless, byte battery)
+        static byte[] Port(int port, bool connected, bool wireless, byte battery)
         {
-            return new byte[] { 0, (byte)(connected ? 2 : 0), (byte)(connected ? 2 : 0), (byte)(connected ? wireless ? 2 : 1 : 0), 0, 0, 0, 0, 0, 1, battery };
+            return new byte[] { (byte)port, (byte)(connected ? 2 : 0), (byte)(connected ? 2 : 0), (byte)(connected ? wireless ? 2 : 1 : 0), 0, 0, 0, 0, 0, (byte)(port + 1), battery };
         }
 
         static byte Level(int battery, bool charging)
@@ -93,12 +94,21 @@ namespace MoreBetter
                 for (int i = 0; i < count && at + 4 + i < ask.Length; i++)
                 {
                     byte slot = ask[at + 4 + i];
-                    var port = slot == 0 ? about : Port(false, false, 0);
-                    if (slot != 0) port[0] = slot;
-                    Send(Packet(type, port, new byte[1]), from);
+                    if (slot < Ports) Send(Packet(type, about[slot], new byte[1]), from);
                 }
             }
-            else if (type == AskData && ask.Length >= at + 2 && ((ask[at] & 1) == 0 || ask[at + 1] == 0)) lock (clients) clients[from] = Environment.TickCount;
+            else if (type == AskData && ask.Length >= at + 2) Register(from, ask[at], ask[at + 1], ask.Length >= at + 8 ? ask[at + 7] - 1 : 0);
+        }
+
+        // How it asks: 0 for every controller, 1 by port, 2 by address.
+        void Register(EndPoint from, byte how, byte slot, int address)
+        {
+            lock (clients)
+            {
+                int?[] when;
+                if (!clients.TryGetValue(from, out when)) clients[from] = when = new int?[Ports];
+                for (int i = 0; i < Ports; i++) if (how == 0 || (how & 1) != 0 && i == slot || (how & 2) != 0 && i == address) when[i] = Environment.TickCount;
+            }
         }
 
         void Send(byte[] packet, EndPoint to)
@@ -111,23 +121,28 @@ namespace MoreBetter
         static byte Bit(Pad p, params Btn[] fromHigh) { int v = 0; foreach (var b in fromHigh) v = v << 1 | (p.IsDown(b) ? 1 : 0); return (byte)v; }
         static byte Axis(short v) { return (byte)((v + 32768) >> 8); }
 
-        public void Publish(double now, bool connected, PadInfo pad, Pad p, Senses s, byte[] motion)
+        public void Publish(double now, bool connected, PadInfo pad, Pad p, Senses s, byte[] motion, int port = 0)
         {
-            bool fresh = motion != null && motion != seen;
-            if (!fresh && now < nextQuiet) return;
-            seen = motion;
-            nextQuiet = now + SilentMs;
-            var port = about = Port(connected, pad != null && pad.Wireless, pad == null ? (byte)0 : Level(pad.Battery, pad.Charging));
+            if (port >= Ports) return;
+            bool fresh = motion != null && motion != seen[port];
+            if (!fresh && now < nextQuiet[port]) return;
+            seen[port] = motion;
+            nextQuiet[port] = now + SilentMs;
+            var head = about[port] = Port(port, connected, pad != null && pad.Wireless, pad == null ? (byte)0 : Level(pad.Battery, pad.Charging));
             List<EndPoint> to;
             lock (clients)
             {
-                foreach (var old in clients.Where(c => unchecked(Environment.TickCount - c.Value) > ForgetMs).Select(c => c.Key).ToList()) clients.Remove(old);
-                if (clients.Count == 0) return;
-                to = clients.Keys.ToList();
+                int tick = Environment.TickCount;
+                foreach (var old in clients.Where(c => c.Value.All(t => !t.HasValue || unchecked(tick - t.Value) > ForgetMs)).Select(c => c.Key).ToList()) clients.Remove(old);
+                to = clients.Where(c => c.Value[port].HasValue && unchecked(tick - c.Value[port].Value) <= ForgetMs).Select(c => c.Key).ToList();
             }
-            var packet = Data(port, connected, number++, now, p, s);
+            if (to.Count == 0) return;
+            var packet = Data(head, connected, number[port]++, now, p, s);
             foreach (var c in to) Send(packet, c);
         }
+
+        // Its controller is not used any more.
+        public void Leave(int port) { if (port < Ports) { about[port] = Port(port, false, false, 0); seen[port] = null; } }
 
         internal byte[] Data(byte[] port, bool connected, uint count, double now, Pad p, Senses s)
         {

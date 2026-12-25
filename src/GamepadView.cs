@@ -60,27 +60,6 @@ namespace MoreBetter
             Key(Btn.View, 96, 45, 7, 12), Key(Btn.Menu, 217, 45, 7, 12), Round(Btn.Guide, 160, 112, 7.5)
         };
 
-        // The front of the controller, for the model in three dimensions. The first two parts are the triggers.
-        internal static Geometry BodyOf(bool playStation) { return playStation ? SonyBody : Body; }
-        internal static Geometry PanelOf { get { return SonyPanel; } }
-        internal static Geometry CrossOf { get { return Cross; } }
-        internal static Geometry[] LightsOf { get { return SonyLights; } }
-        internal static IEnumerable<KeyValuePair<Btn, Geometry>> PartsOf(bool playStation)
-        {
-            var all = playStation ? SonyParts : Parts;
-            return all.Take(2).Concat(all.Skip(4)).Select(p => new KeyValuePair<Btn, Geometry>(p.Button, p.Shape));
-        }
-
-        // The sign of a face button in its colour, in a square of 120.
-        internal static void DrawFace(DrawingContext dc, Btn b, bool playStation)
-        {
-            var color = Ui.Brush(Ui.TintName(b, playStation));
-            if (!playStation) { Ui.Centered(dc, Ui.Text(b.ToString(), 92, color), 60, 60); return; }
-            dc.PushTransform(new MatrixTransform(8.4, 0, 0, 8.4, 60, 60));
-            DrawSymbol(dc, b, new Point(0, 0), new Pen(color, 1.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
-            dc.Pop();
-        }
-
         static Part Key(Btn b, double x, double y, double width, double height)
         {
             return new Part { Button = b, Shape = Rounded(new Rect(x, y + FrontY, width, height), 3.5), Middle = new Point(x + width / 2, y + height / 2 + FrontY), Dot = new Point(x + width - 1, y + 1 + FrontY) };
@@ -92,6 +71,8 @@ namespace MoreBetter
         const string Paddle = "M 134,257 L 149,259 C 152,259.5 154,261 154,264 L 154,280 C 154,284 151,286 147,286 L 132,286 C 127,286 125,283 126,279 L 129,261 C 129.6,258 131,256.6 134,257 Z";
 
         internal static readonly string[] RearNames = { "L4", "R4", "L5", "R5" };
+        // Any other button that is not usual, in the order they were found.
+        internal static readonly string[] MoreNames = { "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8" };
         static readonly RearPart[] RearParts =
         {
             new RearPart { Name = "L4", Shape = Shape(Paddle), Middle = new Point(141, 272), TextSize = 10 },

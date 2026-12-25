@@ -293,8 +293,9 @@ namespace MoreBetter
         public bool StartOnOpen, MinimizeToTray, ShowMap;
         // Games see a PS4 controller instead of an Xbox 360 one.
         public bool PlayStation;
-        // Product ID of the preferred controller, empty for automatic.
+        // The controller shown by the window when there are several, empty for the first one.
         public string Controller = "";
+        public List<PadSetup> Pads = new List<PadSetup>();
         public string Theme = "", Accent = "";
         // Light bar of PS4 and PS5 controllers, empty to leave it alone. See LightShow.
         public string Light = "";
@@ -332,7 +333,9 @@ namespace MoreBetter
             Language = Language == L.French ? L.French : L.English;
             Current = Math.Max(0, Math.Min(Profiles.Count - 1, Current));
             Names = Names ?? new Dictionary<string, string>();
-            Rear = (Rear ?? new Dictionary<string, string>()).Where(r => GamepadView.RearNames.Contains(r.Key) && !string.IsNullOrEmpty(r.Value)).GroupBy(r => r.Value).ToDictionary(g => g.First().Key, g => g.Key);
+            Rear = Clean(Rear);
+            Pads = (Pads ?? new List<PadSetup>()).Where(p => p != null && !string.IsNullOrEmpty(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
+            foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; }
             Window = Window ?? new double[0];
             Controller = Controller ?? "";
             if (!(GyroScale >= MouseGyro.LeastScale && GyroScale <= MouseGyro.MostScale)) GyroScale = 0;
@@ -341,6 +344,11 @@ namespace MoreBetter
             if (!Palette.TryParse(Accent, out ignored)) Accent = "";
             if (!LightShow.Knows(Light)) Light = "";
             IdleMinutes = Math.Max(0, Math.Min(120, IdleMinutes));
+        }
+
+        static Dictionary<string, string> Clean(Dictionary<string, string> rear)
+        {
+            return (rear ?? new Dictionary<string, string>()).Where(r => (GamepadView.RearNames.Contains(r.Key) || GamepadView.MoreNames.Contains(r.Key)) && !string.IsNullOrEmpty(r.Value)).GroupBy(r => r.Value).ToDictionary(g => g.First().Key, g => g.Key);
         }
 
         public static Config Parse(string text)

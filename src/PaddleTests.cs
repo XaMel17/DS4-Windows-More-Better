@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace MoreBetter
+{
+    static partial class Tests
+    {
+        class FakeEars : IEars
+        {
+            public PadInfo Pad;
+            public ICollection<string> Sides;
+            public volatile bool Started, Disposed;
+            public event Action<string, byte[]> Heard;
+            public void Start() { Started = true; }
+            public void Dispose() { Disposed = true; }
+            public void Say(string side, params byte[] report) { if (Started && !Disposed && Heard != null) Heard(side, report); }
+        }
+
+        // A controller that talks every 8 ms: a counter, a trembling stick, a still stick, a hat, then its buttons.
+        class Talker
+        {
+            public readonly PaddleFinder Finder;
+            public double Now;
+            public byte Low, High, Stick = 128, Hat = 8, Twin;
+            public Btn[] Pads = new Btn[0];
+            public bool OnlyChanges;
+            byte count;
+            byte[] last = new byte[0];
+            readonly Random random = new Random(5);
+
+            public Talker(params string[] taken) { Finder = new PaddleFinder(0, taken); }
+
+            public void Run(double ms)
+            {
+                for (double end = Now + ms; Now < end; Now += 8)
+                {
+                    count++;
+                    var own = new byte[] { 6, count, (byte)(127 + random.Next(3)), Stick, Hat, Low, High, 0 };
+                    if (OnlyChanges) { own[1] = own[2] = 0; }
+                    if (!OnlyChanges || !own.SequenceEqual(last)) Finder.Hear(Now, "MI_01&COL04", own);
+                    last = own;
+                    int buttons = Pads.Aggregate(0, (v, b) => v | 1 << (int)b);
+                    // A second side that repeats a button next to a counter.
+                    if (!OnlyChanges) Finder.Hear(Now, "MI_02", new byte[] { 4, (byte)(count & 15 | Twin) });
+                    if (!OnlyChanges) Finder.Hear(Now, "IG", new byte[] { 0, 128, 128, (byte)buttons, (byte)(buttons >> 8) });
+                    Finder.See(Now, With(Pads));
+                    Finder.Tick(Now);
+                }
+            }
+
+            public void Twice(Action press, Action release) { for (int i = 0; i < 2; i++) { press(); Run(110); release(); Run(160); } Run(400); }
+        }
+
+        static void Paddles(string folder)
+        {
+            Finding();
+            PaddleWindow(folder);
+        }
+
+        static void Finding()
+        {
+            var s = BitSignal.Read("BIT:MI_02:4:9:3");
+            Check(s != null && s.ToString() == "BIT:MI_02:4:9:3" && s.IsDown(new byte[] { 4, 0, 0, 0, 0, 0, 0, 0, 0, 8 }) && !s.IsDown(new byte[] { 4, 8 }) && BitSignal.Read("BIT:IG:0:3:1:0").IsDown(new byte[] { 0, 0, 0, 0xFD }) && BitSignal.Read("KEY:97") == null && BitSignal.Read("BIT:IG:0:3:9") == null, "one bit of a message, as text and back");
+            Check(Ears.NameOf(@"HID\VID_3537&PID_1050&MI_01&COL04\8&2") == "MI_01&COL04" && Ears.NameOf(@"HID\VID_3537&PID_1050&MI_00&IG_01\8&2") == "IG" && Ears.NameOf(@"HID\VID_0F0D&PID_0063\7&1") == "HID" && Ears.NameOf(@"HID\VID_0F0D&PID_0063&COL02\7&1") == "COL02", "sides of a controller named the same on every port");
+            Check(Rule.Parts("BIT:MI_01&COL04:6:14:0+PAD:A").Length == 2, "usable in a combination");
+
+            var t = new Talker();
+            t.Run(1300);
+            Check(t.Finder.Now == PaddleFinder.Step.Press, "listens first, to know what moves by itself");
+            t.Twice(() => t.High = 4, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:2", "a paddle with its own bit: " + t.Finder.Signal);
+            t.Finder.Again(t.Now);
+            t.Twice(() => t.High = 4, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Press, "the same one again is not another button");
+            t.Twice(() => t.Low = 128, () => t.Low = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:5:7", "the next one: " + t.Finder.Signal);
+
+            t = new Talker();
+            t.Run(1300);
+            t.Twice(() => { t.High = 1; t.Pads = new[] { Btn.A }; }, () => { t.High = 0; t.Pads = new Btn[0]; });
+            Check(t.Finder.Now == PaddleFinder.Step.Compare && t.Finder.Copied == Btn.A, "a paddle that also sends A: the real A is asked");
+            t.Twice(() => t.Pads = new[] { Btn.A }, () => t.Pads = new Btn[0]);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:0", "what the real A doesn't move is the paddle: " + t.Finder.Signal);
+
+            t = new Talker();
+            t.Run(1300);
+            Action press = () => { t.Low = 2; t.Pads = new[] { Btn.B }; }, release = () => { t.Low = 0; t.Pads = new Btn[0]; };
+            t.Twice(press, release);
+            if (t.Finder.Now == PaddleFinder.Step.Compare) t.Twice(press, release);
+            Check(t.Finder.Now == PaddleFinder.Step.Copy && t.Finder.Copied == Btn.B, "a paddle that is only a copy of B: said, never invented");
+
+            t = new Talker();
+            t.Run(1300);
+            Action tremble = () => { for (int i = 0; i < 2; i++) { t.Stick = 129; t.Run(40); t.Stick = 128; t.Run(40); } };
+            tremble();
+            t.Twice(() => t.Pads = new[] { Btn.B }, () => t.Pads = new Btn[0]);
+            if (t.Finder.Now == PaddleFinder.Step.Compare) t.Twice(() => t.Pads = new[] { Btn.B }, () => t.Pads = new Btn[0]);
+            Check(t.Finder.Now == PaddleFinder.Step.Copy, "a stick that trembles meanwhile is not taken for the paddle");
+
+            t = new Talker();
+            t.Run(1300);
+            tremble();
+            t.Twice(() => t.High = 32, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Repeat, "two things moved: asked again, to be sure");
+            t.Twice(() => t.High = 32, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:5", "only the paddle moved both times: " + t.Finder.Signal);
+
+            t = new Talker();
+            t.Run(1300);
+            t.Twice(() => { t.High = 1; t.Twin = 64; }, () => t.High = t.Twin = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:0", "sent on two sides at once: found the first time");
+            t.Finder.Again(t.Now);
+            t.Twice(() => { t.High = 1; t.Twin = 64; }, () => t.High = t.Twin = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Press, "and its other side is not taken for the next paddle");
+            t.Twice(() => t.Twin = 128, () => t.Twin = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_02:4:1:7", "a button that shares its byte with a counter: " + t.Finder.Signal);
+
+            t = new Talker();
+            t.Run(1300);
+            for (int i = 0; i < 2; i++) { t.High = 1; t.Run(100); t.High = 0; t.Run(160); }
+            while (t.Finder.Now != PaddleFinder.Step.Found && t.Now < 9000) t.Run(8);
+            t.Finder.Again(t.Now);
+            t.Twice(() => t.High = 2, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:1", "the next paddle pressed at once is not missed");
+
+            t = new Talker();
+            t.Run(1300);
+            t.High = 1; t.Run(20);
+            t.Finder.Again(t.Now);
+            t.Run(90); t.High = 0; t.Run(160);
+            t.Twice(() => t.High = 1, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Press, "a paddle known by its key is not found a second time by its bit");
+            t.Twice(() => t.High = 2, () => t.High = 0);
+            Check(t.Finder.Signal == "BIT:MI_01&COL04:6:6:1", "the next paddle is");
+
+            t = new Talker();
+            t.Run(1300);
+            t.Twice(() => t.Stick = 150, () => t.Stick = 128);
+            t.Twice(() => t.Low = 3, () => t.Low = 0);
+            t.High = 1; t.Run(100); t.High = 0; t.Run(500);
+            Check(t.Finder.Now == PaddleFinder.Step.Press, "a stick, two bits at once or a single press prove nothing");
+            t.Run(16000);
+            Check(t.Finder.Now == PaddleFinder.Step.Nothing, "nothing comes: it gives up after a while");
+
+            t = new Talker("BIT:MI_01&COL04:6:6:3", "KEY:98");
+            t.Run(1300);
+            t.Twice(() => t.High = 8, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Press, "a paddle known from before is not proposed again");
+            t.High = 64; t.Run(100); t.High = 0; t.Run(100);
+            t.Twice(() => t.High = 16, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:4", "one wrong press before doesn't matter: " + t.Finder.Signal);
+
+            t = new Talker { OnlyChanges = true };
+            t.Run(1300);
+            t.Twice(() => t.High = 16, () => t.High = 0);
+            Check(t.Finder.Now == PaddleFinder.Step.Found && t.Finder.Signal == "BIT:MI_01&COL04:6:6:4", "a controller that only speaks when something changes");
+            t = new Talker { Low = 255 };
+            t.Run(1300);
+            t.Twice(() => t.Low = 254, () => t.Low = 255);
+            Check(t.Finder.Signal == "BIT:MI_01&COL04:6:5:0:0", "a bit that goes down with the button");
+        }
+
+        static void PaddleWindow(string folder)
+        {
+            var work = Path.Combine(folder, "app");
+            if (Directory.Exists(work)) Directory.Delete(work, true);
+            Directory.CreateDirectory(work);
+            var path = Path.Combine(work, "config.json");
+            Motion.Force = false;
+            Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var pads = new FakePads { Vid = 0x0F0D, Product = 0x0063 };
+            var outs = new List<FakeOut>();
+            var services = new SafeServices(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => true, HasBus = () => true, FrontProcess = () => 1, ProcessName = id => "other", NewPad = kind => { var o = new FakeOut { Kind = kind }; outs.Add(o); return o; } };
+            var w = OpenWindow(services);
+            var root = (FrameworkElement)w.Content;
+            Check(Find<FrameworkElement>(root, "RearBox").IsVisible && Find<TextBlock>(root, "RearHelp").Text.StartsWith("Paddles") && services.Ears.Count == 0, "a controller nobody knows: detection offered, nothing read before");
+            Click(Find<Button>(root, "DetectRear"));
+            Pump(80);
+            Check(w.Learning == "L4" && w.ToastMessage.StartsWith("Let go") && services.Ears.Count == 1 && services.Ears[0].Started && services.Ears[0].Sides == null, "every side of the controller is read");
+            var ears = services.Ears[0];
+            byte count = 0;
+            Action<byte, int> say = (buttons, ms) => { for (int i = 0; i < ms; i += 20) { ears.Say("MI_02", 4, ++count, 0, buttons, 0); Pump(15); } };
+            Action<Func<bool>> rest = until => { for (int i = 0; i < 250 && !until(); i++) say(0, 20); };
+            rest(() => w.ToastMessage.StartsWith("Press"));
+            Check(w.ToastMessage == "Press L4 twice.", "then the button is asked: " + w.ToastMessage);
+            Shoot(w, Path.Combine(folder, "1-ask.png"));
+            Action<byte> twice = b => { var asked = w.Learning; say(b, 120); say(0, 160); say(b, 120); rest(() => w.Learning != asked); };
+            twice(1);
+            Check(w.Learning == "R4" && w.ToastMessage == "Press R4 twice.", "found: the next one is asked: " + w.ToastMessage);
+            twice(2);
+            Check(w.Learning == "L5" && (string)Find<Button>(root, "ToastAction").Content == "Finish", "and the next");
+            Click(Find<Button>(root, "ToastAction"));
+            Check(w.Learning == null && WaitFor(() => ears.Disposed, 1000), "only two paddles: finished, no longer read");
+            var saved = Config.Load(path).Pads.Single();
+            Check(saved.Id == "0F0D:0063" && saved.Rear["L4"] == "BIT:MI_02:4:3:0" && saved.Rear["R4"] == "BIT:MI_02:4:3:1", "remembered for this controller: " + string.Join(", ", saved.Rear.Select(x => x.Key + "=" + x.Value)));
+            Check(WaitFor(() => services.Ears.Count == 2 && services.Ears[1].Started, 2000) && services.Ears[1].Sides.Single() == "MI_02", "from now on, only the side that matters is read");
+            ears = services.Ears[1];
+
+            w.Config.Profile.Rules.Add(new Rule { Source = "BIT:MI_02:4:3:0", Mode = RuleMode.Remap, Target = "X" });
+            w.SwitchProfile(w.Config.Profile, null);
+            Check(Labels.Source("BIT:MI_02:4:3:0") == "L4", "the rule says L4");
+            w.StartAsync().Wait(1);
+            WaitFor(() => !w.Busy && outs.Count == 1);
+            say(1, 100);
+            Check(outs[0].Last.SameAs(With(Btn.X)), "the paddle plays its rule");
+            Shoot(w, Path.Combine(folder, "2-known.png"));
+            say(0, 60);
+            Check(outs[0].Last.SameAs(new Pad()), "and stops with it");
+
+            Click(Find<Button>(root, "AddRear"));
+            Pump(80);
+            Check(w.Learning == "B1", "one more button, anywhere on the controller");
+            ears = services.Ears.Last();
+            Action<int> both = ms => { for (int i = 0; i < ms; i += 20) { ears.Say("MI_02", 4, ++count, 0, 0, 0); Pump(15); } };
+            for (int i = 0; i < 250 && w.ToastMessage.StartsWith("Let go"); i++) both(20);
+            for (int i = 0; i < 12 && w.Learning != null; i++) { if (i % 4 < 2) pads.Now = With(Btn.B); both(120); pads.Now = new Pad(); both(200); }
+            Check(w.Learning == null && w.ToastMessage.StartsWith("This button sends B"), "a copy of B is said plainly: " + w.ToastMessage);
+            Shoot(w, Path.Combine(folder, "3-copy.png"));
+            Check(WaitFor(() => services.Ears.Last() != ears && services.Ears.Last().Started && ears.Disposed, 2000), "the known paddles are read again");
+            Check(outs[0].Last.SameAs(new Pad()), "nothing sent to the game meanwhile");
+            pads.Present = false;
+            Check(WaitFor(() => services.Ears.All(x => x.Disposed), 2000), "unplugged: nothing is read any more");
+            w.SetLanguage(L.French);
+            Pump(50);
+            Check(L.Missing.Count == 0, "no missing translation " + string.Join(" / ", L.Missing));
+            w.SetLanguage(L.English);
+            w.StopAsync().Wait(1);
+            WaitFor(() => !w.Busy);
+            w.Close();
+            Pump(50);
+        }
+    }
+}

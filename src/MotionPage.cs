@@ -208,7 +208,7 @@ namespace MoreBetter
             Shown(Get<FrameworkElement>("RemoveService"), installed && !waiting);
         }
 
-        public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off, double time, Pad input, ICollection<string> rear, System.Windows.Media.Color? light)
+        public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off, double time, Pad input, ICollection<string> rear, ICollection<string> has, System.Windows.Media.Color? light)
         {
             var now = pad == null ? From.Nobody : pad.IsPlayStation ? From.Sony : pad.IsGameSir ? From.GameSir : From.Other;
             bool heard = mouse.Received, there = direct.Installed, fit = DirectGyro.Fits(pad) || pad == null && fits;
@@ -225,7 +225,7 @@ namespace MoreBetter
             bool live = step == DirectGyro.Step.Live;
             bool moving = s.HasMotion && from != From.Other;
             Shown(Get<FrameworkElement>("ModelCard"), moving);
-            if (moving) Model.Show(time, s, input, rear, from == From.Sony, light);
+            if (moving) Model.Show(time, s, input, rear, has, from == From.Sony, light);
             var text = from == From.GameSir && !live ? (heard ? L.T("Turning {0}° per second", Math.Round(Math.Sqrt(s.Yaw * s.Yaw + s.Pitch * s.Pitch))) : "")
                 : from != From.Sony && !live ? "" : !s.HasMotion ? L.T("No movement received from this controller.")
                 : L.T("Turning {0}° per second, leaning {1}°, front {2}°", Math.Round(Math.Abs(s.Yaw)), Math.Round(s.LeanRight), Math.Round(s.LeanUp));

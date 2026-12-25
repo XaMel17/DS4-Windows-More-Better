@@ -34,8 +34,11 @@ namespace MoreBetter
             public bool Opens;
             public string Program = "";
 
+            public readonly List<FakeEars> Ears = new List<FakeEars>();
+
             public SafeServices(string folder) : base(folder)
             {
+                NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
                 AskProgram = w => Program;
                 Launch = (path, once) => Launched.Add(path + (once ? " once" : ""));
@@ -81,7 +84,7 @@ namespace MoreBetter
             }
             if (!windows) return;
             int turned = 0, lifted = 0;
-            raw.Moved += (x, y) => { turned += x; lifted += y; };
+            raw.Moved += (x, y, slot) => { turned += x; lifted += y; };
             raw.Process(Message(0, FindRaw("VID_3537&PID_6700&MI_01&COL03", 0, true), MouseMove(-12, 7)));
             raw.Process(Message(0, FindRaw("VID_3537", 0, false), MouseMove(500, 500)));
             Check(turned == -12 && lifted == 7, "its movements are told apart from those of the other mice");
@@ -136,7 +139,7 @@ namespace MoreBetter
             Check(MouseSide.Set(@"HID\VID_046D&PID_C08B&MI_00\7&1&0&0000", true) == MouseSide.NotOurs && MouseSide.Set(@"HID\VID_3537&PID_0001\none", true) == MouseSide.NotOurs, "the driver of another mouse is never touched");
 
             var raw = new RawInput(); var pressed = new List<string>();
-            raw.Pressed += pressed.Add;
+            raw.Pressed += (s, slot) => pressed.Add(s);
             raw.Hold(RawInput.KeptMouse, new[] { "MOUSE:4" }); raw.Hold(RawInput.KeptMouse, new[] { "MOUSE:4", "MOUSE:1" });
             Check(raw.Down.Count == 2 && pressed.SequenceEqual(new[] { "MOUSE:4", "MOUSE:1" }), "buttons of the kept mouse seen like the others");
             raw.Hold(RawInput.KeptMouse, new string[0]);

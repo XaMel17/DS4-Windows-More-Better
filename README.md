@@ -12,6 +12,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 
 ![List of rules](screenshot.png)
 
+![Three controllers at the same time](several.png)
+
 ![Recoil rule](recoil.png)
 
 ![Gyroscope of the G7 Pro](gyroscope.png)
@@ -23,6 +25,8 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 ## What it does
 
 - A view of the controller that tells what each button does, click one to change it. It takes the shape of the one plugged in, Xbox or PS5
+- Several controllers at the same time, each with its own profile and its own virtual controller
+- Finds paddles and other extra buttons, even on a controller it doesn't know
 - Turbo from 1 to 30 presses per second, with adjustable press length
 - Macros, recorded on the controller or built step by step
 - Remaps to other buttons, stick directions, keyboard keys and mouse buttons, and disabled buttons
@@ -40,6 +44,7 @@ GameSir Nexus only offers a basic remap for the rear buttons. This tool listens 
 - Motion server for emulators (Cemuhook protocol)
 - Battery level, with a warning when it is low
 - Can open with Windows, next to the clock
+- Stops drawing when a game covers its window, so it can stay open
 - Five themes and any accent colour
 - Backup of all the settings in one file
 - English and French
@@ -56,17 +61,19 @@ The drivers are [ViGEmBus](https://github.com/nefarius/ViGEmBus), which creates 
 
 ## Controllers
 
-Any controller that Windows treats as an Xbox controller should work, on any USB port: plug it in and it is detected. With several controllers, choose the one to use in Options.
+Any controller that Windows treats as an Xbox controller should work, on any USB port: plug it in and it is detected.
+
+With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. Options has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
 DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360 or a PS4 controller. With the PS4 one, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
-Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats.
+Only the wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 support has been tested with a simulated controller. Several controllers at once have only been tested with simulated ones. PS5, Bluetooth, gyroscope aiming, trigger resistance and power off have only been tested against the documented formats.
 
 The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
 Xbox controllers made by Microsoft have no gyroscope.
 
-Steps 3 and 4 are for the G7 Pro. On other controllers, extra buttons work only if they can be assigned to a keyboard key.
+Steps 3 and 4 are for the G7 Pro. For the paddles of other controllers, see Rear buttons and paddles.
 
 The colour of the Xbox button on the G7 Pro cannot be changed: no known command does it.
 
@@ -115,9 +122,20 @@ To use it as the gyroscope of a PS4 controller, with an emulator, or with the bu
 3. Windows also moves its pointer with them. Click Keep them to stop that. It gives the mouse inside the controller the plain HID driver that comes with Windows, needs an administrator, and has to be done once for each USB port. Give them back undoes it.
 4. Click Measure and turn the controller by a quarter, so that the tool knows its speed.
 
-## Rear buttons
+## Rear buttons and paddles
 
-A rear button without a key sends nothing at all to the PC, which is why step 3 is needed when the gyroscope is off. Other keys work too, as long as each button has its own: click Detect in the tool and press the buttons one after the other.
+Click Detect and follow the steps: let go of the controller for a second, then press each button twice when asked. The + next to it adds any other button, on the front or in the middle, up to eight.
+
+During that time the tool listens to everything the controller says to the PC: keyboard keys, and each bit of its own messages. It leaves out what moves by itself, and keeps the bit that follows your presses. If an ordinary button moved with it, it asks for the real one to tell them apart. Afterwards it only listens to the part it needs, and remembers the buttons for this model.
+
+Two cases can't be solved by a program on the PC:
+
+- The paddle is a copy of A, B or another button made inside the controller. The PC receives A and nothing else. The tool says so.
+- The paddle sends nothing at all, like those of the G7 Pro without a key in Nexus (step 3).
+
+In both cases, give the paddle a function or a keyboard key with the app or the shortcut of the controller, then click Detect again. Each button needs its own.
+
+The GameSir Tarantula Pro only talks about its extra buttons when asked. The tool sends it the same request as GameSir Connect, which it forgets once unplugged. This has not been tried on a real one yet.
 
 ## Good to know
 
@@ -141,3 +159,5 @@ The other options are listed at the top of `src/Tests.cs`. Some of them need the
 The draggable curve, the backup file and the report were inspired by [deadband](https://github.com/broroeror/deadband). Many functions for PS4 and PS5 controllers follow what [DS4Windows](https://github.com/schmaldeo/DS4Windows) offers; no code was taken from it.
 
 Reading the G7 Pro without Nexus is possible thanks to what [G7Bridge](https://github.com/link007113/G7Bridge) and [G7InputBridge](https://github.com/Rayekkk/G7InputBridge) found out about its messages.
+
+The 3D controllers come from [3DControllerModels](https://github.com/CasperH2O/3DControllerModels) by CasperH2O (CC0). The PS5 one is based on [Playstation 5 DualSense](https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936) by AHarmlessPotato, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both were simplified, cut into parts and recoloured for this tool.

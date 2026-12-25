@@ -30,7 +30,7 @@ namespace MoreBetter
         internal string Learning { get { return toLearn.FirstOrDefault(); } }
         internal ButtonMap Map { get { return map; } }
         bool PadFound { get { return Slot >= 0; } }
-        bool StandardMode { get { var pad = Seen; return pad != null && pad.InStandardMode && !pads.Direct.Live; } }
+        bool StandardMode { get { var pad = Seen; return pad != null && pad.InStandardMode && !(pads.Direct.Live && GyroSeat == chosen); } }
         bool MapShown { get { return config.ShowMap && !EditorOpen && tabs[0].IsChecked == true; } }
 
         void BuildMap()
@@ -47,21 +47,27 @@ namespace MoreBetter
             Get<RadioButton>("ViewMap").Click += (s, e) => SetMap(true);
             Get<Button>("MapProfile").Click += (s, e) => ChooseProfile((Button)s);
             Get<Button>("DetectRear").Click += (s, e) => Learn(GamepadView.RearNames, true);
+            Get<Button>("AddRear").Click += (s, e) =>
+            {
+                var free = GamepadView.MoreNames.FirstOrDefault(n => RearSignal(n) == null);
+                if (free == null) Toast(L.T("Eight extra buttons at most."), isProblem: true); else Learn(new[] { free }, false);
+            };
             foreach (var t in tabs) t.SizeChanged += (s, e) => MoveTabLine();
             ShowLook();
             ShowPage();
         }
 
         // The drawing and the names follow the controller plugged in.
-        void Hold(PadInfo pad)
+        bool Hold(PadInfo pad)
         {
-            if (pad == null || pad.IsPlayStation == Labels.HeldPlayStation && pad.IsDualSense == Labels.HeldDualSense) return;
+            if (pad == null || pad.IsPlayStation == Labels.HeldPlayStation && pad.IsDualSense == Labels.HeldDualSense) return false;
             Labels.HeldPlayStation = pad.IsPlayStation;
             Labels.HeldDualSense = pad.IsDualSense;
             if (pad.IsPlayStation) StopLearning();
             ShowLook();
             Localize();
             if (EditorOpen) editor.Rename();
+            return true;
         }
 
         void ShowLook()
@@ -70,7 +76,6 @@ namespace MoreBetter
             map.SetLook(Labels.HeldPlayStation);
             shownLight = null;
             padView.LightBar = map.View.LightBar = null;
-            Get<FrameworkElement>("RearBox").Visibility = Labels.HeldPlayStation ? Visibility.Collapsed : Visibility.Visible;
         }
 
         void SetMap(bool shown)
@@ -133,15 +138,30 @@ namespace MoreBetter
 
         string RearSignal(string name) { string s; return rear.TryGetValue(name, out s) ? s : null; }
 
+        // Those of the first versions belong to the G7 Pro, or to a controller without a name.
+        Dictionary<string, string> Taught(Seat s)
+        {
+            if (s != null && s.Setup.Rear.Count > 0) return s.Setup.Rear;
+            return s == null || Models.IsG7Pro(s.Pad.Pid) || !s.Pad.IsGameSir ? config.Rear : new Dictionary<string, string>();
+        }
+
+        // Every rear button, with the key it would type when nothing says otherwise.
+        static Dictionary<string, string> Complete(Dictionary<string, string> known)
+        {
+            var all = new Dictionary<string, string>(known);
+            foreach (var name in GamepadView.RearNames.Where(n => !all.ContainsKey(n))) all[name] = UsualKeys.First(k => !all.ContainsValue(k));
+            return all;
+        }
+
         void FindRear()
         {
-            rear = new Dictionary<string, string>(config.Rear);
+            rear = new Dictionary<string, string>(Taught(chosen));
             var seen = KnownRear().ToList();
             for (int i = 0; i < UsualKeys.Length; i++)
                 if (!rear.ContainsKey(GamepadView.RearNames[i]) && !rear.ContainsValue(UsualKeys[i]) && seen.Contains(UsualKeys[i])) rear[GamepadView.RearNames[i]] = UsualKeys[i];
-            var all = new Dictionary<string, string>(rear);
-            foreach (var name in GamepadView.RearNames.Where(n => !all.ContainsKey(n))) all[name] = UsualKeys.First(k => !all.ContainsValue(k));
-            if (pads.Direct.Live) rear = new Dictionary<string, string>(all);
+            var moving = GyroSeat;
+            var all = Complete(moving == null || moving == chosen ? rear : Taught(moving));
+            if (pads.Direct.Live && moving == chosen) rear = new Dictionary<string, string>(all);
             all[Telemetry.Share] = Telemetry.ShareSignal;
             directNames = all;
             Labels.Rear = rear.ToDictionary(r => r.Value, r => r.Key);
@@ -151,8 +171,9 @@ namespace MoreBetter
         {
             var known = rear.Keys.ToList();
             var marked = known.Where(n => ActionOn(rear[n]) != null).ToList();
-            padView.SetRear(known, marked, Learning);
-            map.View.SetRear(known, new string[0], Learning);
+            var drawn = known.Where(GamepadView.RearNames.Contains).ToList();
+            padView.SetRear(drawn, marked.Where(drawn.Contains).ToList(), Learning);
+            map.View.SetRear(drawn, new string[0], Learning);
             map.Fill(b => ActionOn("PAD:" + b), n => known.Contains(n) ? ActionOn(rear[n]) : null, Describe, DescribeRear);
         }
 
@@ -187,14 +208,56 @@ namespace MoreBetter
         {
             if (StandardMode || !PadFound) { Toast(StandardMode ? rearHelp.Text : L.T("Plug in the controller first."), isProblem: true); return; }
             var list = names.ToList();
+            StopLearning();
             learned.Clear();
             if (!again) learned.UnionWith(rear.Values);
+            var next = finder = new PaddleFinder(clock.Elapsed.TotalMilliseconds, learned);
+            finderSays = PaddleFinder.Step.Quiet;
+            Listen(chosen);
+            var opened = finderEars = services.NewEars(Seen, raw.UnitOf(Slot), null);
+            opened.Heard += (side, report) => next.Hear(clock.Elapsed.TotalMilliseconds, side, report);
+            closing = closing.ContinueWith(t => opened.Start());
             Ask(list);
+        }
+
+        PaddleFinder finder;
+        PaddleFinder.Step finderSays;
+        IEars finderEars;
+
+        void EndFinder()
+        {
+            finder = null;
+            Close(finderEars);
+            finderEars = null;
+        }
+
+        string FinderText(string name)
+        {
+            return finderSays == PaddleFinder.Step.Quiet ? L.T("Let go of the controller for a second.")
+                : finderSays == PaddleFinder.Step.Compare ? L.T("It also sends {0}. Now press the real {0} twice.", Labels.Short(finder.Copied))
+                : finderSays == PaddleFinder.Step.Repeat ? L.T("Almost: press it twice again, to be sure.")
+                : GamepadView.MoreNames.Contains(name) ? L.T("Press the extra button twice.") : L.T("Press {0} twice.", name);
+        }
+
+        void WatchFinder(double now)
+        {
+            if (finder == null || Learning == null) return;
+            finder.See(now, ReadPad());
+            var step = finder.Tick(now);
+            if (step == finderSays) return;
+            finderSays = step;
+            var name = Learning;
+            if (step == PaddleFinder.Step.Found) Learned(finder.Signal);
+            else if (step == PaddleFinder.Step.Copy)
+                Toast(L.T("This button sends {0}: the controller copies it by itself, and the PC can't tell them apart. Give it another function, or a keyboard key, with the app or the shortcut of the controller.", Labels.Short(finder.Copied)), isProblem: true);
+            else if (step == PaddleFinder.Step.Nothing)
+                Toast(L.T("Nothing reaches the PC when you press it. Give it a function or a keyboard key with the app of the controller, then click Detect again."), isProblem: true);
+            else toastText.Text = FinderText(name);
         }
 
         void Ask(List<string> names)
         {
-            Toast(L.T("Press {0} on the controller. If nothing happens, give it a key in GameSir Nexus, then close Nexus.", names[0]), L.T("Cancel"), StopLearning);
+            Toast(FinderText(names[0]), learned.Count > 0 ? L.T("Finish") : L.T("Cancel"), StopLearning);
             toastTimer.Stop();
             toLearn.AddRange(names);
             FillMap();
@@ -204,6 +267,7 @@ namespace MoreBetter
         {
             if (toLearn.Count == 0) return;
             toLearn.Clear();
+            EndFinder();
             FillMap();
         }
 
@@ -211,16 +275,34 @@ namespace MoreBetter
         {
             if (Learning == null) return false;
             if (!learned.Add(signal)) return true; // the previous one, pressed again
-            foreach (var name in config.Rear.Where(r => r.Value == signal).Select(r => r.Key).ToList()) config.Rear.Remove(name);
-            config.Rear[Learning] = signal;
+            if (chosen == null) return true;
+            var mine = chosen.Setup.Rear;
+            if (mine.Count == 0) foreach (var r in Taught(chosen).ToList()) mine[r.Key] = r.Value;
+            foreach (var name in mine.Where(r => r.Value == signal).Select(r => r.Key).ToList()) mine.Remove(name);
+            var asked = Learning;
+            mine[asked] = signal;
             var next = toLearn.Skip(1).ToList();
             toLearn.Clear();
             BuildRules();
             SaveConfig();
-            if (next.Count > 0) Ask(next); else Toast(L.T("Rear buttons recognised"));
+            if (next.Count > 0)
+            {
+                finder.Again(clock.Elapsed.TotalMilliseconds);
+                finderSays = finder.Now;
+                Ask(next);
+            }
+            else
+            {
+                EndFinder();
+                nextSlow = 0;
+                Toast(GamepadView.MoreNames.Contains(asked) ? L.T("Button recognised: {0}", asked) : L.T("Rear buttons recognised"));
+            }
             UpdateStatus();
             return true;
         }
+
+        // Rear buttons that this controller has, as far as the tool knows.
+        ICollection<string> RearOwned { get { return Seen != null && Seen.IsGameSir && Models.IsG7Pro(Seen.Pid) ? GamepadView.RearNames : rear.Keys.ToArray(); } }
 
         ICollection<string> RearDown(ICollection<string> signals) { return signals.Count == 0 ? None : rear.Where(r => signals.Contains(r.Value)).Select(r => r.Key).ToArray(); }
         static readonly string[] None = new string[0];

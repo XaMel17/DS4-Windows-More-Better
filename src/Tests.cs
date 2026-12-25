@@ -25,6 +25,8 @@ namespace MoreBetter
     // --more report.txt       simple recoil, special actions, keyboard, motion page, options, with simulated devices
     // --motion report.txt     gyroscope of the G7 Pro, with a simulated one
     // --service report.txt    what the gyroscope service does, without installing it
+    // --several report.txt    several simulated controllers at the same time
+    // --paddles report.txt    buttons of unknown controllers, with simulated messages
     // --model report.txt      the controller in three dimensions, as pictures
     // --hands report.txt      types F24 and moves the mouse by a few pixels, for real
     // --sony report.txt       real ViGEmBus: a virtual PS4 controller read as a real one
@@ -60,6 +62,8 @@ namespace MoreBetter
                     case "--look": Look(Path.GetDirectoryName(args[1])); break;
                     case "--motion": MotionTests(Path.GetDirectoryName(args[1])); break;
                     case "--service": ServiceAlone(); break;
+                    case "--several": SeveralPads(Path.GetDirectoryName(args[1])); break;
+                    case "--paddles": Paddles(Path.GetDirectoryName(args[1])); break;
                     case "--model": Models3D(Path.GetDirectoryName(args[1])); break;
                     case "--hands": RealHands(); break;
                     case "--gyro": RealGyro(); break;
@@ -522,18 +526,29 @@ namespace MoreBetter
             protected override bool HasRealXbox360() { return Real360; }
             public int Vid = Models.GameSir;
             public List<PadInfo> Others = new List<PadInfo>();
-            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(Others).ToList(); }
-            public override bool TryRead(int slot, out Pad pad) { pad = Present ? Now : new Pad(); return Present; }
+            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).ToList(); }
+            List<PadInfo> OthersNow() { lock (Others) return Others.ToList(); }
+            public readonly Dictionary<int, Pad> Held = new Dictionary<int, Pad>(); // what the others press
+            public override bool TryRead(int slot, out Pad pad)
+            {
+                if (slot != 0) { lock (Held) if (!Held.TryGetValue(slot, out pad)) pad = new Pad(); lock (Others) return Others.Any(o => o.Slot == slot); }
+                pad = Present ? Now : new Pad();
+                return Present;
+            }
             public bool Wireless;
             public byte[] Gyro;
             public FakePads() { Direct = new FakeDirect(); }
             public override byte[] Motion(int slot) { return Gyro ?? base.Motion(slot); }
             public int Shake;
-            public override void Rumble(int slot, byte large, byte small) { Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
+            readonly Dictionary<int, int> shaken = new Dictionary<int, int>();
+            public int ShakeOf(int slot) { int v; lock (shaken) return shaken.TryGetValue(slot, out v) ? v : 0; }
+            public override void Rumble(int slot, byte large, byte small) { lock (shaken) shaken[slot] = large; Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
             public volatile int ShakeNow, Pulses, Power = -1, Resting, Offs;
             public volatile bool Cable;
             public string Resistance = "";
-            public override void Feel(TriggerSettings left, TriggerSettings right) { Resistance = left.Feel + " " + right.Feel; }
+            public override void Feel(int slot, TriggerSettings left, TriggerSettings right) { Resistance = left.Feel + " " + right.Feel; }
+            public Color? Light;
+            public override void SetLight(int slot, Color? color) { Light = color; }
             public override int RestingMs(int slot) { return Resting; }
             public override bool TurnOff(int slot) { Offs++; return Wireless; }
         }
@@ -568,9 +583,10 @@ namespace MoreBetter
             public FakeHidHide() : base("unused") { }
             public override bool HasPendingUndo { get { return Hidden; } }
             public PadInfo Last;
-            public override void Hide(string exePath, PadInfo pad) { Thread.Sleep(50); Hides++; Last = pad; Hidden = true; }
-            public override bool CoversConnected(PadInfo pad) { return Covered; }
-            public override void Restore() { Restores++; Hidden = false; }
+            public override void Hide(string exePath, PadInfo pad) { Thread.Sleep(50); Hides++; Last = pad; Hidden = true; lock (All) All.Add(pad); }
+            public readonly List<PadInfo> All = new List<PadInfo>(); // hidden now
+            public override bool CoversConnected(PadInfo pad) { lock (All) return Covered && All.Any(p => p.SameModel(pad)); }
+            public override void Restore() { Restores++; Hidden = false; lock (All) All.Clear(); }
         }
 
         static void Pump(int ms)
@@ -1087,12 +1103,12 @@ namespace MoreBetter
 
             Click(w.Map.LabelOf("R4"));
             Pump(50);
-            Check(w.Learning == "R4" && w.ToastMessage.StartsWith("Press R4"), "unknown rear button: the tool asks to press it");
+            Check(w.Learning == "R4" && w.ToastMessage.StartsWith("Let go"), "unknown rear button: the tool asks to press it");
             Shoot(w, Path.Combine(folder, "3-learning.png"));
             tap(97);
             Check(w.Learning == "R4", "a button that is already known is ignored");
             tap(105);
-            Check(w.Learning == "L5" && Config.Load(path).Rear["R4"] == "KEY:105", "R4 recognised, then L5 is asked");
+            Check(w.Learning == "L5" && Config.Load(path).Pads[0].Rear["R4"] == "KEY:105", "R4 recognised, then L5 is asked");
             Click(Find<Button>(root, "ToastAction"));
             Check(w.Learning == null, "cancelled: the others can wait");
             Click(w.Map.LabelOf("R4"));
@@ -1102,7 +1118,7 @@ namespace MoreBetter
             Click(Find<RadioButton>(root, "ViewList"));
             Click(Find<Button>(root, "DetectRear"));
             tap(98); tap(98); tap(97); tap(100); tap(99);
-            var rear = Config.Load(path).Rear;
+            var rear = Config.Load(path).Pads[0].Rear;
             Check(w.Learning == null && w.ToastMessage == "Rear buttons recognised" && rear["L4"] == "KEY:98" && rear["R4"] == "KEY:97" && rear["L5"] == "KEY:100" && rear["R5"] == "KEY:99", "all four learned again, in any order");
             Check(All<TextBlock>(Find<StackPanel>(root, "RuleList")).Any(x => x.Text == "R4"), "the list uses the same names");
             pads.Present = false; WaitFor(() => w.StatusSummary.Contains("not found"));
@@ -1285,7 +1301,6 @@ namespace MoreBetter
             Pump(50);
             Check(!Find<FrameworkElement>(root, "LightChoice").IsVisible && Find<TextBlock>(root, "LightHelp").Text.StartsWith("No known command"), "G7 Pro: says that its light can't be changed");
             pads.Vid = Models.Microsoft; pads.Product = 0x0B00;
-            w.SetController("").Wait(1);
             Pump(500);
             Click(Find<RadioButton>(root, "LanguageFr")); Click(Find<RadioButton>(root, "LanguageEn"));
             Check(Find<TextBlock>(root, "LightHelp").Text.Contains("Xbox Accessories"), "Elite 2: points to the app of Microsoft");
@@ -1443,7 +1458,7 @@ namespace MoreBetter
                 pads.Rumble(found.Slot, 210, 70);
                 Thread.Sleep(150);
                 pads.Rumble(found.Slot, 0, 0);
-                pads.Light = Color.FromRgb(10, 200, 30);
+                pads.SetLight(found.Slot, Color.FromRgb(10, 200, 30));
                 Thread.Sleep(150);
                 Check(large == 210 && small == 70, "vibration reaches it: " + large + ", " + small);
                 Check(real.LightAsked != null && real.LightAsked.SequenceEqual(new byte[] { 10, 200, 30 }), "so does the colour of the light: " + (real.LightAsked == null ? "none" : BitConverter.ToString(real.LightAsked)));
@@ -1575,20 +1590,14 @@ namespace MoreBetter
             pads.Others.Add(new PadInfo { Slot = 2, Vid = Models.Microsoft, Pid = 0x0B12 });
             Pump(50);
             Check(Find<TextBlock>(root, "PadText").Text == "GameSir G7 Pro", "the model is shown: " + Find<TextBlock>(root, "PadText").Text);
-            Click(Find<Button>(root, "PadChoice"));
-            Pump(300);
-            var menu = Shown();
-            Check(menu != null && menu.Items.Count == 3 && ((TextBlock)((MenuItem)menu.Items[2]).Header).Text == "Xbox Series X|S", "both controllers are offered");
-            var item = (MenuItem)menu.Items[2];
-            menu.IsOpen = false;
-            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            Check(WaitFor(() => !w.Busy && hid.Last.Pid == 0x0B12 && Find<TextBlock>(root, "PadText").Text == "Xbox Series X|S"), "another controller chosen while running: that one is hidden and used");
-            Check(Config.Load(path).Controller == "045E:0B12", "the choice is saved");
+            Check(WaitFor(() => w.SeatCount == 2 && !w.Busy && hid.Last.Pid == 0x0B12, 3000) && Find<FrameworkElement>(root, "PadStrip").IsVisible && Find<TextBlock>(root, "PadText").Text == "GameSir G7 Pro", "another controller plugged in while running: hidden and used too, the first one stays on screen");
+            w.ChooseSlot(2);
+            Pump(50);
+            Check(Find<TextBlock>(root, "PadText").Text == "Xbox Series X|S" && Config.Load(path).Controller == "045E:0B12", "chosen by hand: shown, and remembered");
             Pump(450);
-            Check(!w.Report().Contains(Environment.UserName) && w.Report().Contains("3537:6700 GameSir G7 Pro") && w.Report().Contains("045E:0B12 Xbox Series X|S (used)") && w.Report().Contains("games see: PS4"), "report: useful and nothing personal");
+            Check(!w.Report().Contains(Environment.UserName) && w.Report().Contains("3537:6700 GameSir G7 Pro") && w.Report().Contains("045E:0B12 Xbox Series X|S (shown)") && w.Report().Contains("games see: PS4"), "report: useful and nothing personal");
             File.WriteAllText(Path.Combine(folder, "example.txt"), w.Report());
-            w.SetController("").Wait(1);
-            WaitFor(() => !w.Busy && hid.Last.Pid == 0x6700);
+            w.ChooseSlot(0);
             pads.Others.Clear();
 
             Click(Find<RadioButton>(root, "KindXbox"));
@@ -1679,12 +1688,12 @@ namespace MoreBetter
             Func<int, int, int, PadInfo> at = (slot, vid, pid) => new PadInfo { Slot = slot, Vid = vid, Pid = pid };
             PadInfo series = at(0, 0x045E, 0x0B12), g7 = at(1, 0x3537, 0x6700), made = at(2, 0x045E, 0x028E), hori = at(3, 0x0F0D, 0x0063);
             Check(pads.Choose(new[] { series, g7, made }) == g7 && pads.Choose(new[] { made, series }) == series && pads.Choose(new[] { hori }) == hori && pads.Choose(new[] { made }) == null, "GameSir first, then any Xbox controller, never a virtual one");
-            pads.Wanted = "045E:0B12";
-            Check(pads.Choose(new[] { g7, series }) == series && pads.Choose(new[] { g7 }) == g7, "the chosen controller first, another one if it is absent");
-            pads.Wanted = "";
+            Check(pads.Claim("one", 1) && !pads.Claim("two", 1) && pads.Choose(new[] { g7, series }) == series && pads.Choose(new[] { g7, series }, "one") == g7, "a controller that someone plays with is not free");
+            pads.Release("one");
+            Check(!g7.SameModel(at(1, 0x3537, 0x1050)) && g7.SameModel(at(0, 0x3537, 0x090B)) && g7.Model == at(0, 0x3537, 0x090B).Model && at(1, 0x3537, 0x1050).Name == "GameSir Tarantula Pro", "one GameSir controller is not another, but it stays itself in another mode");
             pads.Real360 = true;
             Check(pads.Choose(new[] { made }) == made && pads.Choose(new[] { made, hori }) == hori, "a real Xbox 360 controller is accepted");
-            pads.Own = 2;
+            pads.AddOwn(2);
             Check(pads.Choose(new[] { made }) == null, "the tool never reads its own virtual controller");
             Check(series.Name == "Xbox Series X|S" && g7.Name == "GameSir G7 Pro" && hori.Name == "Hori controller" && at(0, 0x1234, 1).Name == "Xbox compatible controller" && Models.NameOf("3537:1010") == "GameSir G7 SE", "names of the controllers");
             Check(at(0, 0x3537, 0x100A).InStandardMode && !g7.InStandardMode && !series.InStandardMode && !at(0, 0x3537, 0x1010).InStandardMode, "advanced mode only matters for the G7 Pro");
@@ -1714,7 +1723,7 @@ namespace MoreBetter
             using (var host = new Host(new Profile(), pads, () => None, () => { pads.Others.Add(at(1, 0x045E, 0x028E)); return new FakeOut(); }))
             {
                 Thread.Sleep(350);
-                Check(pads.Own == 1 && host.Slot == 0, "the slot of the virtual controller is recognised");
+                Check(pads.IsOwn(1) && host.Slot == 0, "the slot of the virtual controller is recognised");
                 pads.Present = false;
                 Thread.Sleep(700);
                 Check(host.Slot < 0, "unplugged: the tool waits for it instead of taking someone else's controller");
@@ -1725,7 +1734,7 @@ namespace MoreBetter
                 pads.Others.RemoveAll(o => o.Slot == 1);
                 host.Replace(() => new FakeOut { Kind = PadKind.PlayStation });
                 Thread.Sleep(300);
-                Check(pads.Own == -1 && host.Failure == null, "a PS4 controller takes no slot");
+                Check(!pads.IsOwn(1) && host.Failure == null, "a PS4 controller takes no slot");
             }
         }
 
@@ -1873,7 +1882,7 @@ namespace MoreBetter
             bool tucked = false, back = false;
             Program.Run("MoreBetter-test", () =>
             {
-                w = new MainWindow(new Services(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings"))) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
+                w = new MainWindow(new Services(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings")) { Covered = x => true }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0 };
                 w.ContentRendered += (s, e) =>
                 {
                     shownAfter = clock.Elapsed.TotalMilliseconds;
