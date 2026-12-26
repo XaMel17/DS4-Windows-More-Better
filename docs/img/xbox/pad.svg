@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 0 296 292" role="img" aria-label="A white Xbox controller, seen from the top and from the front">
+  <style>text { font: 700 11px "Segoe UI", system-ui, sans-serif; text-anchor: middle; fill: #F1F3F5; pointer-events: none; } .key { fill: #22262C; stroke: #0F1114; } .cup { fill: #1B1E23; pointer-events: none; } .ink text { fill: #2B323B; } .pale { fill: #D9DEE4; stroke: #9EA8B3; } .arm { fill: transparent; }</style>
+  <defs>
+    <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#F3F5F7"/><stop offset="1" stop-color="#C3CAD2"/></linearGradient>
+    <linearGradient id="edge"><stop stop-color="#5B6672" stop-opacity=".5"/><stop offset=".2" stop-color="#5B6672" stop-opacity="0"/><stop offset=".8" stop-color="#5B6672" stop-opacity="0"/><stop offset="1" stop-color="#5B6672" stop-opacity=".5"/></linearGradient>
+    <radialGradient id="knob" cy=".35"><stop stop-color="#4B525C"/><stop offset="1" stop-color="#23272D"/></radialGradient>
+    <path id="trigger" d="M66,38C63,20 73,5 96,3C116,1.5 127,8 128,20L129,38C129,40 128,41 126,41C107,38 88,38 69,41C67,41.3 66.3,40 66,38Z"/>
+    <path id="top" d="M60,62C59,53 66,48 78,47L127,46C131,46 133,48 133,51L133,63C133,66 131,67.5 128,67.5L67,70C62,70 60.5,67 60,62Z"/>
+    <path id="front" d="M71,49.5C77,43.5 84,40 91.5,37C106,31 122,33 135,35.5C137.5,36 139,35 139,32.5L139,23C139,19.5 137,18 133.5,17.3C112,14 96,17 84,24.5C74,31 67.5,39 66.5,46.5C66,50.5 68.5,51.8 71,49.5Z"/>
+    <path id="body" d="M92,42C110,34 128,38 140,40L180,40C192,38 210,34 228,42C260,54 276,96 288,142C297,178 287,198 268,198C249,198 238,180 222,162C214,154 206,152 196,152L124,152C114,152 106,154 98,162C82,180 71,198 52,198C33,198 23,178 32,142C44,96 60,54 92,42Z"/>
+  </defs>
+  <path fill="url(#shell)" d="M44,72C38,58 46,46 62,43L258,43C274,46 282,58 276,72C272,83 260,83 248,80C214,73 106,73 72,80C60,83 48,83 44,72Z"/>
+  <path fill="url(#edge)" d="M44,72C38,58 46,46 62,43L258,43C274,46 282,58 276,72C272,83 260,83 248,80C214,73 106,73 72,80C60,83 48,83 44,72Z"/>
+  <rect x="153" y="54" width="14" height="7" rx="3.5" fill="#23272D"/>
+  <use class="pale" data-b="6" href="#trigger"/><use class="pale" data-b="7" href="#trigger" transform="matrix(-1 0 0 1 320 0)"/>
+  <use class="pale" data-b="4" href="#top"/><use class="pale" data-b="5" href="#top" transform="matrix(-1 0 0 1 320 0)"/>
+  <g class="ink"><text x="98" y="27" data-b="6">LT</text><text x="222" y="27" data-b="7">RT</text><text x="97" y="62" data-b="4">LB</text><text x="223" y="62" data-b="5">RB</text></g>
+  <g transform="translate(0 90)">
+    <use class="pale" data-b="4" href="#front"/><use class="pale" data-b="5" href="#front" transform="matrix(-1 0 0 1 320 0)"/>
+    <use href="#body" fill="url(#shell)"/><use href="#body" fill="url(#edge)"/>
+    <circle cx="95" cy="85" r="22" fill="#A9B1BB"/><circle class="key" data-b="10" cx="95" cy="85" r="20"/>
+    <g data-stick="0" data-x="95" data-y="85"><circle class="knob" fill="url(#knob)" data-b="10" cx="95" cy="85" r="13.5"/><circle class="cup" cx="95" cy="85" r="9.5"/></g>
+    <circle cx="193" cy="124" r="22" fill="#A9B1BB"/><circle class="key" data-b="11" cx="193" cy="124" r="20"/>
+    <g data-stick="2" data-x="193" data-y="124"><circle class="knob" fill="url(#knob)" data-b="11" cx="193" cy="124" r="13.5"/><circle class="cup" cx="193" cy="124" r="9.5"/></g>
+    <circle cx="127" cy="124" r="22.5" fill="#B3BBC4"/>
+    <path class="key" d="M122.5,106H131.5Q133.5,106 133.5,108V117.5H143Q145,117.5 145,119.500V128.500Q145,130.5 143,130.500H133.500V140Q133.5,142 131.5,142H122.500Q120.5,142 120.5,140V130.500H111Q109,130.5 109,128.500V119.500Q109,117.5 111,117.500H120.500V108Q120.5,106 122.5,106Z"/>
+    <rect class="arm" data-b="12" x="121.5" y="107" width="11" height="11.5" rx="2"/><rect class="arm" data-b="13" x="121.5" y="129.5" width="11" height="11.5" rx="2"/><rect class="arm" data-b="14" x="110" y="118.5" width="11.5" height="11" rx="2"/><rect class="arm" data-b="15" x="132.5" y="118.5" width="11.5" height="11" rx="2"/>
+    <circle class="key" data-b="3" cx="226" cy="66" r="10.5"/><circle class="key" data-b="2" cx="207" cy="85" r="10.5"/><circle class="key" data-b="1" cx="245" cy="85" r="10.5"/><circle class="key" data-b="0" cx="226" cy="104" r="10.5"/>
+    <text x="226" y="70" data-b="3" style="fill:#F0C04A">Y</text><text x="207" y="89" data-b="2" style="fill:#5AA9F8">X</text><text x="245" y="89" data-b="1" style="fill:#EF6E6E">B</text><text x="226" y="108" data-b="0" style="fill:#4CC38A">A</text>
+    <circle class="key" data-b="8" cx="141" cy="82" r="6"/><circle class="key" data-b="9" cx="179" cy="82" r="6"/>
+    <path d="M176.5,80H181.500M176.5,82H181.500M176.5,84H181.500M138.7,80H142V83H138.700ZM140,81.300H143.300V84.300H140Z" fill="none" stroke="#A9B1BB" stroke-width=".8"/>
+    <circle class="pale" data-b="16" cx="160" cy="60" r="9"/><circle cx="160" cy="60" r="5" fill="none" stroke="#7B8591" stroke-width="1.4"/>
+    <rect x="154" y="92" width="12" height="5" rx="2.5" fill="#A9B1BB"/>
+  </g>
+</svg>

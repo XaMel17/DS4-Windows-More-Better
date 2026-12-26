@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 0 296 300" role="img" aria-label="A black DualShock 4, seen from the top with its light bar, and from the front">
+  <style>text { font: 700 11px "Segoe UI", system-ui, sans-serif; text-anchor: middle; fill: #E8EAEE; pointer-events: none; } .key { fill: #22262C; stroke: #0F1114; } .cup { fill: #1B1E23; pointer-events: none; } .dark { fill: #2A2F38; stroke: #4E5664; } .cap { fill: #3A414D; stroke: #0F1114; }</style>
+  <defs>
+    <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#3A404B"/><stop offset="1" stop-color="#1C2028"/></linearGradient>
+    <linearGradient id="pad" x2="0" y2="1"><stop stop-color="#323844"/><stop offset="1" stop-color="#262B35"/></linearGradient>
+    <linearGradient id="light"><stop stop-color="#2F6BFF"/><stop offset=".5" stop-color="#8FC0FF"/><stop offset="1" stop-color="#2F6BFF"/></linearGradient>
+    <radialGradient id="knob" cy=".35"><stop stop-color="#565E6C"/><stop offset="1" stop-color="#2B303A"/></radialGradient>
+    <filter id="glow" x="-1" y="-2" width="3" height="5"><feGaussianBlur stdDeviation="9"/></filter>
+    <path id="trigger" d="M66,38C63,20 73,5 96,3C116,1.5 127,8 128,20L129,38C129,40 128,41 126,41C107,38 88,38 69,41C67,41.3 66.3,40 66,38Z"/>
+    <path id="top" d="M60,62C59,53 66,48 78,47L113,46C117,46 119,48 119,51L119,63C119,66 117,67.5 114,67.500L67,70C62,70 60.5,67 60,62Z"/>
+    <path id="front" d="M62,44C64,34 70,29 80,28L99,28C103,28 105,30 105,34L105,40Z"/>
+    <path id="arrow" d="M-6.5,-22.500Q-6.5,-25 -4,-25H4Q6.5,-25 6.5,-22.500V-14L0,-7L-6.5,-14Z"/>
+  </defs>
+  <path fill="url(#shell)" d="M44,72C38,58 46,46 62,43L258,43C274,46 282,58 276,72C272,83 260,83 248,80C214,73 106,73 72,80C60,83 48,83 44,72Z"/>
+  <path fill="#2F6BFF" opacity=".75" filter="url(#glow)" d="M130,50H190L183,66H137Z"/>
+  <path fill="url(#light)" d="M130,49H190Q192.5,49 191.5,51L185.5,64Q184.5,66 182.5,66H137.500Q135.5,66 134.5,64L128.5,51Q127.5,49 130,49Z"/>
+  <use class="dark" data-b="6" href="#trigger"/><use class="dark" data-b="7" href="#trigger" transform="matrix(-1 0 0 1 320 0)"/>
+  <use class="dark" data-b="4" href="#top"/><use class="dark" data-b="5" href="#top" transform="matrix(-1 0 0 1 320 0)"/>
+  <text x="98" y="27" data-b="6">L2</text><text x="222" y="27" data-b="7">R2</text><text x="90" y="62" data-b="4">L1</text><text x="230" y="62" data-b="5">R1</text>
+  <g transform="translate(0 86)">
+    <use class="dark" data-b="4" href="#front"/><use class="dark" data-b="5" href="#front" transform="matrix(-1 0 0 1 320 0)"/>
+    <path fill="url(#shell)" stroke="#4A5260" d="M100,38C88,34 72,35 62,42C50,50 44,66 38,92C30,124 22,150 22,175C22,196 32,206 46,206C60,206 68,196 75,181C82,166 88,153 98,147C107,151 134,150 143,142L177,142C186,150 213,151 222,147C232,153 238,166 245,181C252,196 260,206 274,206C288,206 298,196 298,175C298,150 290,124 282,92C276,66 270,50 258,42C248,35 232,34 220,38Z"/>
+    <path fill="url(#light)" d="M118,37.500H202L201,40H119Z"/>
+    <path class="touch" fill="url(#pad)" stroke="#4A5260" data-b="17" d="M115,40H205Q208,40 208,43V78Q208,87 199,87H121Q112,87 112,78V43Q112,40 115,40Z"/>
+    <g fill="#12151A"><circle cx="148" cy="96" r="1.3"/><circle cx="154" cy="96" r="1.3"/><circle cx="160" cy="96" r="1.3"/><circle cx="166" cy="96" r="1.3"/><circle cx="172" cy="96" r="1.3"/><circle cx="151" cy="100.5" r="1.3"/><circle cx="157" cy="100.5" r="1.3"/><circle cx="163" cy="100.5" r="1.3"/><circle cx="169" cy="100.5" r="1.3"/></g>
+    <rect class="key" data-b="8" x="101" y="44" width="6.5" height="12" rx="3.2"/><rect class="key" data-b="9" x="212.5" y="44" width="6.5" height="12" rx="3.2"/>
+    <circle cx="76" cy="80" r="29" fill="#1A1E25" opacity=".65"/><circle cx="244" cy="80" r="33" fill="#1A1E25" opacity=".65"/>
+    <g transform="translate(76 80)"><use class="cap" data-b="12" href="#arrow"/><use class="cap" data-b="15" href="#arrow" transform="rotate(90)"/><use class="cap" data-b="13" href="#arrow" transform="rotate(180)"/><use class="cap" data-b="14" href="#arrow" transform="rotate(270)"/></g>
+    <circle class="key" data-b="3" cx="244" cy="60" r="10.5"/><circle class="key" data-b="2" cx="224" cy="80" r="10.5"/><circle class="key" data-b="1" cx="264" cy="80" r="10.5"/><circle class="key" data-b="0" cx="244" cy="100" r="10.5"/>
+    <g class="sign" fill="none" stroke-width="1.8" stroke-linejoin="round"><path data-b="3" stroke="#4CC38A" d="M244,54.500L249.2,63.500H238.800Z"/><rect data-b="2" stroke="#E58BC0" x="219.7" y="75.7" width="8.6" height="8.6"/><circle data-b="1" stroke="#EF6E6E" cx="264" cy="80" r="5"/><path data-b="0" stroke="#7AA5F8" stroke-linecap="round" d="M239.8,95.800L248.2,104.200M248.2,95.800L239.8,104.2"/></g>
+    <circle cx="121" cy="123" r="24" fill="#14171D"/><circle class="key" data-b="10" cx="121" cy="123" r="20.5"/>
+    <g data-stick="0" data-x="121" data-y="123"><circle class="knob" fill="url(#knob)" data-b="10" cx="121" cy="123" r="14"/><circle class="cup" cx="121" cy="123" r="9.5"/></g>
+    <circle cx="199" cy="123" r="24" fill="#14171D"/><circle class="key" data-b="11" cx="199" cy="123" r="20.5"/>
+    <g data-stick="2" data-x="199" data-y="123"><circle class="knob" fill="url(#knob)" data-b="11" cx="199" cy="123" r="14"/><circle class="cup" cx="199" cy="123" r="9.5"/></g>
+    <circle class="key" data-b="16" cx="160" cy="123" r="7.5"/>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 0 252 292" role="img" aria-label="A blue Joy-Con and a red Joy-Con, seen from the front with their shoulder buttons above">
+  <style>text { font: 700 11px "Segoe UI", system-ui, sans-serif; text-anchor: middle; fill: #E8EAEE; pointer-events: none; } .key { fill: #22262C; stroke: #0F1114; } .cup { fill: #1B1E23; pointer-events: none; } .dark { fill: #2F3237; stroke: #55585E; } .mark { fill: #C9CCD1; }</style>
+  <defs>
+    <linearGradient id="left" x2="0" y2="1"><stop stop-color="#2BD0F7"/><stop offset="1" stop-color="#0A9FCB"/></linearGradient>
+    <linearGradient id="right" x2="0" y2="1"><stop stop-color="#FF6A58"/><stop offset="1" stop-color="#E23A26"/></linearGradient>
+    <radialGradient id="knob" cy=".35"><stop stop-color="#4C4F54"/><stop offset="1" stop-color="#26282B"/></radialGradient>
+    <path id="trigger" d="M73,40C71,20 80,7 99,5L125,4C129,4 131,6 131,10V37C131,40 129,41.5 126,41.500L76,42.500C74,42.5 73.2,42 73,40Z"/>
+    <path id="top" d="M71,66C71,54 79,48 93,47.500L128,47C131,47 133,49 133,52V64C133,67 131,68.5 128,68.500L75,69.500C72,69.5 71,68.5 71,66Z"/>
+    <path id="body" d="M131,76H104A34,34 0 0 0 70,110V246A34,34 0 0 0 104,280H131A3,3 0 0 0 134,277V79A3,3 0 0 0 131,76Z"/>
+    <path id="arrow" d="M-3.6,1.900L0,-3.100L3.6,1.900Z"/>
+  </defs>
+  <g transform="translate(-4 4) rotate(-6 102 178)">
+    <use class="dark" data-b="6" href="#trigger"/><use class="dark" data-b="4" href="#top"/><text x="103" y="28" data-b="6">ZL</text><text x="103" y="62" data-b="4">L</text>
+    <rect x="133" y="92" width="6" height="180" rx="1.5" fill="#3B3E43"/><rect x="138" y="116" width="4" height="24" rx="2" fill="#55585E"/><rect x="138" y="222" width="4" height="24" rx="2" fill="#55585E"/>
+    <use href="#body" fill="url(#left)"/>
+    <rect class="key" data-b="8" x="115" y="90" width="12" height="4.5" rx="1.5"/>
+    <circle class="key" data-b="10" cx="102" cy="130" r="20"/><g data-stick="0" data-x="102" data-y="130"><circle class="knob" fill="url(#knob)" data-b="10" cx="102" cy="130" r="13"/><circle class="cup" cx="102" cy="130" r="9"/></g>
+    <circle class="key" data-b="12" cx="102" cy="166" r="9"/><circle class="key" data-b="13" cx="102" cy="199" r="9"/><circle class="key" data-b="14" cx="85.5" cy="182.5" r="9"/><circle class="key" data-b="15" cx="118.5" cy="182.5" r="9"/>
+    <g class="mark"><use data-b="12" href="#arrow" transform="translate(102 166.5)"/><use data-b="13" href="#arrow" transform="translate(102 198.5) rotate(180)"/><use data-b="14" href="#arrow" transform="translate(86 182.5) rotate(270)"/><use data-b="15" href="#arrow" transform="translate(118 182.5) rotate(90)"/></g>
+    <rect class="key" x="111" y="221" width="14" height="14" rx="3"/><circle cx="118" cy="228" r="3.6" fill="none" stroke="#8D9096" stroke-width="1.2"/>
+  </g>
+  <g transform="translate(4 4) rotate(6 218 178)">
+    <use class="dark" data-b="7" href="#trigger" transform="matrix(-1 0 0 1 320 0)"/><use class="dark" data-b="5" href="#top" transform="matrix(-1 0 0 1 320 0)"/><text x="217" y="28" data-b="7">ZR</text><text x="217" y="62" data-b="5">R</text>
+    <rect x="181" y="92" width="6" height="180" rx="1.5" fill="#3B3E43"/><rect x="178" y="116" width="4" height="24" rx="2" fill="#55585E"/><rect x="178" y="222" width="4" height="24" rx="2" fill="#55585E"/>
+    <use href="#body" fill="url(#right)" transform="matrix(-1 0 0 1 320 0)"/>
+    <path class="key" data-b="9" d="M196.2,86H199.800V90.200H204V93.800H199.800V98H196.200V93.800H192V90.200H196.200Z"/>
+    <circle class="key" data-b="3" cx="218" cy="113.5" r="9"/><circle class="key" data-b="2" cx="201.5" cy="130" r="9"/><circle class="key" data-b="1" cx="234.5" cy="130" r="9"/><circle class="key" data-b="0" cx="218" cy="146.5" r="9"/>
+    <text x="218" y="117.5" data-b="3">X</text><text x="201.5" y="134" data-b="2">Y</text><text x="234.5" y="134" data-b="1">A</text><text x="218" y="150.5" data-b="0">B</text>
+    <circle class="key" data-b="11" cx="218" cy="182" r="20"/><g data-stick="2" data-x="218" data-y="182"><circle class="knob" fill="url(#knob)" data-b="11" cx="218" cy="182" r="13"/><circle class="cup" cx="218" cy="182" r="9"/></g>
+    <circle class="key" data-b="16" cx="202" cy="228" r="8"/><circle cx="202" cy="228" r="4.8" fill="none" stroke="#8D9096" stroke-width="1.2"/>
+  </g>
+</svg>
