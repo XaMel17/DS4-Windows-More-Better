@@ -93,6 +93,9 @@ namespace MoreBetter
                     case "--turn": Turn(Path.GetDirectoryName(args[1])); break;
                     case "--ready": Ready(Path.GetDirectoryName(args[1])); break;
                     case "--probe": Probes(Path.GetDirectoryName(args[1])); break;
+                    case "--desk": Desks(Path.GetDirectoryName(args[1])); break;
+                    case "--doctor": Diagnosis(Path.GetDirectoryName(args[1])); break;
+                    case "--search": SearchWords(Path.GetDirectoryName(args[1])); break;
                     case "--phone": PhoneServer(Path.GetDirectoryName(args[1])); break;
                     case "--phonewindow": PhoneWindow(Path.GetDirectoryName(args[1])); break;
                     case "--phonelive": PhoneLive(Path.GetDirectoryName(args[1]), 600); break;

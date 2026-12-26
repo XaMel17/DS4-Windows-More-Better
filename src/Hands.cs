@@ -73,6 +73,8 @@ namespace MoreBetter
     public interface IHands
     {
         void Press(Btn key, bool down);
+        // One character, even one that this keyboard doesn't have.
+        void Write(char c);
         void Move(int x, int y);
         // From 0 to 1 on the main screen.
         void Place(double x, double y);
@@ -91,7 +93,7 @@ namespace MoreBetter
         [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint kind);
 
-        const uint Extended = 1, Up = 2, ByScan = 8;
+        const uint Extended = 1, Up = 2, ByLetter = 4, ByScan = 8;
 
         static void Send(Input i) { SendInput(1, new[] { i }, Marshal.SizeOf(typeof(Input))); }
 
@@ -115,6 +117,8 @@ namespace MoreBetter
             else if (n <= 3) Mouse(down ? 2u << (n - 1) * 2 : 4u << (n - 1) * 2);
             else if (n <= 5) Mouse(down ? 0x80u : 0x100u, n - 3);
         }
+
+        public void Write(char c) { foreach (var up in new uint[] { 0, Up }) Send(new Input { Type = 1, What = new Either { Key = new KeyInput { Scan = c, Flags = ByLetter | up } } }); }
 
         // Many games only look at the place of the key. Pause, Num Lock, Print Screen and the music keys have no simple one.
         internal static int PlaceOf(int vk, out bool extended)

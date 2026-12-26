@@ -53,9 +53,19 @@ namespace MoreBetter
             texts = language == English ? null : files[language];
         }
 
+        // For a report that everybody can read, whatever the language of the window.
+        [ThreadStatic] static bool plain;
+        public static T InEnglish<T>(Func<T> make)
+        {
+            bool was = plain;
+            plain = true;
+            try { return make(); }
+            finally { plain = was; }
+        }
+
         public static string T(string text)
         {
-            var known = texts;
+            var known = plain ? null : texts;
             if (known == null) return text;
             string t;
             if (known.TryGetValue(text, out t)) return t;

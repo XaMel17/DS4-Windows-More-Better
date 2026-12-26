@@ -624,7 +624,9 @@ namespace MoreBetter
             Ui.Start().ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var pads = new FakePads { Present = false };
             FakeOut game = null;
-            var w = OpenWindow(new SafeServices(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => false, HasBus = () => true, NewPad = kind => game = new FakeOut { Kind = kind }, PhonesMayEnter = () => true, PhoneAddresses = () => new List<string> { "127.0.0.1" } });
+            var services = new SafeServices(work) { Pads = pads, HidHide = new FakeHidHide(), CanHide = () => false, HasBus = () => true, NewPad = kind => game = new FakeOut { Kind = kind }, PhonesMayEnter = () => true, PhoneAddresses = () => new List<string> { "127.0.0.1" } };
+            var w = OpenWindow(services);
+            string hands = "";
             var log = Path.Combine(folder, "log.txt");
             File.WriteAllText(log, "port " + pads.Phones.Port + "\r\n");
             var clock = Stopwatch.StartNew();
@@ -634,6 +636,10 @@ namespace MoreBetter
             {
                 Pump(15);
                 if (!started && File.Exists(Path.Combine(folder, "start.txt"))) { started = true; var ignored = w.StartAsync(); }
+                if (!c.Phone.Desk && File.Exists(Path.Combine(folder, "desk.txt"))) { w.UseDesk(true); c.Phone.Desk = true; }
+                var typed = string.Concat(services.Hands.Take().Select(ch => ch < 32 || ch > 126 ? "\\u" + ((int)ch).ToString("x4") : ch.ToString()));
+                var moved = " at " + services.Hands.X + "," + services.Hands.Y + " wheel " + services.Hands.Turned + " toast " + w.ToastMessage + " seats " + pads.List().Count;
+                if (typed.Length > 0 || moved != hands) { hands = moved; File.AppendAllText(Path.Combine(folder, "hands.txt"), typed + moved + "\r\n"); }
                 var shake = Path.Combine(folder, "shake.txt");
                 try { if (File.Exists(shake) && game != null) { game.Shake(byte.Parse(File.ReadAllText(shake))); File.Delete(shake); } }
                 catch (IOException) { }

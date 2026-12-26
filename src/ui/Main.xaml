@@ -13,10 +13,12 @@
         <TextBlock x:Name="StatusIcon" Style="{StaticResource Icon}" FontSize="20"/>
       </Grid>
       <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
-        <TextBlock x:Name="StatusTitle" Style="{StaticResource H1}"/>
+        <TextBlock x:Name="StatusTitle" Style="{StaticResource H1}" TextWrapping="Wrap"/>
         <TextBlock x:Name="StatusText" Style="{StaticResource Help}" Margin="0,2,0,0"/>
       </StackPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="SearchHere" Style="{StaticResource IconButton}" Tag="&#xE721;" ToolTip="Search in the tool (Ctrl + F)"/>
+        <Button x:Name="DoctorHere" Style="{StaticResource IconButton}" Tag="&#xE897;" ToolTip="Why isn't it working?" Margin="2,0,14,0"/>
         <Button x:Name="AutoReplug" Style="{StaticResource Button}" Content="Do it for me" ToolTip="Windows asks for your permission, then unplugs the controller and plugs it back in without you touching the cable." Margin="0,0,8,0" Visibility="Collapsed"/>
         <Button x:Name="SkipReplug" Style="{StaticResource Quiet}" Content="My game isn't running yet" ToolTip="A game started after the tool never sees the real controller, so there is no need to replug it." Margin="0,0,8,0"/>
         <Button x:Name="StartButton" Style="{StaticResource Go}" MinWidth="132" Height="40" ToolTip="F5"/>
@@ -341,7 +343,7 @@
               </CheckBox>
             </DockPanel>
             <CheckBox x:Name="UsePhone" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-              <StackPanel><TextBlock Text="Phone as a controller"/><TextBlock Style="{StaticResource Help}" Text="For a friend without a controller, or to get eight more buttons. Nothing to install on the phone."/></StackPanel>
+              <StackPanel><TextBlock Text="Phone as a controller"/><TextBlock Style="{StaticResource Help}" Text="For a friend without a controller, eight more buttons, or the mouse and the keyboard of this PC. Nothing to install on the phone."/></StackPanel>
             </CheckBox>
             <Border x:Name="PhoneBox" Background="{StaticResource Raised}" CornerRadius="10" Padding="16" Margin="0,6,0,4" Visibility="Collapsed">
               <StackPanel>
@@ -361,6 +363,10 @@
                 </DockPanel>
                 <TextBlock x:Name="PhoneTold" Foreground="{StaticResource Amber}" TextWrapping="Wrap"/>
                 <Button x:Name="AllowPhone" Style="{StaticResource Button}" Tag="&#xE72E;" Content="Allow" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,4"/>
+                <CheckBox x:Name="UseDesk" Style="{StaticResource Switch}" Padding="0,8,12,0">
+                  <StackPanel><TextBlock Text="The phone as a mouse and a keyboard"/><TextBlock Style="{StaticResource Help}" Text="With the same code: touch the mouse on the phone to move the pointer and type on this PC. Whoever has the code can then use this PC, so only give it to people you trust."/></StackPanel>
+                </CheckBox>
               </StackPanel>
             </Border>
             <TextBlock x:Name="PadPlaces" Style="{StaticResource Help}" Margin="0,8,0,0" Text="Windows has four places for Xbox controllers, real and virtual ones together. With more than two, choose PS4 as the controller seen by games."/>
@@ -585,10 +591,13 @@
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <DockPanel>
-            <Button x:Name="CopyReport" DockPanel.Dock="Right" Style="{StaticResource Button}" Tag="&#xE8C8;" Content="Copy the report" VerticalAlignment="Center"/>
-            <StackPanel Margin="0,0,16,0">
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+              <Button x:Name="FindOut" Style="{StaticResource Primary}" Tag="&#xE897;" Content="Why isn't it working?"/>
+              <Button x:Name="CopyReport" Style="{StaticResource Quiet}" Tag="&#xE8C8;" Content="Copy the report" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
               <TextBlock Style="{StaticResource H2}" Text="Something wrong?"/>
-              <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="A short report with the controller, the drivers and the mode in use. Nothing personal in it."/>
+              <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="The tool checks the whole way, from the controller to your game, and repairs what it can. The report is for those who help you: nothing personal in it."/>
             </StackPanel>
           </DockPanel>
         </Border>
@@ -613,6 +622,7 @@
     <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="KeysHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="TestHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
+    <ContentControl x:Name="DoctorHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
 
     <Border x:Name="CodePanel" Grid.ColumnSpan="2" Background="#A0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
       <Border x:Name="CodeCard" HorizontalAlignment="Center" VerticalAlignment="Center" Width="560" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="20,16,20,18">
@@ -627,6 +637,16 @@
             <TextBox x:Name="CodeBox" Style="{StaticResource Input}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" MaxHeight="168" AutomationProperties.Name="Code of the profile"/>
           </DockPanel>
           <TextBlock x:Name="CodeState" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border x:Name="SearchPanel" Grid.ColumnSpan="2" Background="#A0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+      <Border x:Name="SearchCard" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,44,0,0" Width="560" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="10">
+        <StackPanel>
+          <TextBox x:Name="SearchBox" Style="{StaticResource Input}" FontSize="15" Tag="Vibration, dead zone, macro…" MaxLength="60" AutomationProperties.Name="Search in the tool"/>
+          <StackPanel x:Name="FoundList" Margin="0,8,0,0"/>
+          <TextBlock x:Name="NothingFound" Style="{StaticResource Help}" Margin="12,6,12,10" Text="Nothing found. Try another word."/>
         </StackPanel>
       </Border>
     </Border>

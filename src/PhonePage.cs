@@ -16,7 +16,8 @@ namespace MoreBetter
     {
         const int PhoneEars = -300;
         const double PhonePlaceMs = 5000;
-        CheckBox usePhone;
+        CheckBox usePhone, useDesk;
+        PhoneDesk phoneDesk;
         bool phoneAllowed, phoneAsks;
         int phonePlace; // the one of the addresses that is shown
         List<string> phoneAt = new List<string>();
@@ -32,6 +33,11 @@ namespace MoreBetter
             pads.Phones.LookOf = (id, about) => config.Phone.LookOf(id, about);
             pads.Phones.Arranged += (id, about, places) => Dispatcher.BeginInvoke(new Action(() => { config.Phone.Keep(id, about, places); SaveConfig(); }));
             usePhone = Option("UsePhone", on => UsePhone(on));
+            phoneDesk = new PhoneDesk(services.NewHands());
+            pads.Phones.Typed += (slot, text) => { if (text == null) phoneDesk.Release(slot); else phoneDesk.Hear(slot, text); };
+            pads.Phones.DeskAsked += slot => Dispatcher.BeginInvoke(new Action(AskDesk));
+            pads.Phones.MayType = config.Phone.Desk;
+            useDesk = Option("UseDesk", on => UseDesk(on));
             Get<Button>("AllowPhone").Click += async (s, e) => await LetPhonesIn();
             Get<Button>("OtherAddress").Click += (s, e) => { phonePlace++; ShowPhone(); };
             Get<Button>("NewPhoneKey").Click += (s, e) => ChangePhoneKey();
@@ -46,6 +52,20 @@ namespace MoreBetter
             if (on) OpenPhone(); else pads.Phones.Stop();
             nextSlow = nextPhonePlace = 0;
             ShowPhone();
+        }
+
+        internal void UseDesk(bool on)
+        {
+            config.Phone.Desk = pads.Phones.MayType = on;
+            SaveConfig();
+            nextSlow = 0;
+            ShowPhone();
+        }
+
+        void AskDesk()
+        {
+            if (config.Phone.Desk) return;
+            Toast(L.T("A phone wants to be the mouse and the keyboard of this PC."), L.T("Allow"), () => UseDesk(true));
         }
 
         // Windows would ask its own question if the tool listened to the network before it is allowed to.
@@ -83,7 +103,9 @@ namespace MoreBetter
         {
             if (!config.Phone.On) return;
             DressPhone();
+            pads.Phones.Rest();
             foreach (var s in seats.Where(x => x.Pad.IsPhone && x.Slot >= 0)) pads.Phones.Tell(s.Slot, WordsFor(s));
+            foreach (var slot in pads.Phones.Desks()) pads.Phones.Tell(slot, new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "desk", config.Phone.Desk }, { "names", new Dictionary<string, string>() } }));
             if (Seen != null && Seen.IsPhone)
             {
                 Labels.Seen = Kind; // the one it plays with may have left
@@ -116,7 +138,8 @@ namespace MoreBetter
         {
             bool on = config.Phone.On, runs = pads.Phones.Runs;
             var link = PhoneLink;
-            int here = seats.Count(s => s.Pad.IsPhone && !s.Gone);
+            int here = seats.Count(s => s.Pad.IsPhone && !s.Gone) + pads.Phones.Desks().Count;
+            useDesk.IsChecked = config.Phone.Desk;
             var now = string.Join("|", on, runs, link, config.Phone.Key, phoneAt.Count, here, phoneAllowed, phoneAsks, phoneProblem, L.Language, state);
             if (now == shownPhone) return;
             shownPhone = now;
@@ -154,6 +177,9 @@ namespace MoreBetter
                 { "full", L.T("Four phones are already playing.") }, { "away", L.T("Disconnected from the PC.") }, { "again", L.T("Play again") }, { "turn", L.T("Turn the phone sideways to play.") },
                 { "whole", L.T("Full screen") }, { "pad", L.T("Controller") }, { "buttons", L.T("8 buttons") }, { "none", L.T("No action yet") }, { "more", L.T("Settings") }, { "close", L.T("Close") },
                 { "move", L.T("Move the buttons") }, { "moveHelp", L.T("Their place and their size, for this phone.") }, { "drag", L.T("Drag a button. Pinch it to change its size.") }, { "size", L.T("Size") }, { "reset", L.T("Put them back") }, { "done", L.T("Done") },
+                { "desk", L.T("Mouse and keyboard") }, { "deskHelp", string.Join("\n", L.T("Slide to move the pointer, tap to click."), L.T("Two fingers: slide to scroll, tap for a right click."), L.T("Tap, then touch again and slide: drag.")) },
+                { "deskAsk", L.T("On the PC, click Allow so this phone can be its mouse and keyboard. The switch is in the Controllers tab, under the code.") }, { "deskWait", L.T("Not allowed yet") }, { "connected", L.T("Connected") },
+                { "left", L.T("Left click") }, { "right", L.T("Right click") }, { "type", L.T("Type on the PC") }, { "pace", L.T("Speed of the pointer") },
                 { "gyro", L.T("Gyroscope") }, { "gyroHelp", L.T("Aim or steer by turning the phone. What it does is chosen on the PC, in Motion. The sticks also answer a little sooner.") }, { "edit", L.T("Edit") }, { "on", L.T("Turn on") }, { "off", L.T("Turn off") },
                 { "gyroAsk", L.T("Browsers only share their movements with a protected page. Yours will show a warning, because this page comes from your PC and not from a website. Choose Advanced, then Continue.") },
                 { "gyroAskApple", L.T("Browsers only share their movements with a protected page. Yours will show a warning, because this page comes from your PC and not from a website. Choose Show Details, then visit this website.") },
@@ -195,7 +221,7 @@ namespace MoreBetter
             }
             return new JavaScriptSerializer().Serialize(new Dictionary<string, object>
             {
-                { "sony", LeadOf(s).Setup.Kind() != PadKind.Xbox }, { "playing", s.Host != null && state == RunState.Running }, { "profile", profile.Name }, { "names", names }
+                { "sony", LeadOf(s).Setup.Kind() != PadKind.Xbox }, { "playing", s.Host != null && state == RunState.Running }, { "profile", profile.Name }, { "names", names }, { "desk", config.Phone.Desk }
             });
         }
 

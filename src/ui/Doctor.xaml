@@ -1,0 +1,53 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter" Margin="24,20,0,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+
+  <DockPanel Margin="0,0,24,14">
+    <Button x:Name="Back" Style="{StaticResource IconButton}" Tag="&#xE72B;" ToolTip="Back (Esc)" Margin="-6,0,6,0"/>
+    <TextBlock Style="{StaticResource H1}" Text="Why isn't it working?"/>
+    <TextBlock x:Name="PadName" Style="{StaticResource Help}" VerticalAlignment="Center" Margin="12,3,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+  </DockPanel>
+
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid Margin="0,0,24,80">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="6*"/><ColumnDefinition Width="5*"/></Grid.ColumnDefinitions>
+      <Border Style="{StaticResource Card}" Margin="0,0,12,0" VerticalAlignment="Top">
+        <StackPanel>
+          <TextBlock x:Name="Verdict" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="VerdictHelp" Style="{StaticResource Help}" Margin="0,4,0,6"/>
+          <StackPanel x:Name="Steps"/>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Grid.Column="1">
+        <Border x:Name="PressCard" Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="One button does nothing?"/>
+            <StackPanel x:Name="Press"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="All good here, but not in the game?"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" Text="Open the game after you click Start: some only look for controllers when they open."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="In Steam: right-click the game, Properties, Controller, then turn Steam Input off for it."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="Some games only know one kind of controller. In the Controllers tab, try PS4 instead of Xbox 360, or the opposite."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="A game started as administrator ignores the keys and the mouse sent by the tool. Buttons still arrive."/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Still not working?"/>
+            <TextBlock Style="{StaticResource Help}" Margin="0,4,0,10" Text="Your browser opens a ticket already filled in: what was checked here, your drivers and your controller. Nothing personal. Read it, then send it. It is public, and GitHub asks for a free account."/>
+            <TextBox x:Name="Words" Style="{StaticResource Input}" Tag="What happens? A few words are enough." MaxLength="600" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="58" MaxHeight="120" VerticalContentAlignment="Top" AutomationProperties.Name="What happens?"/>
+            <WrapPanel Margin="0,12,0,0">
+              <Button x:Name="WriteTicket" Style="{StaticResource Primary}" Tag="&#xE8BD;" Content="Open a ticket" Margin="0,0,8,6"/>
+              <Button x:Name="CopyAll" Style="{StaticResource Button}" Tag="&#xE8C8;" Content="Copy the report" Margin="0,0,0,6"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Grid>

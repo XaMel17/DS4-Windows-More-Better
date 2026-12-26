@@ -23,7 +23,7 @@ TEST = ('Test and health', 'Know what your controller is worth',
 
 def phone(shows):
     return ('Phone', 'A phone becomes a controller',
-            'Scan a code and play, with nothing to install. For a friend without a controller, or to put eight more buttons next to yours.',
+            'Scan a code and play, with nothing to install. For a friend without a controller, for eight more buttons next to yours, or as the mouse and the keyboard of the PC.',
             'phone-as-a-controller', 'How to connect a phone', 'phone', 'The code to scan, and ' + shows + ' shown on a phone')
 
 
@@ -147,9 +147,9 @@ FAMILIES = {
         'file': 'phone.html', 'address': 'phone.html', 'name': 'Phone', 'bar': '#131110',
         'short': 'Any phone with a browser, over your Wi-Fi',
         'title': 'DS4 Windows More Better: your phone as a PC controller',
-        'description': 'Free tool for Windows: scan a code and your phone becomes a controller for PC games, or eight more buttons. Nothing to install on it, no account.',
+        'description': 'Free tool for Windows: scan a code and your phone becomes a controller for PC games, eight more buttons, or the mouse and keyboard of the PC. Nothing to install.',
         'h1': 'Your phone as a controller for PC games',
-        'lead': 'A free tool for Windows. Scan a code with your phone and play, with nothing to install on it. It is a whole controller for a friend, or eight more buttons next to yours.',
+        'lead': 'A free tool for Windows. Scan a code with your phone and play, with nothing to install on it. It is a whole controller for a friend, eight more buttons next to yours, or the mouse and the keyboard of the PC.',
         'told': 'Touch the phone, or press a button of a controller plugged in: the game receives it.',
         'which': 'Phones',
         'rows': [('Android', 'Wi-Fi', 'Yes', 'Vibration needs Chrome. Firefox does not let a page vibrate'),
@@ -166,6 +166,9 @@ FAMILIES = {
             ('Eight buttons', 'Eight big buttons next to your controller',
              'Lay the phone beside you and give each button a macro, a turbo, a key or a radial menu. The phone shows the name you gave them.',
              'phone-as-a-controller', 'How to fill these buttons', 'eight', 'Eight buttons with names such as Reload and Medkit, in the tool and on the phone'),
+            ('Mouse and keyboard', 'The PC from your sofa',
+             'Slide a finger to move the pointer, tap to click, and type with the keyboard of the phone. The keys for the volume and the music are there too. Off until you allow it on the PC.',
+             'phone-as-a-controller', 'How to use it', 'desk', 'The phone as a touchpad with keys, next to the switch that allows it'),
             ('Xbox or PlayStation', 'It takes the shape you choose',
              'Choose what games see: Xbox 360, PS4 or PS5. The phone and the drawing in the tool change at once, with the right symbols and a touchpad to press.',
              'phone-as-a-controller', 'More about phones', 'shape', 'A phone with the PlayStation symbols, and the same shape in the tool'),
@@ -206,7 +209,7 @@ for family, f in FAMILIES.items():
     values['pad'] = open(os.path.join(here, 'img', family, 'pad.svg'), encoding='utf-8').read().strip()
     values['families'] = ''.join('<a href="%s"%s>%s</a>' % (o['file'], ' aria-current="page"' if k == family else '', o['name']) for k, o in FAMILIES.items())
     values['functions'] = '\n'.join(article(family, x) for x in f['functions'])
-    last = f.get('last', ('Phone', 'No', '<span class="wifi">Wi-Fi</span>', 'A whole controller on its screen, or eight big buttons to fill as you like'))
+    last = f.get('last', ('Phone', 'No', '<span class="wifi">Wi-Fi</span>', 'A whole controller on its screen, eight big buttons to fill as you like, or a mouse and a keyboard'))
     values['rows'] = '\n'.join('        <tr><th>%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % r for r in f['rows'] + [last])
     values['heads'] = ''.join('<th>%s</th>' % h for h in f.get('heads', ('Controller', 'Cable', 'Bluetooth')))
     values['others'] = '\n'.join(

@@ -10,13 +10,13 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 **[Download the latest version](https://github.com/XaMel17/DS4-Windows-More-Better/releases/latest)**, then see [Setup](#setup).
 
-The website shows it in pictures for your controller: [Xbox](https://xamel17.github.io/DS4-Windows-More-Better/), [PlayStation](https://xamel17.github.io/DS4-Windows-More-Better/playstation.html) or [Switch](https://xamel17.github.io/DS4-Windows-More-Better/switch.html).
+[Watch it in 35 seconds](https://xamel17.github.io/DS4-Windows-More-Better/#video), with sound. The website shows it in pictures for your controller: [Xbox](https://xamel17.github.io/DS4-Windows-More-Better/), [PlayStation](https://xamel17.github.io/DS4-Windows-More-Better/playstation.html) or [Switch](https://xamel17.github.io/DS4-Windows-More-Better/switch.html).
 
 - Buttons: [Macros](#macros), [Recoil](#recoil), [Radial menu](#radial-menu), [Rear buttons and paddles](#rear-buttons-and-paddles)
 - Sticks and triggers: [Ready-made settings](#ready-made-settings), [Stick drift](#stick-drift), [Flick stick](#flick-stick)
 - Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
 - Controllers: [All of them](#controllers), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
-- The rest: [Profiles](#profiles), [Over the game](#over-the-game), [Good to know](#good-to-know)
+- The rest: [Profiles](#profiles), [Over the game](#over-the-game), [Search](#search), [When it doesn't work](#when-it-doesnt-work), [Good to know](#good-to-know)
 
 ## What it does
 
@@ -68,6 +68,7 @@ The website shows it in pictures for your controller: [Xbox](https://xamel17.git
 - Two controllers that play as one: a friend helps you, or you hold one in each hand
 - Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
 - A phone as a controller: it opens a page with a QR code, nothing to install. For a friend without a controller, or as eight more buttons next to yours. Its buttons can be moved and resized, and its gyroscope aims or steers
+- The same page as the mouse and the keyboard of the PC, from the sofa
 - Joy-Con connected over Bluetooth from the tool, with one button
 - A button that disconnects a Bluetooth controller. It can also turn off by itself when it is not used, or when you click Stop
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
@@ -97,6 +98,8 @@ The website shows it in pictures for your controller: [Xbox](https://xamel17.git
 
 ### The tool
 
+- Finds why it doesn't work: every step from the controller to the game is checked, with a button to repair what can be. If that is not enough, a ticket already filled in opens on GitHub
+- A search in all the settings, with Ctrl + F
 - Can start with Windows, start your rules by itself, and keep running next to the clock when its window is closed
 - Stops drawing when a game covers its window, so it can stay open
 - Five themes, any background colour and any accent colour
@@ -156,9 +159,21 @@ If one is unplugged, the other keeps playing and the game notices nothing. This 
 3. Point the camera of the phone at the code, and open the address.
 4. Click Start and hold the phone sideways.
 
-Up to four phones can play, each one as its own controller with its own profile. They can also [play as one](#two-controllers-one-player) with a real controller. In that case, "8 buttons" on the phone shows eight big buttons instead of a controller. Give them an action from "Buttons of the phone" on the left of the window: a macro, a turbo, a key. The phone then shows their names.
+Up to four phones can play, each one as its own controller with its own profile. They can also [play as one](#two-controllers-one-player) with a real controller. In that case, the button with four squares on the phone shows eight big buttons instead of a controller. Give them an action from "Buttons of the phone" on the left of the window: a macro, a turbo, a key. The phone then shows their names.
 
 A phone looks like the controller that games see. Choose PS4 or PS5 in "Controller seen by games", and the phone gets the PlayStation symbols and a Touchpad button. The drawing in the tool changes too. A real controller keeps its own drawing.
+
+**Mouse and keyboard.** Touch the mouse at the top of the page. The first time, the PC asks if this phone may move its pointer and type: click Allow. The switch is under the code, in the Controllers tab, and it is off until you say yes.
+
+![The phone as the mouse and the keyboard of the PC](phone-desk.png)
+
+- Slide one finger to move the pointer, tap to click, tap then slide to drag
+- Two fingers scroll, and a tap with both is a right click
+- "Type on the PC" opens the keyboard of the phone, accents and emojis included
+- Under it, the keys a phone doesn't have (Esc, Tab, Ctrl, Alt, Windows, arrows) and those for the volume and the music. Ctrl, Shift, Alt and Windows stay down until the next key
+- The speed of the pointer is in the Settings of the page
+
+A phone opened on its mouse is not a controller, so games don't see one more. Whoever has the code can use the PC while the switch is on: only give it to people you trust, and "Change the code" when you are done. Programs started as administrator, and the question Windows asks before an installation, ignore it. What you type is not kept anywhere.
 
 The rest is in the Settings of the page, on the phone:
 
@@ -213,9 +228,9 @@ PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
 Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet.
 
-Several real phones have connected at the same time, and the gyroscope works on a real Android phone. The page opened from the website, the vibration and the places of the buttons have only been tested in Edge and Brave on a PC, with simulated fingers, movements and a simulated game. The page for iPhones has not been opened on a real one yet, so tell me what is wrong with yours.
+Several real phones have connected at the same time, and the gyroscope works on a real Android phone. The page opened from the website reads the gyroscope of a real phone in Brave. The vibration, the places of the buttons, the mouse and the keyboard have only been tested in Edge on a PC, with simulated fingers and a simulated game. The page for iPhones has not been opened on a real one yet, so tell me what is wrong with yours.
 
-The test page and the ready-made settings have been tested with a simulated controller.
+The test page, the ready-made settings and the page that finds why it doesn't work have been tested with a simulated controller.
 
 Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
 
@@ -503,11 +518,36 @@ The messages and the controller are turned on and off in the App tab, under "Ove
 
 Like the radial menu, they are windows that the mouse goes through, so they can't be seen in exclusive full screen: choose borderless window in the game.
 
+## Search
+
+![Looking for the dead zone](search.png)
+
+Press Ctrl + F, or click the magnifier at the top of the window, and type a few letters: "vibration", "delay", "language". Enter opens the first answer at the right place, with a frame around it. The arrows choose another one. Everyday words work too, in the language of the tool, and small typing mistakes don't matter.
+
+## When it doesn't work
+
+![Every step from the controller to the game](doctor.png)
+
+Click the question mark at the top of the window. The tool follows the whole way and puts a mark on each step:
+
+- **Drivers**: the one that makes the virtual controller, and the one that hides the real one
+- **Controller**: the PC sees it, and the tool is allowed to use it
+- **Started**: the tool runs. Your settings do nothing before that
+- **Controller seen by games**: the virtual one exists
+- **Real controller hidden**: a game can't receive everything twice
+- **Other programs**: DS4Windows, reWASD and others also change controllers
+- **Rules**: how many are turned on in this profile
+
+Green is fine, red needs you, orange is worth a look. When the tool can repair a step, its button is on the same line. The page follows what you do, there is nothing to run again.
+
+If a single button does nothing, press it while the page is open. The box on the right tells how far it goes: whether it reaches the tool, which rule uses it, and whether the game receives it.
+
+Still not solved? Write what happens in a few words and click "Open a ticket". Your browser opens an issue on GitHub that already has what was checked, the drivers, the controller and the mode in use. Your name, your profiles, your files and the network of the PC are not in it. Nothing is sent until you read it and click the button of GitHub, which asks for a free account. Issues are public. "Copy the report" gives the same text, to paste wherever you want.
+
 ## Good to know
 
 - Made on Windows 11.
 - To play without the window: in the App tab, turn on "Start with Windows", "Start my rules automatically" and "Keep running when I close the window". The tool stays next to the clock. Right-click its icon to stop it or quit.
-- If something goes wrong, the App tab has a button that copies a short report with the controller, the drivers and the mode in use.
 - Some online games forbid turbo, macros and recoil rules and can ban you for using them. Check the rules of your game.
 - While the real controller is hidden, Task Manager shows a second, small copy of the program. It only waits for the first one to end, to show the controller to games again if that happened by surprise.
 - Settings are stored in `C:\ProgramData\DS4 Windows More Better`. Those of G7 Pro Turbo are taken over the first time.

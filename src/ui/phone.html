@@ -63,9 +63,34 @@ button.go { color: var(--on); background: var(--accent); border-color: var(--acc
 #extra small { font-weight: 400; font-size: 12px; color: var(--muted); }
 #extra .on small, #extra .on .none { color: var(--on); }
 #glow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 calc(16 * var(--u)) calc(3 * var(--u)) var(--accent); transition: opacity .25s; }
-.buttons #tools { top: calc(10px + env(safe-area-inset-top)); width: 96vw; font-size: 12px; white-space: nowrap; }
-.buttons #tools br { display: none; }
-.buttons #tools button { margin: 0 0 0 6px; padding: 6px 9px; }
+.flat #tools { top: calc(10px + env(safe-area-inset-top)); width: calc(100vw - 24px); font-size: 12px; display: flex; align-items: center; white-space: nowrap; }
+.flat #tools br { display: none; }
+.flat #tools button { margin: 0 0 0 6px; flex: none; }
+.flat #says { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+#tools button { padding: 5px 9px; vertical-align: middle; }
+#tools svg { display: block; width: 20px; height: 20px; }
+#tools .here { color: var(--accent); border-color: var(--accent); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#desk { position: absolute; left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); top: calc(var(--vt, 0px) + 56px + env(safe-area-inset-top)); height: calc(var(--vh, 100vh) - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.desk #tools { transform: translateY(var(--vt, 0px)); }
+#touch { flex: 1; min-height: 0; border-radius: 18px; border: 1.5px solid var(--line); background: #14171C; display: flex; align-items: center; justify-content: center; padding: 22px; text-align: center; font-weight: 400; font-size: 14px; line-height: 1.5; color: var(--muted); white-space: pre-line; }
+#touch.on { border-color: var(--accent); }
+#touch.off { color: var(--text); font-size: 16px; }
+#touchHelp { transition: opacity .4s; }
+.row { display: flex; gap: 6px; }
+.row .dk { flex: 1; height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--raised); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.row .dk svg { width: 21px; height: 21px; }
+.row .dk.on { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.row .dk.kept { text-decoration: underline; text-underline-offset: 3px; }
+#clicks .dk { height: 52px; color: var(--muted); font-weight: 400; }
+#clicks #wheel { flex: .42; }
+#clicks .dk.on { color: var(--on); }
+#typed { width: 100%; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--raised); color: var(--text); font: 400 16px system-ui, sans-serif; padding: 0 14px; outline: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+#typed:focus { border-color: var(--accent); }
+#typed::placeholder { color: var(--muted); }
+.typing #music, .typing #clicks { display: none; }
+@media (orientation: landscape) { #desk { display: grid; grid-template: minmax(0, 1fr) auto auto auto auto / 1.15fr 1fr; gap: 8px 12px; } #touch { grid-row: 1 / 5; } #clicks { grid-row: 5; grid-column: 1; } #write, #keys1, #keys2, #music { grid-column: 2; } #write { grid-row: 1; } #keys1 { grid-row: 3; } #keys2 { grid-row: 4; } #music { grid-row: 5; } .typing #touch { grid-row: 1 / 6; } }
+#touch.off ~ * { opacity: .35; pointer-events: none; }
 @media (orientation: landscape) { #extra .key { width: calc(25% - 7.5px); height: calc(50% - 5px); left: calc((25% + 2.5px) * var(--x4)); top: calc((50% + 5px) * var(--y4)); } }
 .card { position: absolute; inset: 0; z-index: 3; background: rgba(14, 16, 19, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; text-align: center; font-size: 17px; line-height: 1.4; }
 .card span { max-width: 34em; white-space: pre-line; }
@@ -84,9 +109,9 @@ button.go { color: var(--on); background: var(--accent); border-color: var(--acc
 .editing #tools, .editing .tag { display: none; }
 #edit { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); width: min(430px, 92vw); padding: 10px 14px; border-radius: 14px; background: var(--raised); border: 1.5px solid var(--line); text-align: center; font-size: 13px; font-weight: 400; }
 #edit div { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
-#size { flex: 1; min-width: 60px; height: 30px; accent-color: var(--accent); touch-action: none; }
+#size, #pace { flex: 1; min-width: 60px; height: 30px; accent-color: var(--accent); touch-action: none; }
 #turn { display: none; }
-@media (orientation: portrait) { body:not(.buttons) #turn { display: flex; position: absolute; inset: 0; z-index: 1; background: var(--bg); flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; text-align: center; font-size: 18px; } }
+@media (orientation: portrait) { body:not(.flat) #turn { display: flex; position: absolute; inset: 0; z-index: 1; background: var(--bg); flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; text-align: center; font-size: 18px; } }
 #turn button { font-size: 15px; font-weight: 400; border-radius: 10px; padding: 10px 18px; }
 </style>
 </head>
@@ -109,12 +134,21 @@ button.go { color: var(--on); background: var(--accent); border-color: var(--acc
 </div>
 <div id="extra" hidden></div>
 <div id="glow"></div>
-<div id="tools"><span id="dot"></span><span id="says"></span><br><button id="mute" hidden></button><button id="swap"></button><button id="whole"></button><button id="more"></button></div>
-<div id="turn"><span id="turnText"></span><button id="turnSwap"></button></div>
+<div id="desk" hidden>
+  <div id="touch"><span id="touchHelp"></span></div>
+  <div id="clicks" class="row"><div class="dk" data-m="1"></div><div class="dk" id="wheel"><svg viewBox="0 0 24 24"><path d="M8 7l4-4 4 4M8 17l4 4 4-4M12 10v4"/></svg></div><div class="dk" data-m="2"></div></div>
+  <div id="write"><input id="typed" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="enter"></div>
+  <div id="keys1" class="row"><div class="dk" data-k="27">Esc</div><div class="dk" data-k="9">Tab</div><div class="dk" data-k="17" data-stays>Ctrl</div><div class="dk" data-k="16" data-stays>Shift</div><div class="dk" data-k="18" data-stays>Alt</div><div class="dk" data-k="91" data-stays>Win</div></div>
+  <div id="keys2" class="row"><div class="dk" data-k="37" data-again><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div><div class="dk" data-k="40" data-again><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div><div class="dk" data-k="38" data-again><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div><div class="dk" data-k="39" data-again><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="dk" data-k="46" data-again>Del</div><div class="dk" data-k="8" data-again><svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/></svg></div><div class="dk" data-k="13"><svg viewBox="0 0 24 24"><path d="M19 6v6H6M10 8l-4 4 4 4"/></svg></div></div>
+  <div id="music" class="row"><div class="dk" data-k="173"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 10l4 4M20 10l-4 4"/></svg></div><div class="dk" data-k="174" data-again><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 12h4"/></svg></div><div class="dk" data-k="175" data-again><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 12h4M18 10v4"/></svg></div><div class="dk" data-k="177"><svg viewBox="0 0 24 24"><path d="M6 6v12M19 6L9 12l10 6z"/></svg></div><div class="dk" data-k="179"><svg viewBox="0 0 24 24"><path d="M5 6l8 6-8 6zM16 6v12M20 6v12"/></svg></div><div class="dk" data-k="176"><svg viewBox="0 0 24 24"><path d="M18 6v12M5 6l10 6-10 6z"/></svg></div></div>
+</div>
+<div id="tools"><span id="dot"></span><span id="says"></span><br><button id="mute" hidden></button><button data-view="pad"><svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.900 6.200l-.700 2.700a2.400 2.400 0 0 1-4.200.9L15.500 15h-7L7 16.800a2.400 2.400 0 0 1-4.200-.9l-.7-2.700A5 5 0 0 1 7 7zM8 9.500v3M6.500 11h3M15 11h.01M17.300 11h.01"/></svg></button><button data-view="buttons"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button><button data-view="desk"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6zM12 7v4"/></svg></button><button id="whole"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="more"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 17h3M11 17h9M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></button></div>
+<div id="turn"><span id="turnText"></span><button data-view="buttons"></button><button data-view="desk"></button></div>
 <div id="edit" hidden><span id="editText"></span><div><input id="size" type="range" min="40" max="300"><button id="reset"></button><button id="done" class="go"></button></div></div>
 <div id="menu" hidden>
   <div><p id="menuTitle"></p><button id="menuClose" class="go"></button></div>
-  <div><p><span id="moveTitle"></span><small id="moveHelp"></small></p><button id="move"></button></div>
+  <div id="paceRow"><p id="paceTitle"></p><input id="pace" type="range" min="40" max="300"></div>
+  <div id="moveRow"><p><span id="moveTitle"></span><small id="moveHelp"></small></p><button id="move"></button></div>
   <div><p><span id="gyroTitle"></span><small id="gyroHelp"></small></p><button id="gyro"></button></div>
   <div><p><span id="shakeTitle"></span><small id="shakeHelp"></small></p><button id="test"></button></div>
   <div id="humRow" hidden><p id="humTitle"></p><button id="hum"></button></div>
@@ -143,6 +177,7 @@ if (given[1]) { store.set('id', given[1]); if (!site) history.replaceState(null,
 let id = store.get('id');
 if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); store.set('id', id); }
 
+let view = { buttons: 'buttons', desk: 'desk' }[store.get('layout')] || 'pad';
 let line = null, stopped = false, info = { names: {} }, delay = 0;
 const touches = new Map();
 const extra = $('extra');
@@ -169,23 +204,35 @@ function show() {
     number.textContent = 'B' + k.dataset.x;
     k.replaceChildren(name, number);
   }
-  const buttons = document.body.classList.contains('buttons');
-  $('pad').hidden = buttons;
-  extra.hidden = !buttons;
-  $('swap').textContent = buttons ? T.pad : T.buttons;
-  $('whole').textContent = T.whole;
+  document.body.classList.toggle('flat', view !== 'pad');
+  document.body.classList.toggle('desk', view === 'desk');
+  $('pad').hidden = view !== 'pad';
+  extra.hidden = view !== 'buttons';
+  $('desk').hidden = view !== 'desk';
+  for (const b of document.querySelectorAll('[data-view]')) {
+    b.classList.toggle('here', b.dataset.view === view);
+    const name = { pad: T.pad, buttons: T.buttons, desk: T.desk }[b.dataset.view];
+    if (b.firstElementChild) b.ariaLabel = name; else b.textContent = name;
+  }
+  $('whole').ariaLabel = T.whole;
   $('whole').hidden = !document.documentElement.requestFullscreen || !!document.fullscreenElement;
-  $('more').textContent = T.more;
+  $('more').ariaLabel = T.more;
   $('turnText').textContent = T.turn;
-  $('turnSwap').textContent = T.buttons;
   $('again').textContent = T.again;
+  const may = info.desk !== false;
+  $('touch').classList.toggle('off', !may);
+  $('touchHelp').textContent = may ? T.deskHelp : T.deskAsk;
+  document.querySelector('[data-m="1"]').textContent = T.left;
+  document.querySelector('[data-m="2"]').textContent = T.right;
+  $('typed').placeholder = T.type;
   status();
 }
 
 function status() {
   const live = line && line.live();
-  document.body.classList.toggle('live', !!live && !!info.playing);
-  const text = !live ? T.waits : !info.playing ? T.start : info.profile + (delay ? ', ' + Math.max(1, Math.round(delay)) + ' ms' : '') + (delay > 25 ? ', ' + T.slow : '');
+  const plays = view === 'desk' ? info.desk !== false : info.playing;
+  document.body.classList.toggle('live', !!live && !!plays);
+  const text = !live ? T.waits : !plays ? view === 'desk' ? T.deskWait : T.start : (view === 'desk' ? T.connected : info.profile) + (delay ? ', ' + Math.max(1, Math.round(delay)) + ' ms' : '') + (delay > 25 ? ', ' + T.slow : '');
   if ($('says').textContent !== text) $('says').textContent = text;
 }
 
@@ -197,11 +244,12 @@ function card(text, again) {
 
 // ---- The line to the PC
 
+const hello = () => 'hello ' + key + ' ' + id + (view === 'desk' ? ' desk' : '');
 function socket(on) {
   let s;
   try { s = new WebSocket((safe && !site ? 'wss://' : 'ws://') + home + '/play'); }
   catch (e) { setTimeout(() => on.close(1006)); return { live: () => false }; }
-  s.onopen = () => { s.send('hello ' + key + ' ' + id); on.open(); };
+  s.onopen = () => { s.send(hello()); on.open(); };
   s.onmessage = e => on.message(e.data);
   s.onclose = e => on.close(e.code);
   return { live: () => s.readyState === 1, waiting: () => s.bufferedAmount, send: t => s.send(t) };
@@ -224,7 +272,7 @@ function requests(on) {
   (async () => {
     let code = 1006, text = '';
     try {
-      const words = new TextDecoder(), reader = (await post('/listen', 'hello ' + key + ' ' + id)).body.getReader();
+      const words = new TextDecoder(), reader = (await post('/listen', hello())).body.getReader();
       for (let part; !(part = await reader.read()).done;) {
         text += words.decode(part.value, { stream: true });
         for (let at; (at = text.indexOf('\n')) >= 0; text = text.slice(at + 1)) {
@@ -242,7 +290,9 @@ function requests(on) {
     live: () => live && !!pass, waiting: () => 0,
     send: t => {
       const before = queue[queue.length - 1];
-      if (before && before[0] === 's' && t[0] === 's' && bits(before) === bits(t)) queue[queue.length - 1] = t; else queue.push(t);
+      const adds = before && before[0] === t[0] && (t[0] === 'p' || t[0] === 'w') && t.split(',').map((v, i) => i ? +v + +before.split(',')[i] : v).join();
+      if (adds) queue[queue.length - 1] = adds;
+      else if (before && before[0] === 's' && t[0] === 's' && bits(before) === bits(t)) queue[queue.length - 1] = t; else queue.push(t);
       push();
     }
   };
@@ -311,6 +361,7 @@ function state() {
 
 // First the PC, then the screen: the drawing waits for its next image.
 function send(urgent, still) {
+  if (view === 'desk') return;
   const now = state(), look = now + touches.size;
   if (look !== shown) { shown = look; if (!drawn) drawn = requestAnimationFrame(draw); }
   if (!line || !line.live() || now === last && !still) return;
@@ -367,6 +418,7 @@ function follow(t, x, y) {
 const tapped = { L: 0, R: 0 };
 document.addEventListener('pointerdown', e => {
   if (editing) { grab(e); return; }
+  if (view === 'desk') { deskDown(e); return; }
   const k = e.target.closest('[data-b],[data-s],[data-x],#cross,#face');
   if (!k) return;
   e.preventDefault();
@@ -393,6 +445,7 @@ document.addEventListener('pointerdown', e => {
 });
 function slide(e) {
   if (editing) { drag(e); return; }
+  if (view === 'desk') { deskMove(e); return; }
   const t = touches.get(e.pointerId);
   if (!t) return;
   const other = follow(t, e.clientX, e.clientY);
@@ -403,6 +456,7 @@ function slide(e) {
 document.addEventListener('onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove', slide);
 function end(e) {
   if (editing) { drop(e); return; }
+  if (view === 'desk') { deskUp(e); return; }
   const t = touches.get(e.pointerId);
   if (!t) return;
   if (t.stick) tapped[t.stick] = Math.hypot(t.x, t.y) < .3 ? performance.now() : 0;
@@ -416,9 +470,150 @@ document.addEventListener('pointercancel', end);
 // No zoom, no text selected, no menu under a long press.
 document.addEventListener('touchstart', e => { if (!e.target.closest('button,input,#menu')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
-function letGo() { touches.clear(); send(true); }
+function letGo() { if (view === 'desk') deskOff(); else { touches.clear(); send(true); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 window.addEventListener('blur', letGo);
+
+// ---- The mouse and the keyboard of the PC
+
+const Still = 8, TapMs = 230, AgainMs = 260, fingers = new Map(), pressed = new Map(), latched = new Map();
+let pace = +(store.get('pace') || 100), most = 0, downAt = 0, tapAt = 0, dragged = false, strayed = 0, goX = 0, goY = 0, turn = 0, goAt = 0, goLater = 0;
+const say = t => { if (line && line.live() && info.desk !== false) line.send(t); };
+function go() {
+  goLater = 0; goAt = performance.now();
+  const x = Math.round(goX * 10), y = Math.round(goY * 10), w = Math.trunc(turn);
+  if (x || y) { say('p,' + x + ',' + y); goX = goY = 0; }
+  if (w) { say('w,' + w); turn -= w; }
+}
+function soon() { if (goLater) return; const wait = 7 - (performance.now() - goAt); if (wait <= 0) go(); else goLater = setTimeout(go, wait); }
+function click(button) { say('b,' + button + ',1'); setTimeout(() => { say('b,' + button + ',0'); unlatch(); }, 30); tick(); }
+
+function deskDown(e) {
+  const k = e.target.closest('.dk'), on = e.target.closest('#touch');
+  if (!k && !on) return;
+  e.preventDefault();
+  if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+  if (k) { keyDown(k, e); return; }
+  const now = performance.now();
+  if (!fingers.size) {
+    most = 0; downAt = now; strayed = 0;
+    // Touched again right after a tap: the button stays down, to drag or to click twice.
+    dragged = now - tapAt < AgainMs;
+    if (dragged) say('b,1,1');
+  }
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, at: now });
+  most = Math.max(most, fingers.size);
+  $('touch').classList.add('on');
+}
+
+function deskMove(e) {
+  const p = pressed.get(e.pointerId);
+  if (p && p.wheel) { turn += (e.clientY - p.y) * 5; p.y = e.clientY; p.far += 1; soon(); return; }
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const now = performance.now(), dx = e.clientX - f.x, dy = e.clientY - f.y, ms = Math.max(4, now - f.at);
+  if (!dx && !dy) return;
+  f.x = e.clientX; f.y = e.clientY; f.at = now;
+  strayed += Math.hypot(dx, dy);
+  // A finger is never perfectly still: a tap must not move the pointer.
+  if (strayed < Still && now - downAt < TapMs) return;
+  if (most > 1) turn += dy * 3 / fingers.size;
+  else {
+    // Slow is precise, fast goes far.
+    const gain = pace / 100 * (1.1 + Math.min(2.8, Math.hypot(dx, dy) / ms * 1.5));
+    goX += dx * gain; goY += dy * gain;
+  }
+  $('touchHelp').style.opacity = 0;
+  soon();
+}
+
+function deskUp(e) {
+  if (pressed.has(e.pointerId)) { keyUp(e.pointerId); return; }
+  if (!fingers.delete(e.pointerId) || fingers.size) return;
+  const now = performance.now(), tap = now - downAt < TapMs && strayed < Still * most;
+  $('touch').classList.remove('on');
+  tapAt = 0;
+  if (dragged) { setTimeout(() => { say('b,1,0'); unlatch(); }, tap ? 30 : 0); if (tap) tick(); dragged = false; }
+  else if (tap) { click(most === 1 ? 1 : most === 2 ? 2 : 3); if (most === 1) tapAt = now; }
+  wake();
+}
+
+// Ctrl, Shift, Alt and Win wait for the next key. Touched twice quickly, they stay until the next touch.
+function latch(k) {
+  const code = k.dataset.k, was = latched.get(code), now = performance.now();
+  if (was && !was.kept && now - was.at < 350) { was.kept = true; k.classList.add('kept'); return; }
+  if (was) { latched.delete(code); say('k,' + code + ',0'); k.classList.remove('on', 'kept'); }
+  else { latched.set(code, { k, at: now }); say('k,' + code + ',1'); k.classList.add('on'); }
+}
+function unlatch() { for (const [code, l] of latched) if (!l.kept) { latched.delete(code); say('k,' + code + ',0'); l.k.classList.remove('on'); } }
+
+function keyDown(k, e) {
+  tick();
+  if ('stays' in k.dataset) { latch(k); return; }
+  const p = { k };
+  pressed.set(e.pointerId, p);
+  k.classList.add('on');
+  if (k.id === 'wheel') { p.wheel = true; p.y = e.clientY; p.far = 0; }
+  else if (k.dataset.m) say('b,' + k.dataset.m + ',1');
+  else {
+    say('k,' + k.dataset.k + ',1');
+    if ('again' in k.dataset) p.wait = setTimeout(() => { p.each = setInterval(() => say('k,' + k.dataset.k + ',1'), 45); }, 400);
+  }
+}
+function keyUp(id) {
+  const p = pressed.get(id);
+  pressed.delete(id);
+  clearTimeout(p.wait); clearInterval(p.each);
+  p.k.classList.remove('on');
+  if (p.wheel) { if (p.far < 4) click(3); }
+  else { say((p.k.dataset.m ? 'b,' + p.k.dataset.m : 'k,' + p.k.dataset.k) + ',0'); unlatch(); }
+  wake();
+}
+
+// What the keyboard of the phone changed in the box, words corrected by it included: what is wrong is erased, then the rest is typed.
+const typed = $('typed');
+let wrote = [];
+function write(text) {
+  const all = Array.from(text);
+  for (let i = 0; i < all.length; i += 100) try { say('x,' + encodeURIComponent(all.slice(i, i + 100).join(''))); } catch (e) { }
+}
+typed.oninput = () => {
+  const now = Array.from(typed.value);
+  let same = 0;
+  while (same < wrote.length && same < now.length && wrote[same] === now[same]) same++;
+  write('\b'.repeat(wrote.length - same) + now.slice(same).join(''));
+  wrote = now;
+  // A shortcut is not a text, and a long one has no need to stay here.
+  if (latched.size || now.length > 200 && now[now.length - 1] === ' ') { typed.value = ''; wrote = []; }
+  unlatch();
+};
+typed.onkeydown = e => {
+  if (e.key === 'Enter') { e.preventDefault(); write('\n'); typed.value = ''; wrote = []; unlatch(); }
+  else if (e.key === 'Backspace' && !typed.value) write('\b');
+  else if (e.key === 'Tab') { e.preventDefault(); write('\t'); }
+};
+typed.onfocus = () => document.body.classList.add('typing');
+typed.onblur = () => { document.body.classList.remove('typing'); typed.value = ''; wrote = []; };
+
+function deskOff() {
+  for (const [, p] of pressed) { clearTimeout(p.wait); clearInterval(p.each); p.k.classList.remove('on'); }
+  for (const [, l] of latched) l.k.classList.remove('on', 'kept');
+  pressed.clear(); latched.clear(); fingers.clear();
+  dragged = false; goX = goY = turn = 0;
+  $('touch').classList.remove('on');
+  if (line && line.live()) line.send('q,1');
+}
+// What the keyboard of the phone leaves free.
+const seen = window.visualViewport;
+let lowest = 9999;
+function fit() {
+  const s = document.body.style;
+  s.setProperty('--vh', seen.height + 'px'); s.setProperty('--vt', seen.offsetTop + 'px');
+  // Closed with the back button of the phone, its keyboard leaves the box chosen.
+  lowest = Math.min(lowest, seen.height);
+  if (seen.height > lowest + 120) { lowest = seen.height; if (document.activeElement === typed) typed.blur(); }
+}
+if (seen) { seen.addEventListener('resize', fit); seen.addEventListener('scroll', fit); fit(); }
 
 // ---- What is felt. Browsers only know on and off: a light vibration is many short ones.
 
@@ -559,6 +754,7 @@ $('askNo').onclick = () => { $('ask').hidden = true; };
 // ---- The settings of this phone
 
 function fill() {
+  $('paceRow').hidden = view !== 'desk'; $('moveRow').hidden = view === 'desk'; $('paceTitle').textContent = $('pace').ariaLabel = T.pace; $('pace').value = pace;
   $('menuTitle').textContent = T.more; $('menuClose').textContent = T.close;
   $('moveTitle').textContent = T.move; $('moveHelp').textContent = T.moveHelp; $('move').textContent = T.edit;
   $('gyroTitle').textContent = T.gyro; $('gyroHelp').textContent = T.gyroHelp; $('gyro').textContent = gyro ? T.off : T.on; $('gyro').className = gyro ? 'go' : '';
@@ -567,6 +763,7 @@ function fill() {
 }
 $('more').onclick = () => { letGo(); fill(); $('menu').hidden = false; };
 $('menuClose').onclick = () => { $('menu').hidden = true; };
+$('pace').oninput = () => { pace = +$('pace').value; store.set('pace', pace); };
 $('hum').onclick = () => { humming = !humming; store.set('hum', humming ? '1' : '0'); wake(); fill(); };
 $('test').onclick = () => { wake(); shake(255, 255); setTimeout(() => shake(0, 0), 700); };
 
@@ -575,7 +772,7 @@ $('test').onclick = () => { wake(); shake(255, 255); setTimeout(() => shake(0, 0
 let editing = false, places = { pad: {}, wide: {}, tall: {} }, chosen = null, pinch = null;
 const grips = new Map();
 const wide = matchMedia('(orientation: landscape)');
-const group = () => !document.body.classList.contains('buttons') ? 'pad' : wide.matches ? 'wide' : 'tall';
+const group = () => view !== 'buttons' ? 'pad' : wide.matches ? 'wide' : 'tall';
 const mine = () => { const g = group(), box = g === 'pad' ? $('pad') : extra; return items.filter(i => i.parentElement === box); };
 
 function arrange(text) {
@@ -670,15 +867,25 @@ $('move').onclick = () => {
 
 // ----
 
-function swap() { letGo(); const b = document.body.classList.toggle('buttons'); store.set('layout', b ? 'buttons' : 'pad'); show(); }
-$('swap').onclick = $('turnSwap').onclick = swap;
+function look(next) {
+  if (next === view) return;
+  letGo();
+  const live = line && line.live();
+  if (live && (view === 'desk' || next === 'desk')) line.send(next === 'desk' ? 'q,1' : 'q,0');
+  view = next;
+  store.set('layout', view);
+  typed.blur();
+  show();
+  last = '';
+  send(true, true);
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => look(b.dataset.view);
 $('again').onclick = () => { if (!line) open(); };
 $('whole').onclick = async () => {
-  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); }
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (view === 'pad') await screen.orientation.lock('landscape'); }
   catch (e) { }
 };
 document.addEventListener('fullscreenchange', show);
-if (store.get('layout') === 'buttons') document.body.classList.add('buttons');
 arrange(store.get('places'));
 // While fingers play, a message leaves all the time: the Wi-Fi of the phone stays awake, and one that got lost is noticed at once.
 setInterval(() => {

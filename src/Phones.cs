@@ -23,6 +23,8 @@ namespace MoreBetter
         const int Length = 10;
 
         public bool On;
+        // Phones may also move the mouse and type on this PC.
+        public bool Desk;
         // Part of the address in the QR code: without it, nobody on the network can play.
         public string Key = "";
         // Where each phone wants its buttons. The last one used comes first.
@@ -142,6 +144,8 @@ namespace MoreBetter
             public volatile Held Now = new Held { Extra = new string[0], At = Environment.TickCount };
             public readonly AutoResetEvent Wake = new AutoResetEvent(false);
             public volatile bool Closed, Leaves;
+            // Desk: it shows its mouse and keyboard. Plays: it is a controller too, from its first button on.
+            public volatile bool Desk, Plays = true;
             public readonly ManualResetEvent Told = new ManualResetEvent(false);
             // Waiting to be written: only the last vibration and the last words count.
             public volatile int Shake = -1;
@@ -186,6 +190,12 @@ namespace MoreBetter
         // Where a phone puts its buttons, and the places it asks for: its name, its make, then the places.
         public event Action<string, string, string> Arranged;
         public Func<string, string, string> LookOf = (id, about) => null;
+        // What the mouse and the keyboard of a phone do, null once they let go. Then those that want them without being allowed to.
+        public event Action<int, string> Typed;
+        public event Action<int> DeskAsked;
+        volatile bool mayType;
+        public bool MayType { get { return mayType; } set { mayType = value; if (!value) foreach (var p in All()) LetGo(p); } }
+        void LetGo(Phone p) { if (Typed != null) Typed(p.Slot, null); }
         // Browsers keep their gyroscope for protected pages. Made when the first phone asks for one.
         public Func<X509Certificate2> Papers = () => PhonePapers.Make(new string[0]);
         X509Certificate2 papers;
@@ -232,7 +242,12 @@ namespace MoreBetter
         List<Phone> All() { lock (gate) return phones.ToList(); }
         Phone At(int slot) { lock (gate) return phones.FirstOrDefault(p => p.Slot == slot); }
 
-        public List<PadInfo> List() { lock (gate) return phones.OrderBy(p => p.Slot).Select(p => new PadInfo { Slot = p.Slot, Wireless = true, Unit = Signal + p.Id, Made = false }).ToList(); }
+        // Those that only show their mouse and keyboard: no controller is made for them.
+        public List<int> Desks() { lock (gate) return phones.Where(p => !p.Plays).Select(p => p.Slot).ToList(); }
+        // Silent for a moment: nothing stays held.
+        public void Rest() { foreach (var p in All()) if (p.Desk && unchecked(Environment.TickCount - p.HeardAt) > QuietMs + QuietMs / 2) LetGo(p); }
+
+        public List<PadInfo> List() { lock (gate) return phones.Where(p => p.Plays).OrderBy(p => p.Slot).Select(p => new PadInfo { Slot = p.Slot, Wireless = true, Unit = Signal + p.Id, Made = false }).ToList(); }
 
         public bool TryRead(int slot, out Pad pad)
         {
@@ -304,6 +319,7 @@ namespace MoreBetter
             p.Wake.Set();
             bool was;
             lock (gate) was = phones.Remove(p);
+            if (was) LetGo(p);
             if (was && Touched != null) Touched(p.Slot, new string[0]);
         }
 
@@ -538,14 +554,17 @@ namespace MoreBetter
             finally { Left(p); }
         }
 
-        // "hello", the code, then the name that this phone gave itself.
+        // "hello", the code, the name that this phone gave itself, then "desk" when it opens on its mouse and keyboard.
         bool Sit(Phone p, string text)
         {
             var hello = (text ?? "").Split(' ');
             string secret;
             lock (gate) secret = key;
-            if (hello.Length != 3 || hello[0] != "hello" || hello[2].Length == 0 || hello[2].Length > 40 || secret.Length == 0 || !Same(hello[1], secret)) { Thread.Sleep(WrongMs); Close(p, WrongKey); return false; }
+            bool desk = hello.Length == 4 && hello[3] == "desk";
+            if (hello.Length != 3 && !desk || hello[0] != "hello" || hello[2].Length == 0 || hello[2].Length > 40 || secret.Length == 0 || !Same(hello[1], secret)) { Thread.Sleep(WrongMs); Close(p, WrongKey); return false; }
             p.Id = hello[2];
+            p.Desk = desk;
+            p.Plays = !desk;
             var same = All().FirstOrDefault(x => x.Id == p.Id);
             if (same != null) Close(same, SentAway); // its old line, or the same page opened twice
             bool sits;
@@ -564,16 +583,26 @@ namespace MoreBetter
             }
             if (!sits) { Close(p, Full); return false; }
             Work.Make("phone writer", () => WriteTo(p), ThreadPriority.AboveNormal).Start();
+            if (desk) Show(p, true);
             return true;
+        }
+
+        void Show(Phone p, bool desk)
+        {
+            p.Desk = desk;
+            LetGo(p);
+            if (desk && !mayType && DeskAsked != null) DeskAsked(p.Slot);
         }
 
         void Hear(Phone p, string text)
         {
             p.HeardAt = Environment.TickCount;
+            if (text.Length > 2 && text[1] == ',' && "pwbkx".IndexOf(text[0]) >= 0) { if (p.Desk && mayType && Typed != null) Typed(p.Slot, text); return; }
+            if (text == "q,0" || text == "q,1") { Show(p, text == "q,1"); return; }
             if (text.StartsWith("t")) { p.Echo = text; p.Wake.Set(); return; }
             if (text.StartsWith("g,")) { Move(p, text); return; }
             if (text == "g") { p.Moves = null; return; }
-            if (text.StartsWith("s")) { Press(p, text); return; }
+            if (text.StartsWith("s")) { p.Plays = true; Press(p, text); return; }
             if (text == "c,0" || text == "c,1") { p.Shakes = text == "c,1"; return; }
             if (text.Length == 3 && text.StartsWith("m,") && text[2] >= '0' && text[2] <= '0' + NoGyro) { p.Mute = text[2] - '0'; return; }
             if (text.StartsWith("d,")) { int late; if (int.TryParse(text.Substring(2), NumberStyles.None, CultureInfo.InvariantCulture, out late)) p.Late = Math.Min(late, 99999); return; }

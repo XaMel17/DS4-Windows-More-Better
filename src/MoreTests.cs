@@ -21,6 +21,7 @@ namespace MoreBetter
             readonly List<string> log = new List<string>();
             public int X, Y, Turned;
             public void Press(Btn key, bool down) { lock (log) log.Add((down ? "+" : "-") + Pc.Text(key)); }
+            public void Write(char c) { lock (log) log.Add("'" + c); }
             public void Move(int x, int y) { lock (log) { X += x; Y += y; } }
             public void Wheel(int amount) { lock (log) Turned += amount; }
             public string At = "";
@@ -34,7 +35,7 @@ namespace MoreBetter
             public readonly FakeHands Hands = new FakeHands();
             public readonly List<string> Launched = new List<string>();
             public bool Opens;
-            public string Program = "", Copied = "";
+            public string Program = "", Copied = "", Shown = "";
             public volatile int Guarded;
 
             public readonly List<FakeEars> Ears = new List<FakeEars>();
@@ -47,6 +48,8 @@ namespace MoreBetter
                 NewHands = () => Hands;
                 NewKeyEars = (keys, raw) => new SilentKeys();
                 NewSound = () => new FakeSound();
+                Rivals = () => new List<string>();
+                Browse = address => Shown = address;
                 PhonesMayEnter = () => false;
                 LetPhonesIn = () => MoreBetter.MouseSide.Cancelled;
                 PhoneDoor = System.Net.IPAddress.Loopback;

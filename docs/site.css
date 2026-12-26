@@ -76,6 +76,7 @@ figure { margin: 0; }
 
 section { border-top: 1px solid var(--line); padding: 84px 0; }
 section > .wide > .soft { margin-top: 12px; }
+.film video { display: block; width: 100%; height: auto; margin-top: 28px; border-radius: 16px; border: 1px solid var(--line); background: #0E1013; }
 
 .tour { margin-top: 44px; display: grid; gap: 64px; }
 .tour nav { display: none; }

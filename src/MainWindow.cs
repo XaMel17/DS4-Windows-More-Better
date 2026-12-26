@@ -37,6 +37,9 @@ namespace MoreBetter
         public Func<int, string> ProcessName = MainWindow.ReadProcessName;
         public Func<Dictionary<string, string>> Programs = MainWindow.ReadPrograms;
         public Func<IHands> NewHands = () => new WindowsHands();
+        // The open programs that also change controllers, and what shows a page of the internet.
+        public Func<List<string>> Rivals = Doctor.ReadRivals;
+        public Action<string> Browse = Ticket.Open;
         public Func<Window, string> AskProgram = MainWindow.ReadProgram;
         // The second value: not when it is already running.
         public Action<string, bool> Launch = MainWindow.RunProgram;
@@ -254,6 +257,8 @@ namespace MoreBetter
             BuildKeys();
             BuildPhone();
             BuildTest();
+            BuildDoctor();
+            BuildSearch();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
 
@@ -320,6 +325,7 @@ namespace MoreBetter
             L.Refresh(keyPage.Root);
             L.Refresh(testPage.Root);
             if (TestOpen) testPage.Clear();
+            L.Refresh(doctorPage.Root);
             ShowKeys();
             if (KeysOpen) FillKeys();
             shownDrift = shownHealth = "";
@@ -505,14 +511,17 @@ namespace MoreBetter
             int page = e.Key - Key.D1;
             if (EditorOpen && editor.Capturing && e.Key != Key.Escape) { e.Handled = true; return; }
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-            if (e.Key == Key.Escape && CodeOpen) CloseCode();
+            if (SearchKey(e)) { }
+            else if (e.Key == Key.F && ctrl && !EditorOpen) OpenSearch();
+            else if (e.Key == Key.Escape && CodeOpen) CloseCode();
             else if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
             else if (e.Key == Key.Escape && TestOpen) LeaveTest();
+            else if (e.Key == Key.Escape && DoctorOpen) LeaveDoctor();
             else if (e.Key == Key.Escape && KeysOpen) { if (keyPage.Asking) keyPage.Cancel(); else LeaveKeys(); }
             else if (e.Key == Key.Escape && EditorOpen) editor.Escape();
             else if (e.Key == Key.S && ctrl && EditorOpen) editor.Save();
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
-            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); LeaveTest(); tabs[page].IsChecked = true; }
+            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); LeaveTest(); LeaveDoctor(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
             else if (PastesCode(e)) { var ignored = PasteCode(); }
             else { base.OnPreviewKeyDown(e); return; }
@@ -780,7 +789,7 @@ namespace MoreBetter
             ShowLightNow(now);
             WatchSwitches(now);
             WatchTurn(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || (KeysOpen || TestOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || (KeysOpen || TestOpen || DoctorOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
             foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen || TestOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
@@ -796,6 +805,7 @@ namespace MoreBetter
             var down = raw.DownAt(Slot);
             if (PadOverWanted) DrawPadOver(now, input, sent, output, RearDown(down));
             if (!visible) return;
+            if (DoctorOpen) TickDoctor(now, input, down);
             ShowDots();
             if (EditorOpen)
             {
@@ -954,8 +964,10 @@ namespace MoreBetter
             LeaveDrift();
             LeaveKeys();
             LeaveTest();
+            LeaveDoctor();
             StopLearning();
             editorHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("SearchHere").IsEnabled = Get<Button>("DoctorHere").IsEnabled = !show;
             pagesBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
             if (show) { editingIn = config.Profile; tabs[0].IsChecked = true; }
             ShowPage(false);
