@@ -10,6 +10,8 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 **[Download the latest version](https://github.com/XaMel17/DS4-Windows-More-Better/releases/latest)**, then see [Setup](#setup).
 
+The website shows it in pictures for your controller: [Xbox](https://xamel17.github.io/DS4-Windows-More-Better/), [PlayStation](https://xamel17.github.io/DS4-Windows-More-Better/playstation.html) or [Switch](https://xamel17.github.io/DS4-Windows-More-Better/switch.html).
+
 - Buttons: [Macros](#macros), [Recoil](#recoil), [Radial menu](#radial-menu), [Rear buttons and paddles](#rear-buttons-and-paddles)
 - Sticks and triggers: [Ready-made settings](#ready-made-settings), [Stick drift](#stick-drift), [Flick stick](#flick-stick)
 - Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
