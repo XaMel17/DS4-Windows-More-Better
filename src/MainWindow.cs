@@ -847,6 +847,7 @@ namespace MoreBetter
             Get<TextBlock>("MouseSpeedText").Text = L.T("{0}%", p.MouseSpeed);
             ShowSound();
             ShowMotors();
+            ShowPhoneShake();
             vibrationText.Text = p.Vibration == 0 ? L.T("none") : L.T("{0}%", p.Vibration);
         }
 
@@ -856,6 +857,7 @@ namespace MoreBetter
             if (s < 0) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             byte power = (byte)Math.Min(255, 255 * config.Profile.Vibration / 100);
             await TestTriggers();
+            if (pads.Phones.Shakes(s) == false) Toast(L.T("This phone can't vibrate: the edges of its screen light up instead."));
             pads.Rumble(s, power, power);
             await Task.Delay(500);
             pads.Rumble(s, 0, 0);
@@ -928,7 +930,10 @@ namespace MoreBetter
             bool standard = StandardMode, other = seen != null && !Models.IsG7Pro(seen.Pid);
             bool poses = seen != null && seen.Poses;
             Get<FrameworkElement>("RearBox").Visibility = seen != null && (seen.IsReadHere && !poses || seen.IsKeys) ? Visibility.Collapsed : Visibility.Visible;
-            Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses || seen != null && seen.IsPhone ? Visibility.Collapsed : Visibility.Visible;
+            bool phone = seen != null && seen.IsPhone;
+            Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses || phone ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("RearTitle").Visibility = phone ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("PhoneTitle").Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
             rearHelp.Text = poses ? L.T("Over Bluetooth, this controller passes itself off as a PS4 one and doesn't send its paddles. Connect it with its cable, in PC mode, to use them.")
                 : standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
                 : rearChips.Count == 0 && other ? L.T("Paddles or other extra buttons? Click Detect, even if the tool doesn't know this controller.")

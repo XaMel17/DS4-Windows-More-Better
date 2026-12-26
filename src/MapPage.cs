@@ -62,7 +62,7 @@ namespace MoreBetter
         // The drawing and the names follow the controller plugged in.
         bool Hold(PadInfo pad)
         {
-            if (pad == null || !Labels.Hold(pad)) return false;
+            if (pad == null || !Labels.Hold(pad, Kind)) return false;
             if (pad.IsReadHere) StopLearning();
             ShowLook();
             Localize();
@@ -73,7 +73,8 @@ namespace MoreBetter
         void ShowLook()
         {
             padView.Kind = Labels.HeldShape;
-            map.SetLook(Labels.HeldShape);
+            if (Labels.HeldPhone) padView.WithoutRear();
+            map.SetLook(Labels.HeldShape, !Labels.HeldPhone);
             shownLight = null;
             padView.LightBar = map.View.LightBar = null;
             LookOver();

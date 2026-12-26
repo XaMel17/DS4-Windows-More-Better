@@ -95,7 +95,8 @@ namespace MoreBetter
     public interface IVirtualPad : IDisposable
     {
         // "motion": gyroscope and touchpad of a real PS4 or PS5 controller, or null.
-        void Submit(Pad pad, byte[] motion = null);
+        // False when Windows was not waiting for anything: this state is lost, and must be sent again.
+        bool Submit(Pad pad, byte[] motion = null);
         event Action<byte, byte> Rumble;
         // An Xbox controller takes one of the four XInput slots, a PS4 one doesn't.
         bool UsesSlot { get; }
@@ -148,7 +149,8 @@ namespace MoreBetter
         static readonly Guid BusInterface = new Guid("96E42B22-F5E9-42F8-B043-ED0F932F014F");
         const uint IoPlugin = 0x2AA004, IoUnplug = 0x2AA008, IoCheckVersion = 0x2AA00C, IoWaitReady = 0x2AA010,
                    IoSubmit = 0x2AA808, IoNotification = 0x2AE804, IoSubmitPlayStation = 0x2AA80C, IoNotificationPlayStation = 0x2AA810;
-        const int ErrorIoPending = 997;
+        // The second one: Windows doesn't read the controller yet, or has not asked again since the last state.
+        const int ErrorIoPending = 997, ErrorNotAsked = 259;
 
         [StructLayout(LayoutKind.Sequential)]
         struct InterfaceData { public int Size; public Guid Class; public int Flags; public IntPtr Reserved; }
@@ -200,11 +202,12 @@ namespace MoreBetter
             rumbleThread.Start();
         }
 
-        public void Submit(Pad p, byte[] motion = null)
+        public bool Submit(Pad p, byte[] motion = null)
         {
             if (playStation && motion != null && !noMotion)
             {
-                if (Call(IoSubmitPlayStation, Whole(p, motion)) == 0) return;
+                int error = Call(IoSubmitPlayStation, Whole(p, motion));
+                if (error == 0 || error == ErrorNotAsked) return error == 0;
                 noMotion = true; // ViGEmBus before 1.17
             }
             var b = new byte[20];
@@ -213,8 +216,7 @@ namespace MoreBetter
             if (playStation)
             {
                 DualShock.Report(p).CopyTo(b, 8);
-                Check(Call(IoSubmitPlayStation, b), "Sending to the virtual controller failed");
-                return;
+                return Taken(Call(IoSubmitPlayStation, b));
             }
             p.Set(Btn.Touchpad, false);
             BitConverter.GetBytes(p.Buttons).CopyTo(b, 8);
@@ -223,7 +225,14 @@ namespace MoreBetter
             BitConverter.GetBytes(p.LY).CopyTo(b, 14);
             BitConverter.GetBytes(p.RX).CopyTo(b, 16);
             BitConverter.GetBytes(p.RY).CopyTo(b, 18);
-            Check(Call(IoSubmit, b), "Sending to the virtual controller failed");
+            return Taken(Call(IoSubmit, b));
+        }
+
+        static bool Taken(int error)
+        {
+            if (error == ErrorNotAsked) return false;
+            Check(error, "Sending to the virtual controller failed");
+            return true;
         }
 
         byte[] Whole(Pad p, byte[] motion)

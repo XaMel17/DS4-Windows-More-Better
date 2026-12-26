@@ -85,7 +85,8 @@
             <DockPanel Margin="0,-4,-6,-4">
               <Button x:Name="AddRear" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE710;" ToolTip="Add another extra button: front, middle, anywhere"/>
               <Button x:Name="DetectRear" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Detect" Padding="8,4" ToolTip="Press each rear button when asked. Works with any controller that says something to the PC for it."/>
-              <TextBlock Style="{StaticResource H2}" Text="Rear buttons" VerticalAlignment="Center"/>
+              <TextBlock x:Name="RearTitle" Style="{StaticResource H2}" Text="Rear buttons" VerticalAlignment="Center"/>
+              <TextBlock x:Name="PhoneTitle" Style="{StaticResource H2}" Text="Buttons of the phone" VerticalAlignment="Center" Visibility="Collapsed"/>
             </DockPanel>
             <WrapPanel x:Name="RearList" Margin="0,10,0,0"/>
             <TextBlock x:Name="RearHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
@@ -127,6 +128,7 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
           <Button x:Name="SkipHidHide" Style="{StaticResource Quiet}" Content="Use simple mode" ToolTip="Your game keeps the real controller and the tool only adds what your rules send."/>
           <Button x:Name="InstallDrivers" Style="{StaticResource Primary}" Tag="&#xE896;" Margin="6,0,0,0"/>
+          <Button x:Name="NoteClose" Style="{StaticResource IconButton}" Tag="&#xE711;" ToolTip="Close" Margin="6,-4,-2,-4"/>
         </StackPanel>
         <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Amber}" Margin="0,0,12,0"/>
         <StackPanel VerticalAlignment="Center">
@@ -210,10 +212,11 @@
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <DockPanel>
-              <Button x:Name="TestVibration" DockPanel.Dock="Right" Style="{StaticResource Button}" Tag="&#xE877;" Content="Test"/>
+              <Button x:Name="TestVibration" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource Button}" Tag="&#xE877;" Content="Test"/>
               <StackPanel>
                 <TextBlock Style="{StaticResource H2}" Text="Vibration"/>
                 <TextBlock Style="{StaticResource Help}" Text="Strength of the vibration sent by the game." Margin="0,2,0,0"/>
+                <TextBlock x:Name="PhoneShake" Style="{StaticResource Help}" Margin="0,6,12,0" Visibility="Collapsed"/>
               </StackPanel>
             </DockPanel>
             <DockPanel Margin="0,12,0,0">

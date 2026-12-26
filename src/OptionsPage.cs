@@ -17,6 +17,7 @@ namespace MoreBetter
     {
         // Installed, but Windows must restart before they work.
         readonly HashSet<string> waitingRestart = new HashSet<string>();
+        string driverNote = "", closedNote = ""; // what it is about, whatever the language
         readonly Dictionary<string, TextBlock> driverTexts = new Dictionary<string, TextBlock>();
         readonly Dictionary<string, RadioButton> themeTiles = new Dictionary<string, RadioButton>(), accentTiles = new Dictionary<string, RadioButton>(), backTiles = new Dictionary<string, RadioButton>();
         // Hue, strength and light of the background: black and white would forget the first two.
@@ -43,6 +44,7 @@ namespace MoreBetter
             Get<RadioButton>("KindDualSense").Click += async (s, e) => await SetKind(PadKind.DualSense);
             Get<Button>("InstallPs5").Click += async (s, e) => await InstallPs5();
             Get<Button>("SkipPs5").Click += (s, e) => { wantsPs5 = false; ShowMode(); };
+            Get<Button>("NoteClose").Click += (s, e) => { closedNote = driverNote; ShowDriverNote(); };
             Get<Button>("InstallDrivers").Click += async (s, e) => await InstallAsync(Needed());
             Get<Button>("SkipHidHide").Click += async (s, e) => { await SetMode(false); ShowMode(); };
             Get<Button>("BackUp").Click += (s, e) => BackUp();
@@ -81,7 +83,7 @@ namespace MoreBetter
             if (seen != null) { seen.Setup.PlayStation = playStation; seen.Setup.DualSense = dualSense; }
             if (!Several) { config.PlayStation = playStation; config.DualSense = dualSense; } // also for the next controller
             SaveConfig();
-            Localize();
+            if (!Hold(Seen)) Localize();
             var h = seen != null ? seen.Host : null;
             if (state != RunState.Running || h == null) return;
             state = RunState.Busy;
@@ -153,7 +155,11 @@ namespace MoreBetter
                 : needed.Contains(Driver.ViGEmBus) ? L.T("ViGEmBus is missing: it creates the virtual controller that games see.")
                 : needed.Count == 1 ? L.T("HidHide is missing: without it, games also see your real controller.")
                 : waitingRestart.Count > 0 ? L.T("Restart Windows to finish installing {0}.", string.Join(" + ", waitingRestart)) : "";
-            Get<FrameworkElement>("DriverNote").Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            // Closed until there is something else to say, or until the tool is opened again.
+            driverNote = installing != null ? "" : string.Join("+", needed.Select(d => d.Name)) + "|" + string.Join("+", waitingRestart);
+            if (installing != null) closedNote = "";
+            Get<FrameworkElement>("DriverNote").Visibility = text.Length > 0 && (installing != null || driverNote != closedNote) ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("NoteClose").Visibility = installing == null ? Visibility.Visible : Visibility.Collapsed;
             Get<TextBlock>("DriverNoteText").Text = text;
             Get<TextBlock>("DriverNoteHelp").Visibility = needed.Count > 0 && installing == null ? Visibility.Visible : Visibility.Collapsed;
             Get<TextBlock>("DriverNoteHelp").Text = L.T("The tool downloads the official version ({0} MB) and checks it, then Windows asks for your permission.", needed.Sum(d => d.Megabytes).ToString("0", L.Culture));

@@ -48,6 +48,7 @@ namespace MoreBetter
             public string Id;
             public Socket Line;
             public Stream Stream;
+            public bool? Shakes;
             public volatile Held Now = new Held { Extra = new string[0], At = Environment.TickCount };
             public readonly AutoResetEvent Wake = new AutoResetEvent(false);
             public volatile bool Closed;
@@ -142,6 +143,9 @@ namespace MoreBetter
             p.Shake = large << 8 | small;
             p.Wake.Set();
         }
+
+        // Null until its page has said it. Safari and Firefox don't let a page vibrate.
+        public bool? Shakes(int slot) { var p = At(slot); return p == null ? null : p.Shakes; }
 
         // What its buttons do, whether games receive it. Written only when it changes.
         public void Tell(int slot, string words)
@@ -369,6 +373,7 @@ namespace MoreBetter
         void Hear(Phone p, string text)
         {
             if (text.StartsWith("t")) { p.Echo = text; p.Wake.Set(); return; }
+            if (text == "c,0" || text == "c,1") { p.Shakes = text == "c,1"; return; }
             var before = p.Now;
             var now = Read(text);
             if (now == null) return;

@@ -96,6 +96,7 @@ namespace MoreBetter
         {
             Get<TextBlock>("PadName").Text = name;
             view.Kind = shape;
+            if (Labels.HeldPhone) view.WithoutRear();
             view.SetRear(rear.Where(GamepadView.RearNames.Contains).ToList(), new string[0], null);
             wanted = GamepadView.ButtonsOf(shape);
             wantedRear = rear.OrderBy(r => r).ToList();
@@ -212,7 +213,7 @@ namespace MoreBetter
             LeaveDrift();
             StopLearning();
             HideToast();
-            testPage.Open(NameOf(chosen), Seen.Shape, StandardMode ? new string[0] : RearOwned, TriggerMotors.MayFit(Seen) && chosen.Setup.Triggers != TriggerMotors.None, !Seen.IsUnseen);
+            testPage.Open(NameOf(chosen), Labels.HeldShape, StandardMode ? new string[0] : RearOwned, TriggerMotors.MayFit(Seen) && chosen.Setup.Triggers != TriggerMotors.None, !Seen.IsUnseen);
             testHost.Visibility = Visibility.Visible;
             pagesBox.Visibility = side.Visibility = Visibility.Collapsed;
             Motion.Enter(testHost, 28, 0);

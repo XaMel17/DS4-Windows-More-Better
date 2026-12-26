@@ -129,6 +129,7 @@ namespace MoreBetter
                     case "--ps4": RealPlayStation(); break;
                     case "--playstation": PlayStationLook(Path.GetDirectoryName(args[1])); break;
                     case "--sony": SonyLoopback(); break;
+                    case "--swap": Swaps(); break;
                     case "--replug": Replug(); break;
                     case "--slots": report.Add(Slots()); break;
                     default: report.Add("Unknown option: " + args[0]); failures++; break;
@@ -636,7 +637,8 @@ namespace MoreBetter
             public Pad Last { get { lock (gate) return sent.Count > 0 ? sent[sent.Count - 1] : new Pad(); } }
             public byte[] Motion;
             public volatile int Yaw; // the fastest turn to the right
-            public void Submit(Pad pad, byte[] motion) { Motion = motion; if (motion != null) Yaw = Math.Min(Yaw, BitConverter.ToInt16(motion, 14)); if (Broken) throw new IOException("driver stopped (simulated)"); lock (gate) sent.Add(pad); }
+            public volatile int Busy; // states it will refuse
+            public bool Submit(Pad pad, byte[] motion) { if (Busy > 0) { Busy--; return false; } Motion = motion; if (motion != null) Yaw = Math.Min(Yaw, BitConverter.ToInt16(motion, 14)); if (Broken) throw new IOException("driver stopped (simulated)"); lock (gate) sent.Add(pad); return true; }
             public void Dispose() { Disposed = true; }
             public void Clear() { lock (gate) sent.Clear(); }
             public int Presses(Btn b)
@@ -1516,6 +1518,41 @@ namespace MoreBetter
             w.Close();
         }
 
+        // A game that changes controller while buttons are held, with the real driver. Windows is not ready at once.
+        static void Swaps()
+        {
+            HidPads.AllowVirtual = true;
+            var hands = new FakePads();
+            using (var pads = new Pads())
+            using (var host = new Host(new Profile(), hands, () => None, () => new VirtualPad()))
+            {
+                Func<Pad, bool> seen = p => pads.List().Any(x => { Pad now; return x.IsPlayStation && pads.TryRead(x.Slot, out now) && DualShock.Report(now).SequenceEqual(DualShock.Report(p)); });
+                var held = new Pad { LX = 12000, RT = 90 };
+                held.Set(Btn.L3, true);
+                hands.Now = held;
+                Thread.Sleep(300);
+                for (int i = 0; i < 6; i++)
+                {
+                    bool playStation = i % 2 == 0;
+                    host.Replace(() => new VirtualPad(playStation ? PadKind.PlayStation : PadKind.Xbox));
+                    if (playStation) Check(Await(() => host.Failure != null || seen(held), 6000) && host.Failure == null, "to PS4 with a button held: " + (host.Failure == null ? "the game reads it" : host.Failure.Message));
+                    else { Thread.Sleep(700); Check(host.Failure == null, "back to Xbox: " + (host.Failure == null ? "still going" : host.Failure.Message)); }
+                    if (host.Failure != null) return;
+                }
+                var moving = new byte[63];
+                moving[13] = 0x21; moving[32] = 1;
+                hands.Gyro = moving;
+                host.Replace(() => new VirtualPad(PadKind.PlayStation));
+                Check(Await(() => pads.List().Any(x => { var m = x.IsPlayStation ? pads.Motion(x.Slot) : null; return m != null && m[13] == 0x21; }), 6000), "the gyroscope goes through, even sent before Windows is ready");
+                hands.Gyro = null;
+                Await(() => seen(held), 6000);
+                // Every state is another one: the last must arrive, whatever was refused on the way.
+                for (int i = 0; i < 3000; i++) { hands.Now = new Pad { LX = (short)(i * 10), LT = (byte)i }; if (i % 7 == 0) Thread.Sleep(1); }
+                hands.Now = new Pad { LX = -20000 };
+                Check(Await(() => seen(hands.Now), 1000) && host.Failure == null, "3000 states in a row: the last one arrives");
+            }
+        }
+
         static void SonyLoopback()
         {
             HidPads.AllowVirtual = HidHide.AllowVirtual = true;
@@ -1639,6 +1676,17 @@ namespace MoreBetter
             Click(All<Button>(Find<StackPanel>(root, "DriverList")).First());
             Check(WaitFor(() => !w.Installing && w.ToastMessage.StartsWith("Restart Windows")) && note.IsVisible && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled, "Windows must restart first: said, and hiding is not offered yet");
             Shoot(w, Path.Combine(folder, "3-restart.png"));
+            Click(Find<Button>(root, "NoteClose"));
+            Pump(50);
+            Check(!note.IsVisible, "it can be closed");
+            w.SetLanguage(L.French);
+            Pump(900);
+            Check(!note.IsVisible && All<TextBlock>(Find<StackPanel>(root, "DriverList")).Any(t => t.Text.Contains("redémarre")), "and stays closed: " + string.Join(" / ", All<TextBlock>(Find<StackPanel>(root, "DriverList")).Select(t => t.Text).Take(4)));
+            w.SetLanguage(L.English);
+            hide = true;
+            Pump(900);
+            hide = false;
+            Check(!note.IsVisible, "still closed: nothing new to say");
             Pump(50);
             w.Close();
             Pump(50);

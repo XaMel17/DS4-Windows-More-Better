@@ -81,8 +81,23 @@ namespace MoreBetter
             if (!config.Phone.On) return;
             DressPhone();
             foreach (var s in seats.Where(x => x.Pad.IsPhone && x.Slot >= 0)) pads.Phones.Tell(s.Slot, WordsFor(s));
+            if (Seen != null && Seen.IsPhone)
+            {
+                Labels.Seen = Kind; // the one it plays with may have left
+                Hold(Seen);
+                ShowPhoneShake();
+            }
             if (now >= nextPhonePlace && pages[4].IsVisible) { nextPhonePlace = now + PhonePlaceMs; FindPlaces(); }
             ShowPhone();
+        }
+
+        // Only the browser of the phone knows. See Phones.Shakes.
+        void ShowPhoneShake()
+        {
+            var can = Seen != null && Seen.IsPhone ? pads.Phones.Shakes(Slot) : null;
+            var said = Get<TextBlock>("PhoneShake");
+            said.Visibility = can.HasValue ? Visibility.Visible : Visibility.Collapsed;
+            if (can.HasValue) said.Text = can.Value ? L.T("This phone vibrates through its browser. If you feel nothing, touch its screen once and check that it is not in silent mode.") : L.T("The browser of this phone can't vibrate: no iPhone can, and neither can Firefox. The edges of its screen light up instead. On Android, open the page with Chrome.");
         }
 
         async void FindPlaces()

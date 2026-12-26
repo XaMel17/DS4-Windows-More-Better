@@ -48,6 +48,11 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 #extra .none { color: var(--muted); font-weight: 400; font-size: 14px; }
 #extra small { font-weight: 400; font-size: 12px; color: var(--muted); }
 #extra .on small, #extra .on .none { color: var(--on); }
+.sony #middle .key { width: calc(15 * var(--u)); font-size: calc(3.5 * var(--u)); }
+.sony #middle [data-b=Touchpad] { width: calc(20 * var(--u)); }
+.sony #middle [data-b=Guide] { width: calc(12 * var(--u)); }
+.sony #middle [data-b=Menu] { width: calc(17 * var(--u)); }
+#glow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 calc(16 * var(--u)) calc(3 * var(--u)) var(--accent); transition: opacity .25s; }
 .buttons #tools { top: calc(10px + env(safe-area-inset-top)); width: 96vw; font-size: 12px; white-space: nowrap; }
 .buttons #tools br { display: none; }
 .buttons #tools button { margin: 0 0 0 8px; }
@@ -71,18 +76,19 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
   <div class="zone cross l2" id="cross"><div class="key up" data-b="Up"></div><div class="key left" data-b="Left"></div><div class="key right" data-b="Right"></div><div class="key down" data-b="Down"></div></div>
   <div class="zone face r1" id="face"><div class="key round up" data-b="Y"></div><div class="key round left" data-b="X"></div><div class="key round right" data-b="B"></div><div class="key round down" data-b="A"></div></div>
   <div class="zone stick r2" data-s="R"><div class="knob"></div></div>
-  <div id="middle"><div class="key" data-b="View"></div><div class="key" data-b="Guide"></div><div class="key" data-b="Menu"></div></div>
+  <div id="middle"><div class="key" data-b="View"></div><div class="key" data-b="Touchpad" hidden></div><div class="key" data-b="Guide"></div><div class="key" data-b="Menu"></div></div>
 </div>
 <div id="extra" hidden></div>
+<div id="glow"></div>
 <div id="tools"><span id="dot"></span><span id="says"></span><br><button id="swap"></button><button id="whole"></button></div>
 <div id="turn"><span id="turnText"></span><button id="turnSwap"></button></div>
 <div id="card"><span id="cardText"></span><button id="again" hidden></button></div>
 <script>
 'use strict';
 const T = {{texts}};
-const Bits = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, L3: 8, R3: 9, Up: 10, Down: 11, Left: 12, Right: 13, View: 14, Menu: 15, Guide: 16 };
+const Bits = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, L3: 8, R3: 9, Up: 10, Down: 11, Left: 12, Right: 13, View: 14, Menu: 15, Guide: 16, Touchpad: 17 };
 const Xbox = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', L3: 'L3', R3: 'R3', Up: '\u25B2', Down: '\u25BC', Left: '\u25C0', Right: '\u25B6', View: 'View', Menu: 'Menu', Guide: 'Guide' };
-const Sony = Object.assign({}, Xbox, { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Share', Menu: 'Options', Guide: 'PS' });
+const Sony = Object.assign({}, Xbox, { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Share', Menu: 'Options', Guide: 'PS', Touchpad: 'Touchpad' });
 const $ = id => document.getElementById(id);
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
 
@@ -99,8 +105,10 @@ for (let i = 1; i <= 8; i++) { const d = document.createElement('div'); d.classN
 
 function show() {
   const names = info.sony ? Sony : Xbox, known = info.names || {};
+  document.body.classList.toggle('sony', !!info.sony);
+  document.querySelector('[data-b=Touchpad]').hidden = !info.sony;
   for (const k of keys) {
-    k.textContent = names[k.dataset.b];
+    k.textContent = names[k.dataset.b] || '';
     if (known[k.dataset.b]) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = known[k.dataset.b]; k.append(t); }
   }
   for (const k of extra.children) {
@@ -135,7 +143,7 @@ function open() {
   card(T.waits);
   let heard = false;
   const mine = line = new WebSocket('ws://' + location.host + '/play');
-  mine.onopen = () => mine.send('hello ' + key + ' ' + id);
+  mine.onopen = () => { mine.send('hello ' + key + ' ' + id); mine.send(canShake ? 'c,1' : 'c,0'); };
   mine.onmessage = e => {
     if (!heard) { heard = true; card(''); last = ''; send(); }
     if (e.data[0] === 'v') { const p = e.data.split(','); shake(+p[1], +p[2]); }
@@ -154,21 +162,26 @@ function open() {
   };
 }
 
-// Browsers only know on and off: a light vibration is many short ones.
+// Browsers only know on and off: a light vibration is many short ones. Too short, and the motor doesn't even start.
+const canShake = typeof navigator.vibrate === 'function', Beat = 60;
 let strength = 0, renew = 0;
 function shake(large, small) {
-  if (!navigator.vibrate) return;
   const was = strength;
   strength = Math.max(large, small * .7) / 255;
   clearInterval(renew);
-  if (strength < .06) { if (was >= .06) navigator.vibrate(0); return; }
-  const go = () => {
-    const on = strength > .75 ? 60 : Math.round(8 + strength * 34), pattern = [];
-    for (let i = 0; i < 30; i++) pattern.push(on, strength > .75 ? 1 : Math.max(6, 48 - on));
-    navigator.vibrate(pattern);
-  };
-  go();
-  renew = setInterval(go, 1400);
+  const still = strength < .06;
+  let felt = false;
+  if (canShake && still) { if (was >= .06) navigator.vibrate(0); }
+  else if (canShake) {
+    const on = strength > .75 ? Beat : Math.round(16 + strength * 40), pattern = [];
+    for (let i = 0; i < 30; i++) pattern.push(on, Math.max(1, Beat - on));
+    const go = () => navigator.vibrate(pattern);
+    felt = go();
+    renew = setInterval(go, 29 * Beat);
+  }
+  // The edges light up when nothing can be felt: an iPhone, or a page not touched yet.
+  $('glow').style.transitionDuration = still ? '' : '0s';
+  $('glow').style.opacity = still || felt ? 0 : .3 + strength * .7;
 }
 
 let last = '', waiting = 0, sentAt = 0;
@@ -225,7 +238,7 @@ function follow(t, x, y) {
   }
 }
 
-function tick() { if (navigator.vibrate && strength < .06) navigator.vibrate(8); }
+function tick() { if (canShake && strength < .06) navigator.vibrate(15); }
 
 const tapped = { L: 0, R: 0 };
 document.addEventListener('pointerdown', e => {

@@ -129,19 +129,20 @@ namespace MoreBetter
         internal double Zoom { get { return scale; } }
 
         // Also needed when only the names of the buttons change.
-        internal void SetLook(PadShape kind)
+        internal void SetLook(PadShape kind, bool withRear = true)
         {
             foreach (var n in notes) Children.Remove(n.Control);
             hover = null;
             view.Kind = kind;
-            if (ForKeys) view.WithoutRear();
-            notes = ForKeys ? KeyNotes(kind) : NotesOf(kind);
+            if (ForKeys || !withRear) view.WithoutRear();
+            notes = ForKeys ? KeyNotes(kind) : NotesOf(kind).Where(n => withRear || n.Rear == null).ToList();
             rows = kind == PadShape.Xbox || ForKeys ? 322 : 294;
             foreach (var n in notes) Build(n);
             Arrange();
         }
 
         static string NameOf(Note n) { return n.Rear ?? n.Button.ToString(); }
+        internal bool Has(string name) { return notes.Any(n => NameOf(n) == name); }
         internal string ActionOf(string name) { return notes.First(n => NameOf(n) == name).Action; }
         internal Button LabelOf(string name) { return notes.First(n => NameOf(n) == name).Control; }
 

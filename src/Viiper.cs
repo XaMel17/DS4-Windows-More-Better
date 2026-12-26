@@ -221,10 +221,10 @@ namespace MoreBetter
             reader.Start();
         }
 
-        public void Submit(Pad p, byte[] motion = null)
+        public bool Submit(Pad p, byte[] motion = null)
         {
             var r = ViiperReport.Write(p, motion);
-            try { stream.Write(r, 0, r.Length); }
+            try { stream.Write(r, 0, r.Length); return true; }
             catch (IOException) { throw new IOException(L.T("VIIPER stopped: the PS5 controller is gone.")); }
         }
 

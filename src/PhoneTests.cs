@@ -143,6 +143,11 @@ namespace MoreBetter
                 Check(phones.TryRead(101, out pad) && pad.IsDown(Btn.A), "what it doesn't understand changes nothing");
                 Thread.Sleep(1150);
                 Check(phones.TryRead(101, out pad) && !pad.IsDown(Btn.A) && pad.LX == 0, "silent for a second: nothing stays held");
+                Check(phones.Shakes(101) == null && phones.Shakes(102) == null, "nobody knows yet whether it vibrates");
+                one.Say("c,2"); one.Say("c,1");
+                Check(Await(() => phones.Shakes(101) == true), "its page says so");
+                one.Say("c,0");
+                Check(Await(() => phones.Shakes(101) == false), "or that it can't");
                 phones.Rumble(101, 200, 30);
                 Check(Await(() => one.Last("v") == "v,200,30"), "vibration sent");
                 for (int i = 0; i < 200; i++) phones.Rumble(101, (byte)i, 0);
@@ -288,6 +293,45 @@ namespace MoreBetter
             Check(WaitFor(() => one.Last("v") == "v,255,255"), "the vibration of the game reaches the phone");
             game.Shake(0);
             Check(WaitFor(() => one.Last("v") == "v,0,0"), "and stops");
+
+            // A phone takes the shape of the controller that games see.
+            Check(Labels.HeldShape == PadShape.Xbox && Labels.Short(Btn.A) == "A", "games see an Xbox controller: so do you");
+            Check(!Find<ButtonMap>(root, "Map").Has("R4") && Find<FrameworkElement>(root, "PhoneTitle").IsVisible && !Find<FrameworkElement>(root, "RearTitle").IsVisible, "without the paddles that a phone doesn't have");
+            foreach (var kind in new[] { PadKind.PlayStation, PadKind.Xbox, PadKind.PlayStation })
+            {
+                ignored = w.SetKind(kind);
+                bool sony = kind == PadKind.PlayStation;
+                Check(Labels.HeldShape == (sony ? PadShape.PlayStation : PadShape.Xbox) && Labels.Short(Btn.A) == (sony ? "✕" : "A") && !Labels.HeldPlayStation, "drawn at once as " + Labels.NameOf(kind) + ": " + Labels.Short(Btn.A));
+                Check(WaitFor(() => { one.Hold(0); return !w.Busy; }, 8000) && WaitFor(() => one.Last("{").Contains("\"sony\":" + (sony ? "true" : "false"))), "the page of the phone too");
+            }
+            lock (outs) game = outs.Last();
+            one.Hold(1 << (int)Btn.Touchpad);
+            Check(game.Kind == PadKind.PlayStation && WaitFor(() => game.Last.IsDown(Btn.Touchpad)), "with a touchpad to press");
+            one.Hold(0);
+            Pump(500);
+            Shoot(w, Path.Combine(folder, "3-sony.png"));
+            Click(Find<RadioButton>(root, "TabRules"));
+            Click(Find<RadioButton>(root, "ViewMap"));
+            for (int i = 0; i < 6; i++) { one.Hold(1 << (int)Btn.A | 1 << (int)Btn.Touchpad); Pump(100); }
+            Shoot(w, Path.Combine(folder, "3-sonymap.png"));
+            one.Hold(0);
+
+            Click(Find<RadioButton>(root, "TabTriggers"));
+            Pump(300);
+            Check(!seen("PhoneShake"), "nothing said about its vibration before its page has");
+            one.Say("c,1");
+            Check(WaitFor(() => { one.Hold(0); return seen("PhoneShake") && text("PhoneShake").StartsWith("This phone vibrates"); }), "a phone that vibrates");
+            one.Say("c,0");
+            Check(WaitFor(() => { one.Hold(0); return text("PhoneShake").StartsWith("The browser of this phone can't"); }), "one that can't: said, with what happens instead");
+            Find<TextBlock>(root, "PhoneShake").BringIntoView();
+            Click(Find<Button>(root, "TestVibration"));
+            Check(WaitFor(() => { one.Hold(0); return one.Last("v") == "v,255,255" && toast().StartsWith("This phone can't vibrate"); }), "Test: sent all the same, for its light");
+            Shoot(w, Path.Combine(folder, "3-shake.png"));
+            Check(WaitFor(() => { one.Hold(0); return one.Last("v") == "v,0,0"; }), "and it stops");
+            one.Say("c,1");
+            ignored = w.SetKind(PadKind.Xbox);
+            Check(WaitFor(() => { one.Hold(0); return !w.Busy; }, 8000), "back to Xbox");
+            lock (outs) game = outs.Last();
             Click(Find<RadioButton>(root, "TabRules"));
             Pump(400);
             Check(All<TextBlock>(Find<WrapPanel>(root, "RearList")).Any() && !seen("DetectRear"), "its extra buttons are known without any search");
@@ -296,8 +340,10 @@ namespace MoreBetter
             Pump(300);
             Check(!seen("HealthCard"), "no stick to look after");
 
+            int made;
+            lock (outs) made = outs.Count;
             var second = new FakePhone(port, key, "two");
-            Check(WaitFor(() => { lock (outs) return outs.Count == 2; }, 6000) && WaitFor(() => rows.Children.Count == 2 && text("PhoneHere") == "2 phones connected"), "a second phone: a second player");
+            Check(WaitFor(() => { one.Hold(0); lock (outs) return outs.Count == made + 1; }, 6000) && WaitFor(() => rows.Children.Count == 2 && text("PhoneHere") == "2 phones connected"), "a second phone: a second player");
             FakeOut friend;
             lock (outs) friend = outs.Last();
             second.Hold(Btn.X);
@@ -333,6 +379,18 @@ namespace MoreBetter
             pads.Present = true;
             one = new FakePhone(port, key, "one");
             Check(WaitFor(() => rows.Children.Count == 2, 6000), "next to a real controller");
+            Func<string> tabs = () => string.Join(", ", Find<Panel>(root, "PadTabs").Children.OfType<RadioButton>().Select(System.Windows.Automation.AutomationProperties.GetName));
+            Func<string, RadioButton> tab = name => Find<Panel>(root, "PadTabs").Children.OfType<RadioButton>().First(t => System.Windows.Automation.AutomationProperties.GetName(t).StartsWith(name));
+            Check(WaitFor(() => { one.Hold(0); return tabs().Contains("GameSir") && tabs().Contains("Phone"); }), "one tab each: " + tabs());
+            Click(tab("GameSir"));
+            ignored = w.SetKind(PadKind.PlayStation);
+            Check(WaitFor(() => { one.Hold(0); return !w.Busy; }, 8000) && Labels.HeldShape == PadShape.Xbox && Labels.Short(Btn.A) == "A", "a real controller keeps its own drawing, whatever games see");
+            Check(Find<ButtonMap>(root, "Map").Has("R4") && Find<FrameworkElement>(root, "RearTitle").IsVisible, "and its paddles");
+            Click(tab("Phone"));
+            Check(WaitFor(() => { one.Hold(0); return Labels.HeldShape == PadShape.Xbox && !Labels.PlayStation; }), "the phone still plays as an Xbox one");
+            Click(tab("GameSir"));
+            ignored = w.SetKind(PadKind.Xbox);
+            Check(WaitFor(() => { one.Hold(0); return !w.Busy; }, 8000), "and back");
             ignored = w.PlayTogether(true);
             Check(WaitFor(() => { one.Hold(0, extra: 2); FakeOut lead; lock (outs) lead = outs.Last(o => !o.Disposed); return lead.Last.IsDown(Btn.X); }, 10000), "two as one: the buttons of the phone go to the same game controller");
             pads.Now.Set(Btn.A, true);

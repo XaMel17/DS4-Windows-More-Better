@@ -22,7 +22,7 @@ namespace MoreBetter
         public Pad Now { get { lock (gate) return now; } }
         public bool UsesSlot { get { return false; } }
         public System.Windows.Media.Color? Light { get { return Lead.GameLight; } }
-        public void Submit(Pad pad, byte[] motion = null) { lock (gate) now = pad; }
+        public bool Submit(Pad pad, byte[] motion = null) { lock (gate) now = pad; return true; }
         internal void Shake(byte large, byte small) { var h = Rumble; if (h != null) h(large, small); }
         internal void Harden(byte[] left, byte[] right) { var h = Resist; if (h != null) h(left, right); }
         public void Dispose() { Lead.Remove(this); }
@@ -81,7 +81,7 @@ namespace MoreBetter
             SaveConfig();
             if (hides) await SetMode(true);
             shownPads = "";
-            ShowKind();
+            if (!Hold(Seen)) ShowKind();
             Look();
             if (on) Toast(Partners.Count < 2 ? L.T("Connect a second controller: it will play with the first one.") : hides ? L.T("They now play as one controller. The real ones are hidden from games for that.") : L.T("They now play as one controller."));
             UpdateStatus();

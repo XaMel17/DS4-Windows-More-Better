@@ -459,7 +459,7 @@ namespace MoreBetter
                 var mender = new Mender();
                 var keys = new HashSet<Btn>();
                 double nextScan = 0;
-                bool wasConnected = slot >= 0, waitRelease = false;
+                bool wasConnected = slot >= 0, waitRelease = false, taken = true;
                 Rule open = null;
                 int aimed = -1;
                 while (!stop)
@@ -549,7 +549,7 @@ namespace MoreBetter
                         foreach (var j in joints) next = next.With(j.Now);
                         motion = !used.NoPad && !addOnly && !waitRelease && !pad.UsesSlot ? aim.ForGame(motion, used) : null;
                         if (padChanged) { DropOwn(); ownUntil = now + 10000; }
-                        if (padChanged || !next.SameAs(last) || motion != null && motion != lastMotion) pad.Submit(next, motion);
+                        if (padChanged || !taken || !next.SameAs(last) || motion != null && motion != lastMotion) taken = pad.Submit(next, motion);
                         lastMotion = motion;
                         padChanged = false;
                     }

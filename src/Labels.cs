@@ -36,20 +36,23 @@ namespace MoreBetter
         public static PadKind Seen { set { PlayStation = value != PadKind.Xbox; DualSense = value == PadKind.DualSense; } }
         public static string NameOf(PadKind kind) { return kind == PadKind.DualSense ? "PS5" : kind == PadKind.PlayStation ? "PS4" : "Xbox 360"; }
 
-        // The controller in your hands.
-        public static bool HeldPlayStation, HeldDualSense, HeldNintendo, HeldMotion;
+        // The controller in your hands. HeldSony: drawn and named like a PlayStation one, as a phone can be.
+        public static bool HeldPlayStation, HeldSony, HeldDualSense, HeldNintendo, HeldMotion, HeldPhone;
         internal static PadShape HeldShape;
 
-        // False when it is drawn and named like the one before.
-        public static bool Hold(PadInfo p)
+        // False when it is drawn and named like the one before. A phone has no shape of its own: it takes the one that games see.
+        public static bool Hold(PadInfo p, PadKind seen = PadKind.Xbox)
         {
-            bool nintendo = p.IsNintendo && !p.IsHalf, moves = p.IsReadHere || DirectGyro.Fits(p);
-            if (p.IsPlayStation == HeldPlayStation && p.IsDualSense == HeldDualSense && nintendo == HeldNintendo && moves == HeldMotion && p.Shape == HeldShape) return false;
+            bool nintendo = p.IsNintendo && !p.IsHalf, moves = p.IsReadHere || DirectGyro.Fits(p), sony = p.IsPlayStation || p.IsPhone && seen != PadKind.Xbox;
+            var shape = sony ? PadShape.PlayStation : p.Shape;
+            if (p.IsPlayStation == HeldPlayStation && sony == HeldSony && p.IsDualSense == HeldDualSense && nintendo == HeldNintendo && moves == HeldMotion && p.IsPhone == HeldPhone && shape == HeldShape) return false;
             HeldPlayStation = p.IsPlayStation;
+            HeldSony = sony;
             HeldDualSense = p.IsDualSense;
             HeldNintendo = nintendo;
             HeldMotion = moves;
-            HeldShape = p.Shape;
+            HeldPhone = p.IsPhone;
+            HeldShape = shape;
             return true;
         }
 
@@ -122,10 +125,10 @@ namespace MoreBetter
         };
         static string OnNintendo(Btn b) { string s; return HeldNintendo && Nintendo.TryGetValue(b, out s) ? s : null; }
 
-        public static string Short(Btn b) { return OnNintendo(b) ?? (HeldDualSense && b == Btn.View ? "Create" : ShortOf(b, HeldPlayStation)); }
+        public static string Short(Btn b) { return OnNintendo(b) ?? (HeldDualSense && b == Btn.View ? "Create" : ShortOf(b, HeldSony)); }
         public static string Short(IEnumerable<Btn> buttons) { return string.Join(" + ", buttons.Select(Short)); }
 
-        public static string Long(Btn b) { return OnNintendo(b) ?? (HeldDualSense && b == Btn.View ? "Create" : LongOf(b, HeldPlayStation)); }
+        public static string Long(Btn b) { return OnNintendo(b) ?? (HeldDualSense && b == Btn.View ? "Create" : LongOf(b, HeldSony)); }
 
         static readonly string[] Words = { "Cross", "Circle", "Square", "Triangle" };
         static string Translated(string name)

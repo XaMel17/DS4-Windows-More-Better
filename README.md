@@ -156,13 +156,17 @@ If one is unplugged, the other keeps playing and the game notices nothing. This 
 3. Point the camera of the phone at the code, and open the address.
 4. Click Start and hold the phone sideways.
 
-Up to four phones can play, each one as its own controller with its own profile. They can also [play as one](#two-controllers-one-player) with a real controller. In that case, "8 buttons" on the phone shows eight big buttons instead of a controller. Give them an action from Rear buttons, like any paddle: a macro, a turbo, a key. The phone then shows their names.
+Up to four phones can play, each one as its own controller with its own profile. They can also [play as one](#two-controllers-one-player) with a real controller. In that case, "8 buttons" on the phone shows eight big buttons instead of a controller. Give them an action from "Buttons of the phone" on the left of the window: a macro, a turbo, a key. The phone then shows their names.
+
+A phone looks like the controller that games see. Choose PS4 or PS5 in "Controller seen by games", and the phone gets the PlayStation symbols and a Touchpad button. The drawing in the tool changes too. A real controller keeps its own drawing.
+
+An Android phone vibrates with the game when the page is open in Chrome. Touch its screen once first, and check that it is not in silent mode. No iPhone lets a page do that, and neither does Firefox: the edges of the screen light up instead, stronger or weaker like the vibration. The Triggers tab says which one applies to yours, and its Test button tries it.
 
 The page is made by the tool and stays in your home: nothing goes through the internet, and no account is needed. The code holds a key, so only those who scanned it can play. "Change the code" sends everyone away. The page is not encrypted, so use it at home rather than on a public Wi-Fi. When the switch is off, the tool listens to nothing.
 
 If the page doesn't open, the PC may be on several networks: try "Another address". Some routers also keep the devices of a guest Wi-Fi apart.
 
-A touch screen is not as quick or as precise as a real controller, and its delay depends on the Wi-Fi: the phone shows it in milliseconds. An iPhone can't vibrate from a page. The movements of the phone are not read.
+A touch screen is not as quick or as precise as a real controller, and its delay depends on the Wi-Fi: the phone shows it in milliseconds. The movements of the phone are not read.
 
 ### PS4 and PS5
 
@@ -195,7 +199,7 @@ PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
 Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet.
 
-The phone page has been tested in a browser on the PC, with several simulated fingers and a simulated game. It has not been played on a real phone yet, so tell me what is wrong with yours.
+One real phone has connected to the tool so far. The rest of the phone page, vibration included, has only been tested in browsers on a PC, with several simulated fingers and a simulated game, so tell me what is wrong with yours.
 
 The test page and the ready-made settings have been tested with a simulated controller.
 

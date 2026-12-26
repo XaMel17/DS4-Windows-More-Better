@@ -307,6 +307,17 @@ namespace MoreBetter
                 pads.Now = With(Btn.A, Btn.B);
                 Check(WaitFor(() => hands.Take().Contains("+K65")) && made.Last.SameAs(new Pad()), "only the keyboard and the mouse: the virtual controller stays still");
             }
+            pads.Now = new Pad();
+            using (var host = new Host(new Profile(), pads, () => None, () => made = new FakeOut { Busy = 40 }))
+            {
+                pads.Now = With(Btn.LB);
+                Check(WaitFor(() => made.Last.IsDown(Btn.LB)) && host.Failure == null, "Windows not ready yet: the button held arrives as soon as it is");
+                host.Replace(() => made = new FakeOut { Kind = PadKind.PlayStation, Busy = 40 });
+                Check(WaitFor(() => made.Last.IsDown(Btn.LB)) && host.Failure == null, "the same when the kind of controller changes");
+                made.Busy = 40;
+                pads.Now = new Pad();
+                Check(WaitFor(() => !made.Last.IsDown(Btn.LB)), "and a button let go meanwhile doesn't stay held");
+            }
         }
 
         static void Updating()

@@ -43,7 +43,7 @@ namespace MoreBetter
 
         public static string TintName(Btn b, bool playStation) { return b <= Btn.Y ? (playStation ? PlayStationFace : Face)[(int)b] : "Neutral"; }
         static Brush Tint(Btn b, bool playStation) { return Brush(TintName(b, playStation)); }
-        public static Brush Tint(Btn b) { return Tint(b, Labels.HeldPlayStation); }
+        public static Brush Tint(Btn b) { return Tint(b, Labels.HeldSony); }
         // Colour on the controller seen by the game.
         public static Brush SentTint(Btn b) { return Tint(b, Labels.PlayStation); }
 
@@ -211,7 +211,7 @@ namespace MoreBetter
 
         bool Exists(Btn b)
         {
-            if (b == Btn.Touchpad) return ForGame ? Labels.PlayStation : Labels.HeldPlayStation;
+            if (b == Btn.Touchpad) return ForGame ? Labels.PlayStation : Labels.HeldSony;
             if (!Pad.IsExtra(b)) return !noSticks || !StickAt.IsDirection(b);
             if (ForGame) return false;
             return b <= Btn.RRing || (b <= Btn.BackRight ? Labels.HeldDualSense : b < Btn.TiltUp ? Labels.HeldPlayStation : b < Btn.Capture ? Labels.HeldMotion : b == Btn.Capture ? Labels.HeldNintendo : Labels.HeldShape == PadShape.JoyCons);
