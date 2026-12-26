@@ -1,0 +1,64 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter" Margin="24,20,0,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="6*"/></Grid.ColumnDefinitions>
+
+  <DockPanel Grid.ColumnSpan="2" Margin="0,0,24,14">
+    <Button x:Name="Back" Style="{StaticResource IconButton}" Tag="&#xE72B;" ToolTip="Back (Esc)" Margin="-6,0,6,0"/>
+    <Button x:Name="ShareOne" DockPanel.Dock="Right" Style="{StaticResource Button}" Tag="&#xE72D;" Content="Share one of mine"/>
+    <TextBlock Style="{StaticResource H1}" Text="Library of profiles"/>
+  </DockPanel>
+
+  <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,12,24" Padding="12,14,6,8">
+    <DockPanel>
+      <TextBox x:Name="Ask" DockPanel.Dock="Top" Style="{StaticResource Input}" FontSize="15" Tag="Your game, or what you want to do" MaxLength="60" Margin="0,0,6,10" AutomationProperties.Name="Search in the library"/>
+      <Grid>
+        <ScrollViewer x:Name="ListView" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="List" Margin="0,0,6,8"/></ScrollViewer>
+        <StackPanel x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="300" Margin="12">
+          <TextBlock x:Name="EmptyText" TextAlignment="Center" TextWrapping="Wrap"/>
+          <TextBlock x:Name="EmptyHelp" Style="{StaticResource Help}" TextAlignment="Center" Margin="0,6,0,0"/>
+          <Button x:Name="Retry" Style="{StaticResource Button}" Content="Try again" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+        </StackPanel>
+      </Grid>
+    </DockPanel>
+  </Border>
+
+  <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid Margin="0,0,24,80" VerticalAlignment="Top">
+      <Border x:Name="Shown" Style="{StaticResource Card}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock x:Name="ShownGame" Style="{StaticResource Help}"/>
+          <TextBlock x:Name="ShownName" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
+          <TextBlock x:Name="ShownAbout" TextWrapping="Wrap" Margin="0,8,0,0"/>
+          <StackPanel x:Name="Notes" Margin="0,8,0,0"/>
+          <WrapPanel Margin="0,14,0,0">
+            <Button x:Name="Take" Style="{StaticResource Primary}" Margin="0,0,8,6"/>
+          </WrapPanel>
+          <TextBlock Style="{StaticResource H2}" Text="What it changes" Margin="0,14,0,6"/>
+          <StackPanel x:Name="Lines"/>
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="OfferCard" Style="{StaticResource Card}" Visibility="Collapsed">
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name="OfferClosed" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE711;" ToolTip="Close" VerticalAlignment="Top" Margin="8,-4,-6,0"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Text="Share a profile with everyone"/>
+          </DockPanel>
+          <TextBlock Style="{StaticResource Help}" Margin="0,4,0,14" Text="Your browser opens a request already filled in. Someone looks at it before it joins the library. It is public, and GitHub asks for a free account."/>
+          <TextBlock Text="Profile"/>
+          <Button x:Name="OfferProfile" Style="{StaticResource Button}" Padding="12,6" HorizontalAlignment="Left" Margin="0,6,0,14"/>
+          <TextBlock Text="Game"/>
+          <TextBox x:Name="OfferGame" Style="{StaticResource Input}" Margin="0,6,0,14" MaxLength="60" Tag="Its full name, or a kind of game" AutomationProperties.Name="Game"/>
+          <TextBlock Text="Name of the profile"/>
+          <TextBox x:Name="OfferName" Style="{StaticResource Input}" Margin="0,6,0,14" MaxLength="40" Tag="Short, for example Aim with the gyroscope" AutomationProperties.Name="Name of the profile"/>
+          <TextBlock Text="What does it do?"/>
+          <TextBox x:Name="OfferAbout" Style="{StaticResource Input}" Margin="0,6,0,0" MaxLength="400" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="76" MaxHeight="150" VerticalContentAlignment="Top" Tag="The important buttons, and what to set in the game." AutomationProperties.Name="What does it do?"/>
+          <TextBlock x:Name="OfferState" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+          <WrapPanel Margin="0,12,0,0"><Button x:Name="OfferSend" Style="{StaticResource Primary}" Tag="&#xE72D;" Content="Open the request"/></WrapPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </ScrollViewer>
+</Grid>

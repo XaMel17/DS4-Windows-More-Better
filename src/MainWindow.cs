@@ -52,6 +52,7 @@ namespace MoreBetter
         public Func<string, double> CableInterval = UsbPort.Interval;
         public UsbSpeed Speed = new UsbSpeed();
         public Updater Updater = new Updater();
+        public Librarian Librarian = new Librarian();
         public Action<string> Guard = MoreBetter.Guard.Start;
         public Nearby Nearby = new Nearby();
         public Func<GameSound> NewSound = () => new GameSound();
@@ -258,6 +259,7 @@ namespace MoreBetter
             BuildPhone();
             BuildTest();
             BuildDoctor();
+            BuildLibrary();
             BuildSearch();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
@@ -517,11 +519,12 @@ namespace MoreBetter
             else if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
             else if (e.Key == Key.Escape && TestOpen) LeaveTest();
             else if (e.Key == Key.Escape && DoctorOpen) LeaveDoctor();
+            else if (e.Key == Key.Escape && LibraryOpen) { if (libraryPage.Offering) libraryPage.HideOffer(); else LeaveLibrary(); }
             else if (e.Key == Key.Escape && KeysOpen) { if (keyPage.Asking) keyPage.Cancel(); else LeaveKeys(); }
             else if (e.Key == Key.Escape && EditorOpen) editor.Escape();
             else if (e.Key == Key.S && ctrl && EditorOpen) editor.Save();
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
-            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); LeaveTest(); LeaveDoctor(); tabs[page].IsChecked = true; }
+            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { Home(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
             else if (PastesCode(e)) { var ignored = PasteCode(); }
             else { base.OnPreviewKeyDown(e); return; }
@@ -961,10 +964,7 @@ namespace MoreBetter
         void ShowEditor(bool show)
         {
             bool was = EditorOpen;
-            LeaveDrift();
-            LeaveKeys();
-            LeaveTest();
-            LeaveDoctor();
+            Home();
             StopLearning();
             editorHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             Get<Button>("SearchHere").IsEnabled = Get<Button>("DoctorHere").IsEnabled = !show;

@@ -56,6 +56,7 @@ namespace MoreBetter
             if (p.Program.Length > 0) Add(menu, "\uE711", L.T("No longer start {0}", System.IO.Path.GetFileNameWithoutExtension(p.Program)), () => { p.Program = ""; ProfilesChanged(); });
             else Add(menu, "\uE768", L.T("Start a program with it…"), () => { var file = services.AskProgram(this); if (string.IsNullOrEmpty(file)) return; p.Program = file; ProfilesChanged(); });
             Add(menu, "\uE72D", L.T("Share with a code"), () => ShowCode(p));
+            Add(menu, "\uE82D", L.T("Offer it to the library…"), async () => await Share(p));
             Add(menu, "\uE898", L.T("Export…"), () => Export(p));
             Add(menu, "\uE74D", L.T("Delete"), () => DeleteProfile(p)).IsEnabled = config.Profiles.Count > 1;
             menu.IsOpen = true;
@@ -75,6 +76,7 @@ namespace MoreBetter
             var menu = Menu(near);
             Add(menu, "\uE710", L.T("Empty profile"), NewProfile);
             Add(menu, "\uE962", L.T("Desktop: the controller moves the mouse"), NewDesktop);
+            Add(menu, "\uE82D", L.T("Find one in the library"), async () => await OpenLibrary());
             Add(menu, "\uE77F", L.T("Paste a code from a friend"), async () => await PasteCode());
             menu.IsOpen = true;
         }

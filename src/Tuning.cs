@@ -146,7 +146,7 @@ namespace MoreBetter
         internal void ChooseUse(StickUse use) { s.Use = use; Edited(); }
         internal void ChooseReady(Presets.Stick p) { Take(Presets.With(s, p), Presets.NameOf(p) + ". " + Presets.HelpOf(p)); }
 
-        static string NameOf(StickUse use)
+        internal static string NameOf(StickUse use)
         {
             switch (use)
             {

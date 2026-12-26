@@ -395,6 +395,7 @@ namespace MoreBetter
             LeaveDrift();
             LeaveTest();
             LeaveDoctor();
+            LeaveLibrary();
             StopLearning();
             HideToast();
             keysHost.Visibility = Visibility.Visible;

@@ -1,6 +1,6 @@
-# Writes index.html, playstation.html, switch.html and phone.html from _page.html.
-# After a change here or in _page.html: python _make.py
-import os, re
+# Writes index.html, playstation.html, switch.html and phone.html from _page.html, and library.html from _library.html.
+# After a change here, in one of these two or in library/list.json: python _make.py
+import html, json, os, re
 
 here = os.path.dirname(os.path.abspath(__file__))
 CODE = 'https://github.com/XaMel17/DS4-Windows-More-Better'
@@ -220,3 +220,22 @@ for family, f in FAMILIES.items():
     with open(os.path.join(here, f['file']), 'w', encoding='utf-8', newline='\n') as out:
         out.write(text)
     print(f['file'], len(text))
+
+
+def book(b):
+    text = {k: html.escape(str(b[k])) for k in ('id', 'game', 'name', 'about', 'by')}
+    return '    <article class="book" id="p-{id}"><div><h2>{game}</h2><p>{name}</p><small>by {by}</small></div><p class="about">{about}</p></article>'.format(**text)
+
+
+books = json.load(open(os.path.join(here, 'library', 'list.json'), encoding='utf-8'))['profiles']
+values = {
+    'title': 'Library of profiles: DS4 Windows More Better',
+    'description': 'Controller profiles ready for PC games, made by players: Minecraft Java, The Sims 4, racing, shooters and more. Added in one click, or with a code.',
+    'site': SITE, 'code': CODE, 'guide': CODE + '#',
+    'families': ''.join('<a href="%s">%s</a>' % (o['file'], o['name']) for o in FAMILIES.values()),
+    'books': '\n'.join(book(b) for b in books),
+}
+page = open(os.path.join(here, '_library.html'), encoding='utf-8').read()
+with open(os.path.join(here, 'library.html'), 'w', encoding='utf-8', newline='\n') as out:
+    out.write(re.sub(r'\{([a-z]\w*)\}', lambda m: values[m.group(1)], page))
+print('library.html', len(books), 'profiles')

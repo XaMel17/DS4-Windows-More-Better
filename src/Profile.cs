@@ -312,7 +312,19 @@ namespace MoreBetter
 
         public double X, Y, Wheel;
         public readonly HashSet<Btn> Keys = new HashSet<Btn>();
-        static readonly Btn[] Letters = { Pc.At(0x11), Pc.At(0x1F), Pc.At(0x1E), Pc.At(0x20) }, Arrows = { Pc.Key(0x26), Pc.Key(0x28), Pc.Key(0x25), Pc.Key(0x27) };
+        static readonly int[] Ways = { 0x11, 0x1F, 0x1E, 0x20 };
+        static readonly Btn[] Arrows = { Pc.Key(0x26), Pc.Key(0x28), Pc.Key(0x25), Pc.Key(0x27) };
+
+        IntPtr lettersOf;
+        Btn[] letters;
+
+        // W, S, A, D on an English keyboard: the same places on the others.
+        Btn[] Letters()
+        {
+            var now = Pc.Layout;
+            if (letters == null || now != lettersOf) { lettersOf = now; letters = Ways.Select(w => Pc.At(w)).ToArray(); }
+            return letters;
+        }
 
         short keptX, keptY;
         double farAt = -1000, farX, farY, angle, left;
@@ -366,7 +378,7 @@ namespace MoreBetter
             else if (s.Use == StickUse.Flick) Flick(ms, s, a, b);
             else
             {
-                var keys = s.Use == StickUse.Keys ? Letters : Arrows;
+                var keys = s.Use == StickUse.Keys ? Letters() : Arrows;
                 if (b > Pressed) Keys.Add(keys[0]);
                 if (b < -Pressed) Keys.Add(keys[1]);
                 if (a < -Pressed) Keys.Add(keys[2]);

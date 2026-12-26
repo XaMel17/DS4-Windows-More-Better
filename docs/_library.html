@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" class="xbox">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="{site}library.html">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="site.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{site}library.html">
+<meta property="og:image" content="{site}img/xbox/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E1013">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<header class="wide">
+  <strong>DS4 Windows More Better</strong>
+  <nav class="family" aria-label="Your controller">{families}</nav>
+  <a href="library.html" aria-current="page">Library</a>
+  <a href="{code}">GitHub</a>
+</header>
+
+<main>
+<div class="wide shelf">
+  <h1>Profiles ready for your game</h1>
+  <p class="lead">Turbo, macros, keys and gyroscope already set by someone else. Add them in one click from the tool, or copy a code here and press Ctrl + V in its window.</p>
+  <div class="ask"><input id="ask" type="search" maxlength="60" placeholder="Your game, or what you want to do" aria-label="Search in the library" autocomplete="off"><span id="count" class="soft" role="status"></span></div>
+  <div id="books">
+{books}
+  </div>
+  <p id="none" class="soft" hidden>Nothing for this yet. Make the first one, then share it from the tool.</p>
+</div>
+
+<section id="how">
+  <div class="wide">
+    <h2>Take one, give one</h2>
+    <ol>
+      <li><h3>Open the library</h3><p>In the tool, under your profiles, click "Find one for your game". The games that are open come first.</p></li>
+      <li><h3>Look, then add</h3><p>Every button it changes is listed before you add it. The letters go to the same places on your keyboard, whatever it is.</p></li>
+      <li><h3>Share yours</h3><p>Click "Share one of mine". A page of GitHub opens already filled in, and your profile joins the library once it has been read.</p></li>
+    </ol>
+    <div class="acts" style="margin-top:44px"><a class="act main" href="{code}/releases/latest">Download the tool</a><a class="act" href="{guide}library-of-profiles">Read the guide</a></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wide">
+  <span>DS4 Windows More Better, MIT licence</span>
+  <a href="{code}">Code</a>
+  <a href="{code}/releases">Versions</a>
+  <a href="{code}/issues">Issues</a>
+  <small>Not affiliated with Microsoft, Sony, Nintendo, GameSir or the makers of these games.</small>
+</div></footer>
+<script src="library.js" onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>

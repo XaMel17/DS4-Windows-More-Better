@@ -73,10 +73,12 @@ namespace MoreBetter
                 CableInterval = unit => 0;
                 Speed = Quick;
                 Updater = Page;
+                Librarian = Shelf;
                 Nearby = Air;
             }
 
             public readonly FakeUpdater Page = new FakeUpdater();
+            public readonly FakeLibrarian Shelf = new FakeLibrarian();
             public readonly FakeNearby Air = new FakeNearby();
             public readonly FakeSpeed Quick = new FakeSpeed();
 
@@ -364,18 +366,19 @@ namespace MoreBetter
         static void KeyPlaces()
         {
             var wrong = new List<string>();
-            int count = 0;
-            for (int vk = 8; vk <= 0xA5; vk++)
+            int count = 0, signs = 0;
+            for (int vk = 8; vk <= 0xE2; vk++)
             {
                 bool extended;
                 int scan = WindowsHands.PlaceOf(vk, out extended);
                 if (scan == 0) continue;
                 count++;
+                if (vk >= 0xBA) signs++;
                 int back = (int)MapVirtualKey((uint)(scan | (extended ? 0xE000 : 0)), 3);
                 bool same = back == vk || vk >= 0x10 && vk <= 0x12 && back == 0xA0 + 2 * (vk - 0x10) || vk >= 0x60 && vk <= 0x6E || vk == 0x0C || vk == 0x03;
                 if (!same) wrong.Add(vk.ToString("X2") + ">" + back.ToString("X2"));
             }
-            Check(count > 90 && wrong.Count == 0, count + " keys found again from their place " + string.Join(" ", wrong));
+            Check(count > 100 && signs > 9 && wrong.Count == 0, count + " keys found again from their place " + string.Join(" ", wrong));
         }
 
         static void RealHands()

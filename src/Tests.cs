@@ -47,6 +47,7 @@ namespace MoreBetter
     // --trial report.txt      and how the way to them is found
     // --sound report.txt      the sound of a game turned into vibration
     // --share report.txt      a profile sent as a code
+    // --library report.txt    the library of profiles
     // --smooth report.txt     how a message over the game comes, changes and leaves
     // --edges report.txt      sticks pushed all the way to each side
     // --away report.txt       the two pages of options, and closing to the background
@@ -95,6 +96,7 @@ namespace MoreBetter
                     case "--probe": Probes(Path.GetDirectoryName(args[1])); break;
                     case "--desk": Desks(Path.GetDirectoryName(args[1])); break;
                     case "--doctor": Diagnosis(Path.GetDirectoryName(args[1])); break;
+                    case "--library": Library(Path.GetDirectoryName(args[1])); break;
                     case "--search": SearchWords(Path.GetDirectoryName(args[1])); break;
                     case "--phone": PhoneServer(Path.GetDirectoryName(args[1])); break;
                     case "--phonewindow": PhoneWindow(Path.GetDirectoryName(args[1])); break;
@@ -1313,7 +1315,7 @@ namespace MoreBetter
             };
             Check(Find<TextBlock>(root, "ModeHelp").Text.StartsWith("HidHide must be installed") && !Find<FrameworkElement>(root, "ModeChoice").IsEnabled && Find<RadioButton>(root, "ModeSimple").IsChecked == true, "without HidHide: only simple mode, with the reason");
             var one = open(0);
-            Check(one != null && one.Items.Count == 8 && !((MenuItem)one.Items[7]).IsEnabled, "profile menu: the last profile can't be deleted");
+            Check(one != null && one.Items.Count == 9 && !((MenuItem)one.Items[8]).IsEnabled, "profile menu: the last profile can't be deleted");
             shoot("menu.png", one);
             choose(one, "Duplicate");
             Check(w.Config.Profiles.Count == 2 && w.Config.Profile.Name == "Main (2)", "profile duplicated: " + w.Config.Profile.Name);

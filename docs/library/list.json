@@ -1,0 +1,294 @@
+{
+ "profiles": [
+  {
+   "id": "minecraft-java",
+   "game": "Minecraft: Java Edition",
+   "name": "Play with a controller",
+   "about": "The Java Edition doesn't know controllers: this one sends its usual keys. Left stick: walk. Right stick: look, and the pointer in the menus. RT: mine and click. LT: place. A: jump. B: sneak. X: other hand. Y: inventory. LB and RB: objects. Left stick click: run. D-pad: view, drop, progress, chat.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "keys": "C031323334353637383930BDBB51574552545955494F50DBDD4153444647484A4B4CBADEDC5A584356424E4DBCBEBFE2",
+   "code": "MB1-AAD184QZ+3XSS0/DMAwH8O/icw5LO3UlN6ASB5Zp6jbEQxyiNmzl0aKsWQ9VvzsuiFP+ueXxs2XZHmljviwp0k1rK2feehJ09/f0bi5m4GvpP+2Z1MtIuqv5IxG0N+5oezb3aUKTGGnXeVfNQdvrQt1wEKAyW4T2EdsVoE+YZlchXeMSdBbSMkJXIOseU9CCMkIlyJrG2oXyYqzTkB6+I3kl6ELRDS3mOSrZ/u4JmhvqcHM8RXi+DPlDYweswaC1bT3GCQ/wVdBc6q5vqg9SIxXW1M9dy1QuBB3OfEgnXvC5QIByQbfeXfi0/OeS+abbmppU77ydfgA",
+   "in": {
+    "fr": [
+     "Minecraft : Java Edition",
+     "Jouer à la manette",
+     "La Java Edition ne connaît pas les manettes : ce profil envoie ses touches habituelles. Stick gauche : marcher. Stick droit : regarder, et le pointeur dans les menus. RT : miner et cliquer. LT : poser. A : sauter. B : s'accroupir. X : autre main. Y : inventaire. LB et RB : objets. Clic du stick gauche : courir. Croix : vue, jeter, progrès, discussion."
+    ],
+    "es": [
+     "Minecraft: Java Edition",
+     "Jugar con mando",
+     "La Java Edition no conoce los mandos: este perfil envía sus teclas habituales. Stick izquierdo: andar. Stick derecho: mirar, y el puntero en los menús. RT: picar y clic. LT: colocar. A: saltar. B: agacharse. X: otra mano. Y: inventario. LB y RB: objetos. Clic del stick izquierdo: correr. Cruceta: vista, tirar, progresos, chat."
+    ],
+    "de": [
+     "Minecraft: Java Edition",
+     "Mit dem Controller spielen",
+     "Die Java Edition kennt keine Controller: Dieses Profil sendet ihre üblichen Tasten. Linker Stick: gehen. Rechter Stick: umsehen, und der Zeiger in den Menüs. RT: abbauen und klicken. LT: setzen. A: springen. B: schleichen. X: andere Hand. Y: Inventar. LB und RB: Gegenstände. Klick auf den linken Stick: rennen. Steuerkreuz: Ansicht, wegwerfen, Fortschritte, Chat."
+    ],
+    "it": [
+     "Minecraft: Java Edition",
+     "Giocare con il controller",
+     "La Java Edition non conosce i controller: questo profilo invia i suoi tasti abituali. Levetta sinistra: camminare. Levetta destra: guardare, e il puntatore nei menu. RT: scavare e clic. LT: posare. A: saltare. B: abbassarsi. X: altra mano. Y: inventario. LB e RB: oggetti. Clic della levetta sinistra: correre. Croce: visuale, gettare, progressi, chat."
+    ],
+    "pt": [
+     "Minecraft: Java Edition",
+     "Jogar com controle",
+     "A Java Edition não conhece controles: este perfil envia as teclas de costume. Analógico esquerdo: andar. Analógico direito: olhar, e o ponteiro nos menus. RT: minerar e clicar. LT: colocar. A: pular. B: agachar. X: outra mão. Y: inventário. LB e RB: itens. Clique do analógico esquerdo: correr. Direcional: visão, largar, progressos, chat."
+    ]
+   }
+  },
+  {
+   "id": "sims-4",
+   "game": "The Sims 4",
+   "name": "Play from the sofa",
+   "about": "Left stick: the pointer. Right stick: move the view. Hold RB and move the left stick to turn it. A: click. B: Esc. X: next Sim. Y: go to your Sim. LT and RT: zoom. D-pad: floors up and down, speed 1 on the left, 3 on the right. Menu: pause. View: build. Right stick click: live.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "keys": "C031323334353637383930BDBB51574552545955494F50DBDD4153444647484A4B4CBADEDC5A584356424E4DBCBEBFE2",
+   "code": "MB1-AAD6ssnY73XSTY+CMBAG4P8y5x4sFNbtbZXEg2IM4GbVGEOkKlmlG6DrJsT/vtPordNbP55Jpu90gGV5UyAhr28dMJg9d0UuDn+xwIPMXFUHcjdAqiu8ChgUZXtWPaqUw4MNkGvTHm3V6iORE6xx5Tx4c+kXTcPApRua8tClC08HPB65OKNxSrSwKGhKPCzz0Nil6x9PCMTLEn1vPFoQ/apTT2vxTrRcny8eHhFTTlVjaD0mUv6s1d0zFE50noU+TI3Fg0MMe8/AppD39fEb5ACJKqutbpDyEYOpaX9xGeFy3dkz+9m7C8i+NeqBGxsJVRu9CgSipV6V1avkHw",
+   "in": {
+    "fr": [
+     "Les Sims 4",
+     "Jouer depuis le canapé",
+     "Stick gauche : le pointeur. Stick droit : déplacer la vue. Tiens RB et bouge le stick gauche pour la tourner. A : clic. B : Échap. X : Sim suivant. Y : aller à ton Sim. LT et RT : zoom. Croix : étages en haut et en bas, vitesse 1 à gauche, 3 à droite. Menu : pause. View : construction. Clic du stick droit : mode vie."
+    ],
+    "es": [
+     "Los Sims 4",
+     "Jugar desde el sofá",
+     "Stick izquierdo: el puntero. Stick derecho: mover la vista. Mantén RB y mueve el stick izquierdo para girarla. A: clic. B: Esc. X: siguiente Sim. Y: ir a tu Sim. LT y RT: zoom. Cruceta: pisos arriba y abajo, velocidad 1 a la izquierda, 3 a la derecha. Menu: pausa. View: construir. Clic del stick derecho: modo Vivir."
+    ],
+    "de": [
+     "Die Sims 4",
+     "Vom Sofa aus spielen",
+     "Linker Stick: der Zeiger. Rechter Stick: Ansicht bewegen. RB halten und den linken Stick bewegen, um sie zu drehen. A: Klick. B: Esc. X: nächster Sim. Y: zu deinem Sim. LT und RT: Zoom. Steuerkreuz: Stockwerke nach oben und unten, Tempo 1 links, 3 rechts. Menu: Pause. View: bauen. Klick auf den rechten Stick: Leben."
+    ],
+    "it": [
+     "The Sims 4",
+     "Giocare dal divano",
+     "Levetta sinistra: il puntatore. Levetta destra: spostare la visuale. Tieni RB e muovi la levetta sinistra per girarla. A: clic. B: Esc. X: Sim successivo. Y: vai al tuo Sim. LT e RT: zoom. Croce: piani su e giù, velocità 1 a sinistra, 3 a destra. Menu: pausa. View: costruisci. Clic della levetta destra: vivi."
+    ],
+    "pt": [
+     "The Sims 4",
+     "Jogar do sofá",
+     "Analógico esquerdo: o ponteiro. Analógico direito: mover a visão. Segure RB e mova o analógico esquerdo para girar. A: clique. B: Esc. X: próximo Sim. Y: ir até o seu Sim. LT e RT: zoom. Direcional: andares para cima e para baixo, velocidade 1 à esquerda, 3 à direita. Menu: pausa. View: construir. Clique do analógico direito: modo Vida."
+    ]
+   }
+  },
+  {
+   "id": "youtube",
+   "game": "YouTube",
+   "name": "Watch from the sofa",
+   "about": "Left stick: the pointer. Right stick: scroll. A: click. X: play or pause. Y: full screen. LB and RB: 10 seconds back or forward. D-pad: volume, 5 seconds back or forward. Menu: captions. View: mute. Right stick click: next video. Click the video once first.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "code": "MB1-AAD2XJtih3XSQW+CMBTA8e/yrusBdNDZm47DEsUY0GVu8dDJU4kbNdDOZMTvvtfEg7PtrcDvX9qmPczlN4KAtTJL84nAoDBf2IH46CFXFX0aMFjKdo+aVB7DhfVQKtNubbUYZ2JCjSunA+7SNz/liUvXARq5dBZYAX90bRGyqWtfazwHtGdvOTbGr1OPLoZ+G6fRw5Q/ucHqFAh8h5epcxPinkOZ4U7DrRpyew+kxpdfENxdfL0/3AWjf8GGgZ2z1PX2CKKHDGX1rhrq44jBs2l/aJjQcNXZd/bOdQcQujV4oQc7va9NrgHtqDwhVvSriPxcLWR1rf8A",
+   "in": {
+    "fr": [
+     "YouTube",
+     "Regarder depuis le canapé",
+     "Stick gauche : le pointeur. Stick droit : défiler. A : clic. X : lecture ou pause. Y : plein écran. LB et RB : 10 secondes en arrière ou en avant. Croix : volume, 5 secondes en arrière ou en avant. Menu : sous-titres. View : couper le son. Clic du stick droit : vidéo suivante. Clique d'abord une fois sur la vidéo."
+    ],
+    "es": [
+     "YouTube",
+     "Ver desde el sofá",
+     "Stick izquierdo: el puntero. Stick derecho: desplazar. A: clic. X: reproducir o pausar. Y: pantalla completa. LB y RB: 10 segundos atrás o adelante. Cruceta: volumen, 5 segundos atrás o adelante. Menu: subtítulos. View: silenciar. Clic del stick derecho: vídeo siguiente. Haz clic primero una vez en el vídeo."
+    ],
+    "de": [
+     "YouTube",
+     "Vom Sofa aus schauen",
+     "Linker Stick: der Zeiger. Rechter Stick: scrollen. A: Klick. X: Wiedergabe oder Pause. Y: Vollbild. LB und RB: 10 Sekunden zurück oder vor. Steuerkreuz: Lautstärke, 5 Sekunden zurück oder vor. Menu: Untertitel. View: stumm. Klick auf den rechten Stick: nächstes Video. Klicke zuerst einmal auf das Video."
+    ],
+    "it": [
+     "YouTube",
+     "Guardare dal divano",
+     "Levetta sinistra: il puntatore. Levetta destra: scorrere. A: clic. X: riproduci o pausa. Y: schermo intero. LB e RB: 10 secondi indietro o avanti. Croce: volume, 5 secondi indietro o avanti. Menu: sottotitoli. View: silenzia. Clic della levetta destra: video successivo. Prima fai clic una volta sul video."
+    ],
+    "pt": [
+     "YouTube",
+     "Assistir do sofá",
+     "Analógico esquerdo: o ponteiro. Analógico direito: rolar. A: clique. X: reproduzir ou pausar. Y: tela cheia. LB e RB: 10 segundos para trás ou para a frente. Direcional: volume, 5 segundos para trás ou para a frente. Menu: legendas. View: sem som. Clique do analógico direito: próximo vídeo. Clique primeiro uma vez no vídeo."
+    ]
+   }
+  },
+  {
+   "id": "racing-wheel",
+   "game": "Racing games",
+   "name": "Steer by turning the controller",
+   "about": "Hold the controller like a wheel and turn it: the left stick follows. The two triggers become softer at first, like pedals. Turn off any steering help of the game to feel it better.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "code": "MB1-AABYsvOGHqtW8kvMTVWyUgpKTM7MS1fSUQoqzUktVrKKjtVR8klNKwkpykxPTy1SsqpWCi5JLCpRsjLWUXIuLSoDajI2rQWqz0zPIKzKvbIoHyQbWgwSqa0FAA",
+   "in": {
+    "fr": [
+     "Jeux de course",
+     "Tourner la manette pour conduire",
+     "Tiens la manette comme un volant et tourne-la : le stick gauche suit. Les deux gâchettes deviennent plus douces au début, comme des pédales. Coupe les aides à la direction du jeu pour mieux le sentir."
+    ],
+    "es": [
+     "Juegos de carreras",
+     "Conducir girando el mando",
+     "Sujeta el mando como un volante y gíralo: el stick izquierdo lo sigue. Los dos gatillos son más suaves al principio, como pedales. Quita la ayuda a la dirección del juego para notarlo mejor."
+    ],
+    "de": [
+     "Rennspiele",
+     "Lenken durch Drehen",
+     "Halte den Controller wie ein Lenkrad und drehe ihn: Der linke Stick folgt. Beide Trigger sprechen anfangs sanfter an, wie Pedale. Schalte die Lenkhilfen des Spiels aus, um es besser zu spüren."
+    ],
+    "it": [
+     "Giochi di corse",
+     "Sterzare girando il controller",
+     "Tieni il controller come un volante e giralo: la levetta sinistra lo segue. I due grilletti sono più dolci all'inizio, come pedali. Togli gli aiuti alla guida del gioco per sentirlo meglio."
+    ],
+    "pt": [
+     "Jogos de corrida",
+     "Dirigir girando o controle",
+     "Segure o controle como um volante e gire: o analógico esquerdo acompanha. Os dois gatilhos ficam mais suaves no começo, como pedais. Desligue as ajudas de direção do jogo para sentir melhor."
+    ]
+   }
+  },
+  {
+   "id": "shooter-gyro",
+   "game": "Shooters",
+   "name": "Aim by moving the controller",
+   "about": "While you hold LT, moving the controller moves the right stick: turn with the stick, finish with your hands. For games that only take a controller. Lower the dead zone of the right stick in the game.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "code": "MB1-AAA87lUpXatW8kvMTVWyUgrOyM8vSS1S0lEKKs1JLVayio7VUXKvLMpXsqpWCi0GKjHSUQrPSM1TsjKsrQUA",
+   "in": {
+    "fr": [
+     "Jeux de tir",
+     "Viser en bougeant la manette",
+     "Tant que tu tiens LT, bouger la manette bouge le stick droit : tourne avec le stick, finis avec les mains. Pour les jeux qui n'acceptent qu'une manette. Baisse la zone morte du stick droit dans le jeu."
+    ],
+    "es": [
+     "Juegos de disparos",
+     "Apuntar moviendo el mando",
+     "Mientras mantienes LT, mover el mando mueve el stick derecho: gira con el stick y termina con las manos. Para juegos que solo aceptan un mando. Baja la zona muerta del stick derecho en el juego."
+    ],
+    "de": [
+     "Shooter",
+     "Zielen durch Bewegen",
+     "Solange du LT hältst, bewegt der Controller den rechten Stick: Drehe dich mit dem Stick, den Rest machen die Hände. Für Spiele, die nur einen Controller annehmen. Verringere die Totzone des rechten Sticks im Spiel."
+    ],
+    "it": [
+     "Sparatutto",
+     "Mirare muovendo il controller",
+     "Mentre tieni LT, muovere il controller muove la levetta destra: gira con la levetta, finisci con le mani. Per i giochi che accettano solo un controller. Abbassa la zona morta della levetta destra nel gioco."
+    ],
+    "pt": [
+     "Jogos de tiro",
+     "Mirar movendo o controle",
+     "Enquanto você segura LT, mover o controle move o analógico direito: vire com o analógico, termine com as mãos. Para jogos que só aceitam controle. Diminua a zona morta do analógico direito no jogo."
+    ]
+   }
+  },
+  {
+   "id": "point-and-click",
+   "game": "Games with the mouse",
+   "name": "The stick is the mouse",
+   "about": "For adventure, card and strategy games that only take a mouse. Left stick: the pointer, faster and faster at the edge. A: click. X: right click. Right stick: wheel. B: Esc. Y: space. Menu: Enter. D-pad: arrows.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "code": "MB1-AADZxBy6+H2RywrCMBBF/2XWWfShVLNTuxB8UFoLPnAR7NiK2pQ2UbD4707ATW1wN5mccydMWliLOwKHldQNAoNY37ABfmipk9GFx2Aj6hyVYVx4sxYSqeuTcaJJyLfkWEivT06t5MIL+ujOjvqW1BWW2k67fp9e+vbnWtC0gs7skVmOUDh/AQ96dCifZYcfOH/5JZ5VNz/4y8eXvPgRxh3hyMBkJupyugJvIUSR7WVJvuswmOn6QeWQyrQxPfPRTQFc1RrfdDDxNnf4FWhbSYWY0SiH+LWMRPa1Pw",
+   "in": {
+    "fr": [
+     "Jeux à la souris",
+     "Le stick est la souris",
+     "Pour les jeux d'aventure, de cartes et de stratégie qui n'acceptent que la souris. Stick gauche : le pointeur, de plus en plus vite au bord. A : clic. X : clic droit. Stick droit : molette. B : Échap. Y : espace. Menu : Entrée. Croix : flèches."
+    ],
+    "es": [
+     "Juegos con ratón",
+     "El stick es el ratón",
+     "Para juegos de aventura, cartas y estrategia que solo aceptan ratón. Stick izquierdo: el puntero, cada vez más rápido en el borde. A: clic. X: clic derecho. Stick derecho: rueda. B: Esc. Y: espacio. Menu: Intro. Cruceta: flechas."
+    ],
+    "de": [
+     "Spiele mit der Maus",
+     "Der Stick ist die Maus",
+     "Für Abenteuer-, Karten- und Strategiespiele, die nur eine Maus annehmen. Linker Stick: der Zeiger, am Rand immer schneller. A: Klick. X: Rechtsklick. Rechter Stick: Mausrad. B: Esc. Y: Leertaste. Menu: Enter. Steuerkreuz: Pfeile."
+    ],
+    "it": [
+     "Giochi con il mouse",
+     "La levetta è il mouse",
+     "Per i giochi di avventura, di carte e di strategia che accettano solo il mouse. Levetta sinistra: il puntatore, sempre più veloce al bordo. A: clic. X: clic destro. Levetta destra: rotellina. B: Esc. Y: spazio. Menu: Invio. Croce: frecce."
+    ],
+    "pt": [
+     "Jogos com mouse",
+     "O analógico é o mouse",
+     "Para jogos de aventura, cartas e estratégia que só aceitam mouse. Analógico esquerdo: o ponteiro, cada vez mais rápido na borda. A: clique. X: clique direito. Analógico direito: roda. B: Esc. Y: espaço. Menu: Enter. Direcional: setas."
+    ]
+   }
+  },
+  {
+   "id": "old-keyboard-games",
+   "game": "Old keyboard games",
+   "name": "Arrows, Z, X and C",
+   "about": "For small and old games played with the arrows. Left stick and D-pad: arrows. A: Z. B: X. X: C. Y: space. LB: Shift. RB: Ctrl. Menu: Enter. View: Esc. If a game uses other letters, change them in the list of rules.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "code": "MB1-AADAAbHzjHXQvQ6CMBQF4Hc5cwcEg9INw6YQg2L8iQORikSlppQwkL67ZeZ2a9LvntxzR2TlV4AjVkoOHRjy/iM68NuIVFb2x2c4lqoW2qJt5MGwEQfZq8c0tY8TvrFDBF2v5/RM03A1pxeaBv6c7hwbLEJi29yJieRUtL2DB3N9asRAa58oWPwcDYm7JXJoab0kKu7EUzuyiT3ypn65eARzZ5jyDrp5vMFHJKKsrrK1dOExFJ19LA1DJvdlBa5VL8wf",
+   "in": {
+    "fr": [
+     "Vieux jeux au clavier",
+     "Flèches, Z, X et C",
+     "Pour les petits et vieux jeux qui se jouent avec les flèches. Stick gauche et croix : flèches. A : Z. B : X. X : C. Y : espace. LB : Maj. RB : Ctrl. Menu : Entrée. View : Échap. Si un jeu utilise d'autres lettres, change-les dans la liste des règles."
+    ],
+    "es": [
+     "Juegos antiguos de teclado",
+     "Flechas, Z, X y C",
+     "Para juegos pequeños y antiguos que se juegan con las flechas. Stick izquierdo y cruceta: flechas. A: Z. B: X. X: C. Y: espacio. LB: Mayús. RB: Ctrl. Menu: Intro. View: Esc. Si un juego usa otras letras, cámbialas en la lista de reglas."
+    ],
+    "de": [
+     "Alte Tastaturspiele",
+     "Pfeile, Z, X und C",
+     "Für kleine und alte Spiele, die man mit den Pfeilen spielt. Linker Stick und Steuerkreuz: Pfeile. A: Z. B: X. X: C. Y: Leertaste. LB: Umschalt. RB: Strg. Menu: Enter. View: Esc. Nutzt ein Spiel andere Buchstaben, ändere sie in der Liste der Regeln."
+    ],
+    "it": [
+     "Vecchi giochi da tastiera",
+     "Frecce, Z, X e C",
+     "Per giochi piccoli e vecchi che si giocano con le frecce. Levetta sinistra e croce: frecce. A: Z. B: X. X: C. Y: spazio. LB: Maiusc. RB: Ctrl. Menu: Invio. View: Esc. Se un gioco usa altre lettere, cambiale nell'elenco delle regole."
+    ],
+    "pt": [
+     "Jogos antigos de teclado",
+     "Setas, Z, X e C",
+     "Para jogos pequenos e antigos jogados com as setas. Analógico esquerdo e direcional: setas. A: Z. B: X. X: C. Y: espaço. LB: Shift. RB: Ctrl. Menu: Enter. View: Esc. Se um jogo usa outras letras, troque-as na lista de regras."
+    ]
+   }
+  },
+  {
+   "id": "easier-hands",
+   "game": "Any game",
+   "name": "Less to hold down",
+   "about": "For tired or painful hands. LT stays on with one press and stops with another, so aiming needs no force. The click of the left stick does the same, to run. RT answers as soon as the finger moves.",
+   "by": "DS4 Windows More Better",
+   "tried": false,
+   "code": "MB1-AAB4dKA7r6tW8kvMTVWyUnJNLM5MLVLSUQoqzUktVrKKrlYKzi8tSgbJBTi6WPmEAOV881OAfCMdpZCizPR0oHIrQyA7sSg9tQSoDKikVgddmzFhbcZKtbFAezPTM0rgCoDGlCQWAaUNDXSUPPOKSxLzgJySotLU2loA",
+   "in": {
+    "fr": [
+     "Tous les jeux",
+     "Moins de boutons à tenir",
+     "Pour les mains fatiguées ou douloureuses. LT reste active d'un seul appui et s'arrête avec un autre : viser ne demande plus de force. Le clic du stick gauche fait pareil, pour courir. RT répond dès que le doigt bouge."
+    ],
+    "es": [
+     "Cualquier juego",
+     "Menos botones que mantener",
+     "Para manos cansadas o doloridas. LT se queda activado con una pulsación y se apaga con otra: apuntar no pide fuerza. El clic del stick izquierdo hace lo mismo, para correr. RT responde en cuanto se mueve el dedo."
+    ],
+    "de": [
+     "Jedes Spiel",
+     "Weniger festhalten",
+     "Für müde oder schmerzende Hände. LT bleibt nach einem Druck an und geht mit dem nächsten aus: Zielen braucht keine Kraft. Der Klick auf den linken Stick macht dasselbe, zum Rennen. RT reagiert, sobald sich der Finger bewegt."
+    ],
+    "it": [
+     "Qualsiasi gioco",
+     "Meno tasti da tenere premuti",
+     "Per mani stanche o doloranti. LT resta attivo con una pressione e si spegne con un'altra: mirare non richiede forza. Il clic della levetta sinistra fa lo stesso, per correre. RT risponde appena il dito si muove."
+    ],
+    "pt": [
+     "Qualquer jogo",
+     "Menos botões para segurar",
+     "Para mãos cansadas ou doloridas. LT fica ligado com um toque e desliga com outro: mirar não exige força. O clique do analógico esquerdo faz o mesmo, para correr. RT responde assim que o dedo se move."
+    ]
+   }
+  }
+ ]
+}

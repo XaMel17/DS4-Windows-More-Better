@@ -146,6 +146,7 @@ namespace MoreBetter
             LeaveDrift();
             LeaveKeys();
             LeaveTest();
+            LeaveLibrary();
             StopLearning();
             HideToast();
             pressed = new PressFacts();

@@ -26,12 +26,37 @@ namespace MoreBetter
         };
 
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint kind);
+        [DllImport("user32.dll")] static extern uint MapVirtualKeyEx(uint code, uint kind, IntPtr layout);
+        [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
+
+        const int LayoutMs = 200;
+        static IntPtr layout;
+        static int layoutAt;
+
+        // The keyboard of the window in front. A thread without a window keeps the one it started with, even when the user chooses another in Windows.
+        public static IntPtr Layout
+        {
+            get
+            {
+                int now = Environment.TickCount;
+                var known = layout;
+                if (known != IntPtr.Zero && unchecked(now - layoutAt) <= LayoutMs) return known;
+                known = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero));
+                if (known == IntPtr.Zero) known = GetKeyboardLayout(0);
+                layoutAt = now;
+                return layout = known;
+            }
+        }
+        internal static void ForgetLayout() { layout = IntPtr.Zero; }
+        internal static uint Map(uint code, uint kind) { return MapVirtualKeyEx(code, kind, Layout); }
 
         public static bool Is(Btn b) { return (int)b > Keyboard; }
         public static bool IsKey(Btn b) { return (int)b > Keyboard && (int)b < Mouse; }
         public static Btn Key(int vk) { return (Btn)(Keyboard + vk); }
         // The key at this place on the keyboard, whatever is written on it.
-        public static Btn At(int scan) { return Key((int)MapVirtualKey((uint)scan, 1)); }
+        public static Btn At(int scan) { return Key((int)Map((uint)scan, 1)); }
         public static int Code(Btn b) { return (int)b - (IsKey(b) ? Keyboard : Mouse); }
 
         public static bool IsModifier(Btn b)
@@ -91,7 +116,6 @@ namespace MoreBetter
         [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public Either What; }
 
         [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
-        [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint kind);
 
         const uint Extended = 1, Up = 2, ByLetter = 4, ByScan = 8;
 
@@ -109,7 +133,7 @@ namespace MoreBetter
             if (Pc.IsKey(b))
             {
                 bool extended;
-                int scan = PlaceOf(n, out extended);
+                int scan = Held(n, down, out extended);
                 var key = new KeyInput { Vk = (ushort)n, Scan = (ushort)scan, Flags = (down ? 0 : Up) | (extended ? Extended : 0) };
                 if (scan != 0) { key.Flags |= ByScan; key.Vk = 0; }
                 Send(new Input { Type = 1, What = new Either { Key = key } });
@@ -120,10 +144,24 @@ namespace MoreBetter
 
         public void Write(char c) { foreach (var up in new uint[] { 0, Up }) Send(new Input { Type = 1, What = new Either { Key = new KeyInput { Scan = c, Flags = ByLetter | up } } }); }
 
+        readonly int[] held = new int[256];
+
+        // A key comes up where it went down, even if the user changed the keyboard in between.
+        internal int Held(int vk, bool down, out bool extended)
+        {
+            const int Known = 0x200, Second = 0x100;
+            int was = held[vk];
+            held[vk] = 0;
+            if (!down && was != 0) { extended = (was & Second) != 0; return was & 0xFF; }
+            int scan = PlaceOf(vk, out extended);
+            if (down) held[vk] = Known | (extended ? Second : 0) | scan;
+            return scan;
+        }
+
         // Many games only look at the place of the key. Pause, Num Lock, Print Screen and the music keys have no simple one.
         internal static int PlaceOf(int vk, out bool extended)
         {
-            uint scan = vk == 0x13 || vk == 0x2C || vk == 0x90 || vk > 0xA5 ? 0 : MapVirtualKey((uint)vk, 4);
+            uint scan = vk == 0x13 || vk == 0x2C || vk == 0x90 || vk > 0xA5 && vk < 0xBA ? 0 : Pc.Map((uint)vk, 4);
             extended = scan > 0xFF || IsExtended(vk);
             return (int)(scan & 0xFF);
         }

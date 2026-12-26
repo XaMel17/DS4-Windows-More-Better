@@ -208,11 +208,14 @@ namespace MoreBetter
 
         static string Write(string text) { return Uri.EscapeDataString(text).Replace("%20", "+"); }
 
+        static string Start(string title) { return Page + "?title=" + Write(title) + "&body="; }
+        public static bool Fits(string title, string body) { return Start(title).Length + Write(body).Length <= MostAddress; }
+
         // The end of the report is left out when there is too much for an address.
         public static string Address(string title, string body)
         {
-            var start = Page + "?title=" + Write(title) + "&body=";
-            if (start.Length + Write(body).Length <= MostAddress) return start + Write(body);
+            var start = Start(title);
+            if (Fits(title, body)) return start + Write(body);
             const string end = "\n(cut)\n```\n";
             int low = 0, high = body.Length;
             while (low < high)

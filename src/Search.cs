@@ -116,7 +116,8 @@ namespace MoreBetter
             "Long press", "hold",
             "Double press", "twice, double click",
             "Another profile while I hold it", "layer, shift",
-            "Why isn't it working?", "problem, bug, broken, help, nothing happens, ticket, repair"
+            "Why isn't it working?", "problem, bug, broken, help, nothing happens, ticket, repair",
+            "Library of profiles", "download, community, share, ready-made, game, preset, Minecraft, Sims"
         };
 
         public static string WordsFor(string title)
@@ -259,6 +260,7 @@ namespace MoreBetter
                 add(kind[0], () => { NewRule(); Point((FrameworkElement)editor.Root.FindName(name)); });
             }
             all.Add(new Place { Title = L.T("Why isn't it working?"), Go = OpenDoctor });
+            all.Add(new Place { Title = L.T("Library of profiles"), Where = L.T("Profiles"), Go = () => { var opened = OpenLibrary(); } });
             foreach (var rule in Rules) { var r = rule; all.Add(new Place { Title = Labels.Source(r) + " \u2192 " + Labels.Action(r, true), Where = L.T("Rules"), Go = () => { Home(); Edit(r); } }); }
             foreach (var profile in config.Profiles) { var p = profile; all.Add(new Place { Title = p.Name, Where = L.T("Profiles"), Go = () => { if (config.Profile != p) SwitchProfile(p, null); } }); }
             foreach (var p in all) p.Words += " " + Lookup.WordsFor(p.Title);
@@ -266,7 +268,7 @@ namespace MoreBetter
         }
 
         // Back to the tabs, whatever page is open above them.
-        void Home() { LeaveDrift(); LeaveKeys(); LeaveTest(); LeaveDoctor(); }
+        void Home() { LeaveDrift(); LeaveKeys(); LeaveTest(); LeaveDoctor(); LeaveLibrary(); }
 
         void ShowPlace(int page, FrameworkElement x)
         {

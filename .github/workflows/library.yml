@@ -1,0 +1,26 @@
+# Library of profiles: "ok" from the owner, in answer to a request, adds the profile. "remove" takes it out.
+name: Library
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  answer:
+    if: >-
+      github.event.comment.user.login == github.repository_owner
+      && startsWith(github.event.issue.title, 'Library:')
+      && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 .github/library.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

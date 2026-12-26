@@ -16,7 +16,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 - Sticks and triggers: [Ready-made settings](#ready-made-settings), [Stick drift](#stick-drift), [Flick stick](#flick-stick)
 - Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
 - Controllers: [All of them](#controllers), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
-- The rest: [Profiles](#profiles), [Over the game](#over-the-game), [Search](#search), [When it doesn't work](#when-it-doesnt-work), [Good to know](#good-to-know)
+- The rest: [Profiles](#profiles), [Library of profiles](#library-of-profiles), [Over the game](#over-the-game), [Search](#search), [When it doesn't work](#when-it-doesnt-work), [Good to know](#good-to-know)
 
 ## What it does
 
@@ -87,6 +87,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 - Profiles that can switch on with a game and start a program, each with its own names for the rear buttons
 - A base profile that comes back when you leave the game, and a ready-made Desktop profile to use Windows with the controller
+- A library of profiles made by players: look for your game, see what a profile changes, add it in one click, and share yours
 - A profile sent to a friend as a code to paste in a message
 - A profile that only sends keys and mouse
 
@@ -231,6 +232,8 @@ Vibration in the triggers works on a real wired G7 Pro. No other controller has 
 Several real phones have connected at the same time, and the gyroscope works on a real Android phone. The page opened from the website reads the gyroscope of a real phone in Brave. The vibration, the places of the buttons, the mouse and the keyboard have only been tested in Edge on a PC, with simulated fingers and a simulated game. The page for iPhones has not been opened on a real one yet, so tell me what is wrong with yours.
 
 The test page, the ready-made settings and the page that finds why it doesn't work have been tested with a simulated controller.
+
+The library has been tested with a simulated list, and with the three keyboards of the development PC: British, American and French. Its first profiles have not been tried in the games.
 
 Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
 
@@ -495,7 +498,7 @@ This has been tested with simulated keys and movements, not in a game yet.
 
 ## Profiles
 
-A profile holds the rules and the settings. The + next to Profiles makes an empty one or the Desktop one, and the menu of each profile has the rest.
+A profile holds the rules and the settings. The + next to Profiles makes an empty one or the Desktop one, "Find one for your game" opens the [library](#library-of-profiles), and the menu of each profile has the rest.
 
 - **Switch on with a game**: it comes on when the game is in front, and can start a program with it.
 - **Come back to it after a game**: this one becomes the base profile. It comes back when you leave a game that has its own.
@@ -509,6 +512,26 @@ In the menu of a profile, "Share with a code" shows a line of text that starts w
 The code holds the rules, the settings, and the name of the program of the game if the profile is linked to one. It never holds the path of a program or the title of a window, so rules that start a program are left out. A very long one doesn't fit in a message of Discord: the tool says so, and "Export…" makes a file instead.
 
 A rule that starts a program or uses the Windows key arrives switched off, from a code or from a file. Look at it before switching it on.
+
+## Library of profiles
+
+![The library, with a profile for Minecraft and everything it changes](library.png)
+
+Under your profiles, click "Find one for your game". Type the name of a game, or what you want to do: "gyroscope", "mouse", "less to hold". The games that are open, or that already have a profile, come first.
+
+On the right is everything the profile changes, button by button. The tool reads it in the profile itself, not in what its author says. "Add this profile" puts it with yours and uses it at once. When it is made for one game, it then switches on by itself with that game, unless one of yours already does.
+
+- The letters go to the same places on your keyboard. A profile made on a QWERTY keyboard works on an AZERTY one, with nothing to change.
+- A rule that uses the Windows key arrives switched off. A profile that starts a program is refused.
+- The first profiles were made from the usual keys of the games, and have not been tried in them yet. The page says so for each of them.
+
+The list is also [on the website](https://xamel17.github.io/DS4-Windows-More-Better/library.html). Copy the code of a profile there, then press Ctrl + V in the window of the tool.
+
+### Offer yours
+
+Click "Share one of mine", or "Offer it to the library…" in the menu of a profile. Give the game, a short name and what it does. Your browser opens a request on GitHub already filled in: nothing is sent until you click its button, and it asks for a free account. Someone reads each request before the profile joins the library, under your GitHub name. Both are public.
+
+The tool downloads the list when you open this page, and only then. It sends nothing about you, your PC or your controllers.
 
 ## Over the game
 
@@ -550,6 +573,7 @@ Still not solved? Write what happens in a few words and click "Open a ticket". Y
 - To play without the window: in the App tab, turn on "Start with Windows", "Start my rules automatically" and "Keep running when I close the window". The tool stays next to the clock. Right-click its icon to stop it or quit.
 - Some online games forbid turbo, macros and recoil rules and can ban you for using them. Check the rules of your game.
 - While the real controller is hidden, Task Manager shows a second, small copy of the program. It only waits for the first one to end, to show the controller to games again if that happened by surprise.
+- The tool goes on the internet to look for a new version, which can be turned off, to get a driver you ask for, and to show the library when you open it.
 - Settings are stored in `C:\ProgramData\DS4 Windows More Better`. Those of G7 Pro Turbo are taken over the first time.
 
 ## Tests

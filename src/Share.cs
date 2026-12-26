@@ -182,6 +182,8 @@ namespace MoreBetter
                 Toast(e is FormatException ? e.Message : L.T("This code doesn't contain a profile."), isProblem: true);
                 return;
             }
+            // The website gives the keyboard of the author with the code.
+            Letters.Move(p, Letters.In(text), Letters.Mine());
             AddShared(new List<Profile> { p }, off);
         }
 
