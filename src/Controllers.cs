@@ -223,9 +223,9 @@ namespace MoreBetter
         public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).Concat(Phones.List()).ToList(); }
         public virtual bool TryRead(int slot, out Pad pad) { return slot < HidPads.FirstSlot ? XInput.TryRead(slot, out pad) : slot >= Phones.FirstSlot ? Phones.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
         // The messages of a controller that the tool reads by itself, null for the others.
-        public virtual Beat BeatOf(int slot) { return slot < HidPads.FirstSlot ? null : sony.BeatOf(slot); }
+        public virtual Beat BeatOf(int slot) { return slot < HidPads.FirstSlot ? null : slot >= Phones.FirstSlot ? Phones.BeatOf(slot) : sony.BeatOf(slot); }
         // Gyroscope and touchpad, as a PS4 controller sends them.
-        public virtual byte[] Motion(int slot) { return HasGyro(slot) ? Direct.Block() ?? FromMouse.Block() : slot < HidPads.FirstSlot ? null : sony.Motion(slot); }
+        public virtual byte[] Motion(int slot) { return HasGyro(slot) ? Direct.Block() ?? FromMouse.Block() : slot < HidPads.FirstSlot ? null : slot >= Phones.FirstSlot ? Phones.Motion(slot) : sony.Motion(slot); }
         // The gyroscope of the GameSir controllers: read from the controller, or sent as a mouse.
         public DirectGyro Direct = new DirectGyro();
         public readonly MouseGyro FromMouse = new MouseGyro();

@@ -43,7 +43,7 @@ namespace MoreBetter
         // False when it is drawn and named like the one before. A phone has no shape of its own: it takes the one that games see.
         public static bool Hold(PadInfo p, PadKind seen = PadKind.Xbox)
         {
-            bool nintendo = p.IsNintendo && !p.IsHalf, moves = p.IsReadHere || DirectGyro.Fits(p), sony = p.IsPlayStation || p.IsPhone && seen != PadKind.Xbox;
+            bool nintendo = p.IsNintendo && !p.IsHalf, moves = p.IsReadHere || p.IsPhone || DirectGyro.Fits(p), sony = p.IsPlayStation || p.IsPhone && seen != PadKind.Xbox;
             var shape = sony ? PadShape.PlayStation : p.Shape;
             if (p.IsPlayStation == HeldPlayStation && sony == HeldSony && p.IsDualSense == HeldDualSense && nintendo == HeldNintendo && moves == HeldMotion && p.IsPhone == HeldPhone && shape == HeldShape) return false;
             HeldPlayStation = p.IsPlayStation;

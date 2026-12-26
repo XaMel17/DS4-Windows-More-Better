@@ -167,7 +167,7 @@ namespace MoreBetter
         void ShowMotion(bool connected, double now, Pad input, ICollection<string> rearDown)
         {
             var h = host;
-            motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff, now, input, rearDown, RearOwned, shownLight);
+            motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff, now, input, rearDown, RearOwned, shownLight, pads.Phones.MuteOf(Slot), pads.Phones.BrowserOf(Slot));
         }
 
         RadioButton IdleButton(int i) { return (RadioButton)Get<Panel>("IdleChoice").Children[i]; }

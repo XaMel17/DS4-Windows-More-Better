@@ -106,7 +106,8 @@ namespace MoreBetter
 
         readonly FrameworkElement root, rulesPage, emptyState, skipReplug;
         readonly TextBlock statusIcon, statusTitle, statusText, padText, rearHelp, ruleCount, toastText, toastIcon;
-        readonly Ellipse statusHalo, padDot;
+        readonly Ellipse statusHalo;
+        readonly PadIcon padIcon;
         readonly Button start, toastAction;
         readonly CheckBox autoStart, toTray, stayOpen, swapSticks, swapTriggers;
         readonly RadioButton modeHidden, modeSimple;
@@ -186,7 +187,7 @@ namespace MoreBetter
             Content = root;
             rulesPage = Get<FrameworkElement>("RulesPage"); emptyState = Get<FrameworkElement>("EmptyState"); skipReplug = Get<Button>("SkipReplug");
             statusIcon = Get<TextBlock>("StatusIcon"); statusTitle = Get<TextBlock>("StatusTitle"); statusText = Get<TextBlock>("StatusText"); statusHalo = Get<Ellipse>("StatusHalo");
-            padText = Get<TextBlock>("PadText"); padDot = Get<Ellipse>("PadDot"); padView = Get<GamepadView>("PadView");
+            padText = Get<TextBlock>("PadText"); padIcon = Get<PadIcon>("PadIcon"); padView = Get<GamepadView>("PadView");
             rearList = Get<WrapPanel>("RearList"); rearHelp = Get<TextBlock>("RearHelp");
             ruleCount = Get<TextBlock>("RuleCount"); ruleList = Get<StackPanel>("RuleList"); editorHost = Get<ContentControl>("EditorHost");
             start = Get<Button>("StartButton");
@@ -922,7 +923,8 @@ namespace MoreBetter
             Get<FrameworkElement>("ModeChoice").IsEnabled = CanHide && !Busy;
             Get<FrameworkElement>("KindChoice").IsEnabled = !Busy;
             var seen = seenPad;
-            padDot.Fill = Ui.Brush(found ? "Accent" : "Red");
+            padIcon.Fill = Ui.Brush(found ? "Accent" : "Red");
+            padIcon.Kind = PadIcon.KindOf(seen);
             padText.Text = seen != null ? NameOf(chosen) + (battery >= 0 ? ", " + BatteryText() : "") : L.T("Not plugged in");
             var leave = Get<Button>("LeaveHere");
             leave.Visibility = seen != null && seen.CanLeave ? Visibility.Visible : Visibility.Collapsed;

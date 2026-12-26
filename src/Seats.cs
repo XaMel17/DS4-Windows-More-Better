@@ -46,7 +46,7 @@ namespace MoreBetter
         public double SentAway = double.MinValue;
         public string Feel = "";
         public readonly HashSet<string> Heard = new HashSet<string>();
-        public Ellipse Dot;
+        public PadIcon Icon;
         // Reads the buttons that only this tool knows.
         public IEars Ears;
         public string EarsKey = "";
@@ -364,9 +364,9 @@ namespace MoreBetter
             foreach (var seat in seats)
             {
                 var s = seat;
-                s.Dot = new Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 9, 0) };
+                s.Icon = new PadIcon { Kind = PadIcon.KindOf(s.Pad), Margin = new Thickness(0, 0, 9, 0) };
                 var line = new StackPanel { Orientation = Orientation.Horizontal };
-                line.Children.Add(s.Dot);
+                line.Children.Add(s.Icon);
                 line.Children.Add(new TextBlock { Text = NameOf(s), VerticalAlignment = VerticalAlignment.Center });
                 line.Children.Add(new TextBlock { Text = s.Gone ? L.T("unplugged") : s.Setup.Off ? L.T("not used") : s.Setup.Profile, Style = Ui.Res<Style>("Help"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 130, Margin = new Thickness(9, 1, 0, 0) });
                 var tab = new RadioButton { Style = Ui.Res<Style>("Segment"), GroupName = "Pad", Padding = new Thickness(14, 7, 14, 7), Content = line, IsChecked = s == chosen, Tag = null };
@@ -390,7 +390,10 @@ namespace MoreBetter
             var used = new CheckBox { Style = Ui.Res<Style>("Switch"), Padding = new Thickness(0, 8, 12, 8), IsChecked = !s.Setup.Off, IsEnabled = !Busy, ToolTip = L.T("Off: the tool leaves this controller alone.") };
             AutomationProperties.SetName(used, L.T("Use {0}", NameOf(s)));
             var texts = new StackPanel();
-            texts.Children.Add(new TextBlock { Text = NameOf(s) });
+            var name = new StackPanel { Orientation = Orientation.Horizontal };
+            name.Children.Add(new PadIcon { Kind = PadIcon.KindOf(s.Pad), Fill = Ui.Brush(s.Gone ? "Red" : s.Setup.Off ? "Muted" : "Text"), Margin = new Thickness(0, 0, 9, 0) });
+            name.Children.Add(new TextBlock { Text = NameOf(s) });
+            texts.Children.Add(name);
             var about = new List<string> { s.Gone ? L.T("unplugged") : s.Pad.IsPhone ? "Wi-Fi" : s.Pad.Wireless ? "Bluetooth" : "USB" };
             if (s.Battery >= 0) about.Add(L.T("battery {0}%", s.Battery));
             about.Add(s.Setup.Off ? L.T("left alone") : L.T("profile “{0}”", s.Setup.Profile));
@@ -435,11 +438,11 @@ namespace MoreBetter
         void ShowDots()
         {
             if (!Several || padTabs == null) return;
-            foreach (var s in seats.Where(x => x.Dot != null))
+            foreach (var s in seats.Where(x => x.Icon != null))
             {
                 Pad p;
                 bool pressed = s.Slot >= 0 && ReadSlot(s.Slot, out p) && p.Held().Count > 0;
-                s.Dot.Fill = Ui.Brush(pressed ? "Text" : s.Slot < 0 ? "Red" : s.Host != null ? "Accent" : "Muted");
+                s.Icon.Fill = Ui.Brush(pressed ? "Text" : s.Slot < 0 ? "Red" : s.Host != null ? "Accent" : "Muted");
             }
         }
     }

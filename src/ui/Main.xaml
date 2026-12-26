@@ -61,7 +61,7 @@
           <StackPanel>
             <DockPanel>
               <StackPanel x:Name="PadState" Orientation="Horizontal" DockPanel.Dock="Right">
-                <Ellipse x:Name="PadDot" Width="8" Height="8" Margin="0,1,7,0"/>
+                <g:PadIcon x:Name="PadIcon" Margin="0,0,8,0"/>
                 <TextBlock x:Name="PadText" Foreground="{StaticResource Muted}" FontSize="12.5"/>
                 <Button x:Name="LeaveHere" Style="{StaticResource IconButton}" Width="26" Height="26" Margin="6,-5,-6,-5" Tag="&#xE7E8;" Visibility="Collapsed"/>
               </StackPanel>

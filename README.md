@@ -64,10 +64,10 @@ The website shows it in pictures for your controller: [Xbox](https://xamel17.git
 
 ### Your controllers
 
-- Several controllers at the same time, each with its own profile and its own virtual controller
+- Several controllers at the same time, each with its own profile and its own virtual controller. A small icon next to each name tells an Xbox one, a PlayStation one, a Switch one and a phone apart
 - Two controllers that play as one: a friend helps you, or you hold one in each hand
 - Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
-- A phone as a controller: it opens a page with a QR code, nothing to install. For a friend without a controller, or as eight more buttons next to yours
+- A phone as a controller: it opens a page with a QR code, nothing to install. For a friend without a controller, or as eight more buttons next to yours. Its buttons can be moved and resized, and its gyroscope aims or steers
 - Joy-Con connected over Bluetooth from the tool, with one button
 - A button that disconnects a Bluetooth controller. It can also turn off by itself when it is not used, or when you click Stop
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
@@ -160,13 +160,27 @@ Up to four phones can play, each one as its own controller with its own profile.
 
 A phone looks like the controller that games see. Choose PS4 or PS5 in "Controller seen by games", and the phone gets the PlayStation symbols and a Touchpad button. The drawing in the tool changes too. A real controller keeps its own drawing.
 
-An Android phone vibrates with the game when the page is open in Chrome. Touch its screen once first, and check that it is not in silent mode. No iPhone lets a page do that, and neither does Firefox: the edges of the screen light up instead, stronger or weaker like the vibration. The Triggers tab says which one applies to yours, and its Test button tries it.
+The rest is in the Settings of the page, on the phone:
 
-The page is made by the tool and stays in your home: nothing goes through the internet, and no account is needed. The code holds a key, so only those who scanned it can play. "Change the code" sends everyone away. The page is not encrypted, so use it at home rather than on a public Wi-Fi. When the switch is off, the tool listens to nothing.
+**Move the buttons.** Drag a button to move it, pinch it or use the slider to change its size. "Put them back" returns to the usual places. The tool keeps them for each phone, with separate places for the controller and for the eight buttons, held sideways or upright.
+
+![Moving the buttons on the phone](phone-edit.png)
+
+**Gyroscope.** Turn the phone to aim, to steer, or to move the mouse: its use is chosen in the Motion tab, like for any controller, and a phone in three dimensions follows yours there. Browsers only share movements with a protected page, so the phone then opens one from the [website of the tool](https://xamel17.github.io/DS4-Windows-More-Better/phone.html). It asks if this page may reach the devices of your network: choose Allow, that is how it finds your PC. This works with recent versions of Chrome, Edge and Brave. The website only gives a small page that looks for the PC. The code and what you play are never sent to it.
+
+On an iPhone, with Firefox, or without internet, the PC shows its own protected page instead. The browser gives a warning, because the certificate comes from your PC and not from a website: choose Advanced, then Continue (on an iPhone: Show Details, then visit this website).
+
+When the gyroscope is on but nothing arrives, the phone says so in orange, and the Motion tab too, with what to do. Brave blocks the sensors at first: open its Settings, then Site settings, then Motion sensors, and turn them on.
+
+![The Motion tab with the gyroscope of a phone](phone-motion.png)
+
+**Vibration.** An Android phone vibrates with the game when the page is open in Chrome. If the Test button of the Settings does nothing, take the phone out of silent mode, and raise "Media vibration" in its sound settings: pages use that one. No iPhone lets a page vibrate, and neither does Firefox. The speaker can hum instead, and the edges of the screen light up, stronger or weaker like the vibration.
+
+What you play goes from the phone to the PC, never through the internet, and no account is needed. The code holds a key, so only those who scanned it can play. "Change the code" sends everyone away. Only the page of the PC is encrypted from end to end, so play at home rather than on a public Wi-Fi. When the switch is off, the tool listens to nothing.
 
 If the page doesn't open, the PC may be on several networks: try "Another address". Some routers also keep the devices of a guest Wi-Fi apart.
 
-A touch screen is not as quick or as precise as a real controller, and its delay depends on the Wi-Fi: the phone shows it in milliseconds. The movements of the phone are not read.
+A touch screen is not as quick or as precise as a real controller, and its delay is mostly the Wi-Fi: the tool itself takes less than a millisecond. The phone shows it, and so does [Response time](#response-time). To lower it, use the 5 GHz network of your box and plug the PC in with a network cable, or turn on the mobile hotspot of Windows and connect the phone to it.
 
 ### PS4 and PS5
 
@@ -199,7 +213,7 @@ PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
 Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet.
 
-One real phone has connected to the tool so far. The rest of the phone page, vibration included, has only been tested in browsers on a PC, with several simulated fingers and a simulated game, so tell me what is wrong with yours.
+Several real phones have connected at the same time, and the gyroscope works on a real Android phone. The page opened from the website, the vibration and the places of the buttons have only been tested in Edge and Brave on a PC, with simulated fingers, movements and a simulated game. The page for iPhones has not been opened on a real one yet, so tell me what is wrong with yours.
 
 The test page and the ready-made settings have been tested with a simulated controller.
 
@@ -386,7 +400,7 @@ What your hands do is counted, not what turbo and macros send. Each controller h
 
 ## Response time
 
-In the Controllers tab, Response time shows one number, live: the average time between a press and the moment the game receives it. It adds half the time between two messages of the controller to the time taken by the tool. What happens inside the controller, in the game and on the screen can't be measured from there.
+In the Controllers tab, Response time shows one number, live: the average time between a press and the moment the game receives it. It adds half the time between two messages of the controller to the time taken by the tool. What happens inside the controller, in the game and on the screen can't be measured from there. For a phone, its page measures the way through the Wi-Fi.
 
 The tool itself has nothing to set. It looks at the controller about twice per millisecond, and PS4, PS5 and Switch ones wake it up as soon as they send something. On the development PC it adds 0.3 ms on average with an Xbox controller, and less than 0.1 ms with the others, measured with simulated ones.
 

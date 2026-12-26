@@ -19,18 +19,18 @@ namespace MoreBetter
         sealed class FakePhone : IDisposable
         {
             readonly TcpClient line = new TcpClient();
-            readonly NetworkStream stream;
+            readonly Stream stream;
             readonly object gate = new object();
             readonly List<string> said = new List<string>();
             public volatile int Closed; // the code of the server, -1 when the line was cut
             public string Head = "";
 
-            public FakePhone(int port, string key, string id, string origin = null, bool hello = true)
+            public FakePhone(int port, string key, string id, string origin = null, bool hello = true, bool safe = false)
             {
                 line.Connect(IPAddress.Loopback, port);
-                stream = line.GetStream();
+                stream = safe ? Trusting(line.GetStream()) : line.GetStream();
                 var host = "127.0.0.1:" + port;
-                Write(Encoding.ASCII.GetBytes("GET /play HTTP/1.1\r\nHost: " + host + "\r\nOrigin: " + (origin ?? "http://" + host) + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"));
+                Write(Encoding.ASCII.GetBytes("GET /play HTTP/1.1\r\nHost: " + host + "\r\nOrigin: " + (origin ?? (safe ? "https://" : "http://") + host) + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"));
                 var head = new List<byte>();
                 for (int b; !Encoding.ASCII.GetString(head.ToArray()).EndsWith("\r\n\r\n") && (b = stream.ReadByte()) >= 0; ) head.Add((byte)b);
                 Head = Encoding.ASCII.GetString(head.ToArray());
@@ -65,7 +65,7 @@ namespace MoreBetter
             {
                 var data = Encoding.UTF8.GetBytes(text);
                 var mask = new byte[] { 7, 99, 200, 31 };
-                Write(new byte[] { 0x81, (byte)(0x80 | data.Length) }.Concat(mask).Concat(data.Select((b, i) => (byte)(b ^ mask[i & 3]))).ToArray());
+                Write((data.Length < 126 ? new byte[] { 0x81, (byte)(0x80 | data.Length) } : new byte[] { 0x81, 0xFE, (byte)(data.Length >> 8), (byte)data.Length }).Concat(mask).Concat(data.Select((b, i) => (byte)(b ^ mask[i & 3]))).ToArray());
             }
             public void Raw(params byte[] data) { Write(data); }
             public void Hold(int buttons, int lt = 0, int rt = 0, int lx = 0, int ly = 0, int rx = 0, int ry = 0, int extra = 0) { Say(string.Join(",", "s", buttons, lt, rt, lx, ly, rx, ry, extra)); }
@@ -75,13 +75,21 @@ namespace MoreBetter
             public void Dispose() { line.Close(); }
         }
 
-        static string Fetch(int port, string request)
+        // As a browser does once its owner accepted the certificate.
+        static Stream Trusting(Stream plain)
+        {
+            var s = new System.Net.Security.SslStream(plain, false, (who, papers, chain, wrong) => true);
+            s.AuthenticateAsClient("127.0.0.1", null, System.Security.Authentication.SslProtocols.Tls12, false);
+            return s;
+        }
+
+        static string Fetch(int port, string request, bool safe = false)
         {
             using (var c = new TcpClient())
             {
                 c.Connect(IPAddress.Loopback, port);
                 c.ReceiveTimeout = 8000;
-                var s = c.GetStream();
+                var s = safe ? Trusting(c.GetStream()) : c.GetStream();
                 var data = Encoding.ASCII.GetBytes(request);
                 s.Write(data, 0, data.Length);
                 try { return new StreamReader(s, Encoding.UTF8).ReadToEnd(); }
@@ -193,6 +201,8 @@ namespace MoreBetter
                 Check(Await(() => last.Closed != 0) && shut && phones.List().Count == 0, "stopped: nothing answers any more");
                 Check(phones.Start(IPAddress.Loopback, key), "and starts again");
 
+                PhoneExtras(phones, key, host = "127.0.0.1:" + phones.Port);
+
                 // How long a press takes to arrive.
                 using (var p = new FakePhone(phones.Port, key, "one"))
                 {
@@ -210,6 +220,151 @@ namespace MoreBetter
                     Check(worst < 60, "200 presses read, the slowest in " + worst.ToString("0.0") + " ms");
                 }
             }
+        }
+
+        static void PhoneExtras(Phones phones, string key, string host)
+        {
+            int port = phones.Port;
+            Pad pad;
+            using (var p = new FakePhone(port, key, "one"))
+            {
+                Check(Await(() => phones.List().Count == 1) && phones.Motion(101) == null, "its gyroscope is off");
+                p.Say("g,100,-200,300,0,8192,-5");
+                Check(Await(() => phones.Motion(101) != null), "its movements arrive");
+                var s = new Senses();
+                pad = new Pad();
+                s.Read(0, ref pad, phones.Motion(101), true);
+                Check(s.HasMotion && Math.Abs(s.Pitch - 6.1) < .1 && Math.Abs(s.Yaw + 12.2) < .1 && Math.Abs(s.Roll - 18.3) < .1 && s.G[1] == 1 && s.Count == 0, "in the right units, and without any finger on a touchpad");
+                var same = phones.Motion(101);
+                Check(same == phones.Motion(101), "nothing new: the same ones");
+                foreach (var bad in new[] { "g,1", "g,a,0,0,0,0,0", "g,1,2,3,4,5,6,7" }) p.Say(bad);
+                p.Say("g,99999,0,0,0,8192,0");
+                Check(Await(() => phones.Motion(101) != same) && BitConverter.ToInt16(phones.Motion(101), 12) == 32767, "nonsense is left out, too fast is held back");
+                p.Say("g");
+                Check(Await(() => phones.Motion(101) == null), "turned off on the phone");
+                p.Say("g,1,2,3,0,8192,0");
+                Await(() => phones.Motion(101) != null);
+                Thread.Sleep(1100);
+                Check(phones.Motion(101) == null, "silent for a second: no movement stays");
+
+                Check(phones.DelayOf(101) < 0 && phones.BrowserOf(101) == "", "nothing known yet about its delay and its browser");
+                p.Say("d,123"); p.Say("u,Chrome <b>Android|412x915");
+                Check(Await(() => phones.DelayOf(101) == 12.3 && phones.BrowserOf(101) == "Chrome bAndroid"), "then told by its page");
+
+                long at = phones.BeatOf(101).At;
+                p.Say("s,1,0,0,0,0,0,0,0\ns,0,0,0,0,0,0,0,0");
+                Check(Await(() => phones.TryRead(101, out pad) && pad.IsDown(Btn.A), 200), "a press and its release that arrive together: seen all the same");
+                Check(Await(() => phones.TryRead(101, out pad) && !pad.IsDown(Btn.A), 200) && phones.BeatOf(101).At != at, "and let go at once after that");
+
+                // Where its buttons are.
+                string kept = null;
+                phones.Arranged += (id, about, places) => kept = id + " " + places;
+                p.Say("l,{\"pad\":{\"LT\":[0.25,1.5,9],\"<b>\":[0,0,1],\"A\":[1,2],\"B\":\"x\",\"face\":[0.123456,0,1]},\"other\":{\"A\":[0,0,1]}}");
+                Check(Await(() => kept != null) && kept == "one {\"pad\":{\"LT\":[0.25,1,3],\"face\":[0.1235,0,1]}}", "the places of its buttons, cleaned: " + kept);
+                kept = null;
+                p.Say("l,nonsense"); p.Say("l,[1]"); p.Say("l,");
+                p.Say("t1");
+                Check(Await(() => p.Last("t") == "t1") && kept == null, "nonsense is not kept");
+                phones.LookOf = (id, about) => id == "one" ? "{\"pad\":{}}" : null;
+                p.Say("u,Edge");
+                Check(Await(() => p.Last("l") == "l,{\"pad\":{}}"), "given back to a phone that says who it is");
+            }
+            var setup = new PhoneSetup();
+            setup.Keep("a", "Chrome", "1"); setup.Keep("b", "Safari", "2"); setup.Keep("a", "Chrome", "3");
+            Check(setup.Looks.Count == 2 && setup.LookOf("a", "") == "3" && setup.LookOf("new", "Safari") == "2" && setup.LookOf("new", "Edge") == null && setup.LookOf("new", "") == null, "kept for each phone, and lent to one of the same make");
+            for (int i = 0; i < 40; i++) setup.Keep("n" + i, "", "{}");
+            Check(setup.Looks.Count == 16, "not for ever");
+            setup.Looks[3].Places = "junk"; setup.Looks[4] = null;
+            setup.Repair();
+            Check(setup.Looks.Count == 14, "a damaged file is repaired");
+            Await(() => phones.List().Count == 0);
+
+            // The protected page, at the same address.
+            var page = Fetch(port, "GET / HTTP/1.1\r\nHost: " + host + "\r\n\r\n", true);
+            Check(page.StartsWith("HTTP/1.1 200") && page.EndsWith("<p>page</p>"), "the protected page, on the same port");
+            Check(Fetch(port, "GET /ok HTTP/1.1\r\nHost: " + host + "\r\n\r\n", true).StartsWith("HTTP/1.1 200"), "the plain one can check that it opens");
+            using (var p = new FakePhone(port, key, "two", null, true, true))
+            {
+                Check(Await(() => phones.List().Count == 1), "a phone plays through it");
+                p.Hold(Btn.B);
+                int slot = phones.List()[0].Slot;
+                Check(Await(() => phones.TryRead(slot, out pad) && pad.IsDown(Btn.B)), "its buttons too");
+                phones.Rumble(slot, 9, 8);
+                Check(Await(() => p.Last("v") == "v,9,8"), "and it vibrates");
+            }
+            Await(() => phones.List().Count == 0);
+            using (var p = new FakePhone(port, key, "two", "http://" + host, true, true)) Check(p.Head.StartsWith("HTTP/1.1 404"), "not from the plain page");
+            // The site of the tool finds the PC, checks that it knows the code, then plays without another certificate.
+            Func<string, string> asked = from => Fetch(port, "GET / HTTP/1.1\r\nHost: " + host + "\r\n" + (from.Length > 0 ? "Origin: " + from + "\r\n" : "") + "\r\n");
+            var shown = asked(Phones.Site);
+            var body0 = shown.Substring(shown.IndexOf("\r\n\r\n") + 4);
+            string proof;
+            using (var mac = new System.Security.Cryptography.HMACSHA256(Encoding.ASCII.GetBytes(key))) proof = string.Concat(mac.ComputeHash(Encoding.UTF8.GetBytes(body0)).Select(b => b.ToString("x2")));
+            Check(shown.Contains("Access-Control-Allow-Origin: " + Phones.Site + "\r\n") && shown.Contains("\r\nProof: " + proof + "\r\n"), "the site of the tool may read the page, which proves that this PC knows the code");
+            Check(!asked("https://evil.example").Contains("Access-Control") && !asked("").Contains("Proof"), "no other site may");
+            using (var p = new FakePhone(port, key, "seven", Phones.Site))
+            {
+                Check(Await(() => phones.List().Count == 1), "a phone comes through the site, on the plain line");
+                int slot = phones.List()[0].Slot;
+                foreach (var word in new[] { "m,9", "m,", "m,1x" }) p.Say(word);
+                p.Say("m,1");
+                Check(Await(() => phones.MuteOf(slot) == Phones.Blocked), "it says that its browser blocks the gyroscope");
+                p.Say("m,0");
+                Check(Await(() => phones.MuteOf(slot) == 0), "then that all is well");
+            }
+            Await(() => phones.List().Count == 0);
+            using (var broken = new TcpClient()) { broken.Connect(IPAddress.Loopback, port); broken.GetStream().Write(new byte[] { 0x16, 3, 1, 0, 2, 9, 9 }, 0, 7); }
+            var papers = Path.Combine(Path.GetTempPath(), "more-better-papers-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(papers);
+            var first = PhonePapers.Of(papers, () => new List<string> { "192.168.1.24" });
+            var again = PhonePapers.Of(papers, () => { throw new InvalidOperationException(); });
+            Check(first.Thumbprint == again.Thumbprint && again.HasPrivateKey && (first.NotAfter - first.NotBefore).TotalDays < 825, "the same certificate the next time");
+            File.WriteAllBytes(Path.Combine(papers, "phone.pfx"), new byte[50]);
+            Check(PhonePapers.Of(papers, () => new List<string>()).Thumbprint != first.Thumbprint, "another one when its file is damaged");
+            Directory.Delete(papers, true);
+
+            // Without a WebSocket: an endless answer, and requests.
+            Func<string, string, string, string> post = (path, body, from) => Fetch(port, "POST " + path + " HTTP/1.1\r\nHost: " + host + "\r\nOrigin: " + from + "\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n" + body, true);
+            Check(post("/listen", "hello " + key + " x", "https://evil.example").StartsWith("HTTP/1.1 400"), "requests of another page are refused");
+            Check(post("/listen", "hello WRONG x", "https://" + host).Contains("x,4001"), "and those without the right code");
+            using (var c = new TcpClient())
+            {
+                c.Connect(IPAddress.Loopback, port);
+                var s = Trusting(c.GetStream());
+                var ask = Encoding.ASCII.GetBytes("POST /listen HTTP/1.1\r\nHost: " + host + "\r\nOrigin: https://" + host + "\r\nContent-Length: 18\r\n\r\nhello " + key + " ");
+                s.Write(ask.Concat(new[] { (byte)'z' }).ToArray(), 0, ask.Length + 1);
+                var heard = new StringBuilder();
+                new Thread(() => { try { for (int b; (b = s.ReadByte()) >= 0; ) lock (heard) heard.Append((char)b); } catch (IOException) { } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
+                Func<string> all = () => { lock (heard) return heard.ToString(); };
+                Check(Await(() => all().Contains("k,")) && Await(() => phones.List().Count == 1), "a phone that only asks and answers");
+                var pass = System.Text.RegularExpressions.Regex.Match(all(), "k,([0-9a-f]{32})").Groups[1].Value;
+                int slot = phones.List()[0].Slot;
+                using (var line = new TcpClient())
+                {
+                    line.Connect(IPAddress.Loopback, port);
+                    var t = Trusting(line.GetStream());
+                    var reader = new StreamReader(t, Encoding.ASCII);
+                    Func<string, string> say = body =>
+                    {
+                        var data = Encoding.ASCII.GetBytes("POST /say/" + pass + " HTTP/1.1\r\nHost: " + host + "\r\nOrigin: https://" + host + "\r\nContent-Length: " + body.Length + "\r\n\r\n" + body);
+                        t.Write(data, 0, data.Length);
+                        var answer = reader.ReadLine();
+                        while (reader.ReadLine() != "") { }
+                        return answer;
+                    };
+                    Check(say("s,1,0,0,0,0,0,0,0\ng,5,0,0,0,8192,0") == "HTTP/1.1 204 No Content" && phones.TryRead(slot, out pad) && pad.IsDown(Btn.A) && phones.Motion(slot) != null, "presses and movements in one request");
+                    var clock = Stopwatch.StartNew();
+                    for (int i = 0; i < 50; i++) say("s,0,0,0," + i + ",0,0,0,0");
+                    Check(phones.TryRead(slot, out pad) && pad.LX == 49 && clock.ElapsedMilliseconds < 1500, "50 more on the same line in " + clock.ElapsedMilliseconds + " ms");
+                    phones.Rumble(slot, 7, 6);
+                    phones.Tell(slot, "{\"b\":2}");
+                    Check(Await(() => all().Contains("v,7,6") && all().Contains("{\"b\":2}")), "vibration and words come back");
+                    phones.TurnOff(slot);
+                    Check(Await(() => all().Contains("x,4003")) && phones.List().Count == 0, "sent away: told too");
+                    Check(say("s,1,0,0,0,0,0,0,0") == "HTTP/1.1 410 Gone", "and its pass is worth nothing any more");
+                }
+            }
+            Check(phones.List().Count == 0, "nobody left");
         }
 
         static void PhoneWindow(string folder)
@@ -340,6 +495,38 @@ namespace MoreBetter
             Pump(300);
             Check(!seen("HealthCard"), "no stick to look after");
 
+            // Its gyroscope, its response time, the places of its buttons.
+            Click(Find<RadioButton>(root, "TabMotion"));
+            Pump(300);
+            Func<string, FrameworkElement> part = name => All<FrameworkElement>(root).FirstOrDefault(x => x.Name == name);
+            Func<string, bool> there = name => part(name) != null && part(name).IsVisible;
+            Check(WaitFor(() => { one.Hold(0); return there("NoMotion") && ((TextBlock)part("NoMotionText")).Text.StartsWith("On the phone"); }) && there("GyroCard") && !there("ModelCard") && !there("TouchCard"), "its gyroscope is off: the page says where to turn it on");
+            int turns = 0;
+            one.Say("u,Brave Android|360x800"); one.Say("m,1");
+            Check(WaitFor(() => { one.Hold(0); return ((TextBlock)part("NoMotionText")).Text.StartsWith("The gyroscope of the phone is on, but Brave blocks"); }) && there("NoMotion"), "on, but its browser keeps the sensors: said here too");
+            one.Say("u,Samsung Internet Android|360x800"); one.Say("m,2");
+            Check(WaitFor(() => { one.Hold(0); return ((TextBlock)part("NoMotionText")).Text.Contains("no movement arrives"); }), "on, and nothing comes");
+            one.Say("m,0");
+            Check(WaitFor(() => { one.Say("g," + (++turns % 7) + ",0,0,0,5793,-5793"); return there("ModelCard") && !there("NoMotion"); }) && Labels.HeldMotion, "on: the phone in three dimensions");
+            var shown = All<PadModel>(root).Single();
+            WaitFor(() => { one.Say("g," + (++turns % 7) + ",0,0,0,5793,-5793"); one.Hold(1 << (int)Btn.A | 1 << (int)Btn.LB, 255, 0, 32767, 0); return shown.Lit >= 3; });
+            Check(shown.Kind == PadShape.Phone && shown.Lit == 3, "its buttons light up: " + shown.Kind + " " + shown.Lit);
+            Shoot(w, Path.Combine(folder, "7-motion.png"));
+            one.Hold(0);
+            Click(All<RadioButton>(root).Single(b => b.Name == "GyroStick"));
+            Check(WaitFor(() => { one.Say("g,0,-3000," + (++turns % 7) + ",0,5793,-5793"); one.Hold(0); return Math.Abs((int)game.Last.RX) > 3000; }), "turning the phone turns the stick: " + game.Last.RX);
+            Click(All<RadioButton>(root).Single(b => b.Name == "GyroGame"));
+            one.Say("g");
+            Click(Find<RadioButton>(root, "TabControllers"));
+            one.Say("d,64");
+            Check(WaitFor(() => { one.Hold(0); return text("PaceTotal").StartsWith("6") && text("PaceHelp").StartsWith("Measured live, from the phone"); }), "its response time: " + text("PaceTotal"));
+            Check(!seen("PaceRow"), "nothing to say about a quick network");
+            one.Say("d,300");
+            Check(WaitFor(() => { one.Hold(0); return seen("PaceRow") && text("PaceTip").StartsWith("Most of it is the Wi-Fi"); }), "but advice for a slow one");
+            one.Say("u,Chrome Android|400x800"); one.Say("l,{\"pad\":{\"LT\":[0.2,0.3,1.5]}}");
+            Check(WaitFor(() => { one.Hold(0); return w.Config.Phone.Looks.Count == 1; }) && File.ReadAllText(path).Contains("Chrome Android"), "the places of its buttons are kept with the settings");
+            Check(PadIcon.KindOf(pads.Phones.List()[0]) == "Phone" && Find<PadIcon>(root, "PadIcon").Kind == "Phone", "a small phone next to its name");
+
             int made;
             lock (outs) made = outs.Count;
             var second = new FakePhone(port, key, "two");
@@ -453,6 +640,11 @@ namespace MoreBetter
                 catch (FormatException) { }
                 Pad p;
                 var now = pads.Phones.TryRead(101, out p) ? string.Join(" ", p.Held()) + " LT" + p.LT + " RT" + p.RT + " L" + p.LX + "," + p.LY + " R" + p.RX + "," + p.RY + " | game: " + (game == null ? "-" : string.Join(" ", game.Last.Held())) : "nobody";
+                var m = pads.Phones.Motion(101);
+                if (m != null) now += " | turns " + string.Join(",", Enumerable.Range(0, 6).Select(i => BitConverter.ToInt16(m, 12 + 2 * i)));
+                now += " | " + pads.Phones.BrowserOf(101) + " | places " + (c.Phone.LookOf("x", "") ?? File.ReadAllText(Path.Combine(work, "config.json")).Contains("Places").ToString());
+                var show = Path.Combine(folder, "show.txt");
+                if (File.Exists(show)) { File.Delete(show); Click(Find<RadioButton>((FrameworkElement)w.Content, "TabMotion")); Pump(700); Picture((FrameworkElement)w.Content, Path.Combine(folder, "motion.png")); }
                 if (now != last) { last = now; File.AppendAllText(log, clock.ElapsedMilliseconds + " " + now + "\r\n"); }
             }
             w.Close();

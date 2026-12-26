@@ -28,6 +28,9 @@ namespace MoreBetter
         void BuildPhone()
         {
             pads.Phones.Touched += (slot, held) => raw.Hold(PhoneEars - slot, held, slot);
+            pads.Phones.Papers = () => PhonePapers.Of(services.Folder, services.PhoneAddresses);
+            pads.Phones.LookOf = (id, about) => config.Phone.LookOf(id, about);
+            pads.Phones.Arranged += (id, about, places) => Dispatcher.BeginInvoke(new Action(() => { config.Phone.Keep(id, about, places); SaveConfig(); }));
             usePhone = Option("UsePhone", on => UsePhone(on));
             Get<Button>("AllowPhone").Click += async (s, e) => await LetPhonesIn();
             Get<Button>("OtherAddress").Click += (s, e) => { phonePlace++; ShowPhone(); };
@@ -97,7 +100,10 @@ namespace MoreBetter
             var can = Seen != null && Seen.IsPhone ? pads.Phones.Shakes(Slot) : null;
             var said = Get<TextBlock>("PhoneShake");
             said.Visibility = can.HasValue ? Visibility.Visible : Visibility.Collapsed;
-            if (can.HasValue) said.Text = can.Value ? L.T("This phone vibrates through its browser. If you feel nothing, touch its screen once and check that it is not in silent mode.") : L.T("The browser of this phone can't vibrate: no iPhone can, and neither can Firefox. The edges of its screen light up instead. On Android, open the page with Chrome.");
+            if (!can.HasValue) return;
+            var browser = pads.Phones.BrowserOf(Slot);
+            said.Text = (browser.Length > 0 ? browser + ". " : "") + (can.Value ? L.T("This phone vibrates through its browser. If you feel nothing: touch its screen once, take it out of silent mode, and raise “Media vibration” in its sound settings.")
+                : L.T("The browser of this phone can't vibrate: no iPhone can, and neither can Firefox. It hums with its speaker and lights up the edges of its screen instead. On Android, open the page with Chrome."));
         }
 
         async void FindPlaces()
@@ -146,10 +152,21 @@ namespace MoreBetter
             {
                 { "waits", L.T("Looking for the PC…") }, { "start", L.T("Click Start on the PC") }, { "wrong", L.T("This code is no longer the right one. Scan the one shown on the PC again.") },
                 { "full", L.T("Four phones are already playing.") }, { "away", L.T("Disconnected from the PC.") }, { "again", L.T("Play again") }, { "turn", L.T("Turn the phone sideways to play.") },
-                { "whole", L.T("Full screen") }, { "pad", L.T("Controller") }, { "buttons", L.T("8 buttons") }, { "none", L.T("No action yet") }
+                { "whole", L.T("Full screen") }, { "pad", L.T("Controller") }, { "buttons", L.T("8 buttons") }, { "none", L.T("No action yet") }, { "more", L.T("Settings") }, { "close", L.T("Close") },
+                { "move", L.T("Move the buttons") }, { "moveHelp", L.T("Their place and their size, for this phone.") }, { "drag", L.T("Drag a button. Pinch it to change its size.") }, { "size", L.T("Size") }, { "reset", L.T("Put them back") }, { "done", L.T("Done") },
+                { "gyro", L.T("Gyroscope") }, { "gyroHelp", L.T("Aim or steer by turning the phone. What it does is chosen on the PC, in Motion. The sticks also answer a little sooner.") }, { "edit", L.T("Edit") }, { "on", L.T("Turn on") }, { "off", L.T("Turn off") },
+                { "gyroAsk", L.T("Browsers only share their movements with a protected page. Yours will show a warning, because this page comes from your PC and not from a website. Choose Advanced, then Continue.") },
+                { "gyroAskApple", L.T("Browsers only share their movements with a protected page. Yours will show a warning, because this page comes from your PC and not from a website. Choose Show Details, then visit this website.") },
+                { "next", L.T("Continue") }, { "cancel", L.T("Cancel") }, { "gyroTouch", L.T("Your phone wants a touch before it shares its movements.") },
+                { "gyroSite", L.T("The gyroscope needs a protected page: yours will open from the website of this tool. Your browser then asks if it may reach the devices of your network. Choose Allow, that is how it finds your PC. What you play goes from the phone to the PC, never through the internet.") },
+                { "mute", L.T("Gyroscope: nothing received") }, { "retry", L.T("Try again") }, { "refused", L.T("This browser was told not to share the movements of the phone. Close this page, open it again, then choose Allow.") }, { "noGyro", L.T("This phone has no gyroscope. Everything else works.") },
+                { "blocked", string.Join("\n", L.T("{0} blocks the motion sensors: the PC receives no movement."), L.T("1. Open the menu of {0}, then Settings."), L.T("2. Touch Site settings, then Motion sensors, and turn them on."), L.T("3. Come back here and touch Try again.")) },
+                { "nothing", L.T("No movement comes from this phone. Its browser may keep the motion sensors for itself: look at the settings for sites, or open this page with Chrome.") },
+                { "vibration", L.T("Vibration") }, { "test", L.T("Test") }, { "shakes", L.T("Nothing felt? Take the phone out of silent mode, and raise “Media vibration” in its sound settings.") },
+                { "still", L.T("This browser can't make the phone vibrate. No iPhone can, on Android use Chrome.") }, { "hum", L.T("Hum with the speaker instead") }, { "slow", L.T("Slow Wi-Fi") }
             };
             bool bright = accent.R * .3 + accent.G * .59 + accent.B * .11 > 128;
-            pads.Phones.Page = page.Replace("{{lang}}", L.Language).Replace("{{accent}}", "#" + accent.ToString().Substring(3)).Replace("{{on}}", bright ? "#08130D" : "#FFFFFF").Replace("{{texts}}", new JavaScriptSerializer().Serialize(texts));
+            pads.Phones.Page = page.Replace("{{lang}}", L.Language).Replace("{{accent}}", "#" + accent.ToString().Substring(3)).Replace("{{on}}", bright ? "#08130D" : "#FFFFFF").Replace("{{site}}", Phones.SitePage).Replace("{{texts}}", new JavaScriptSerializer().Serialize(texts));
             if (pads.Phones.Icon.Length > 0) return;
             using (var s = GetType().Assembly.GetManifestResourceStream("app.ico"))
             using (var made = new MemoryStream())

@@ -322,6 +322,10 @@ namespace MoreBetter
             Click(Find<RadioButton>(root, "TabControllers"));
             Pump(50);
             Check(Find<StackPanel>(root, "PadRows").Children.Count == 3 && Find<FrameworkElement>(root, "PadPlaces").IsVisible, "options: one line for each");
+            Func<string, string> icons = name => string.Join(" ", All<PadIcon>(Find<FrameworkElement>(root, name)).Select(i => i.Kind));
+            Check(icons("PadTabs") == "Xbox Xbox PlayStation" && icons("PadRows") == icons("PadTabs") && Find<PadIcon>(root, "PadIcon").Kind == "PlayStation", "each with its own small drawing: " + icons("PadTabs"));
+            Func<int, int, int, string> iconOf = (slot, vid, pid) => PadIcon.KindOf(new PadInfo { Slot = slot, Vid = vid, Pid = pid });
+            Check(iconOf(4, Models.Nintendo, Models.SwitchPro) == "Pair" && iconOf(4, Models.Nintendo, Models.LeftJoyCon) == "Left" && iconOf(4, Models.Nintendo, Models.RightJoyCon) == "Right" && iconOf(KeyPad.Slot, 0, 0) == "Keys" && iconOf(Phones.FirstSlot, 0, 0) == "Phone", "the others too");
             Shoot(w, Path.Combine(folder, "2-options.png"));
 
             var p1 = w.Config.Profiles.First(p => p.Name == "One");

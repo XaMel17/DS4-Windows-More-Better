@@ -15,7 +15,7 @@ namespace MoreBetter
         public event Action<bool> ServerAsked, KeepAsked, DirectAsked;
         public event Action<double> Measured;
 
-        enum From { Nobody, Sony, GameSir, Other }
+        enum From { Nobody, Sony, GameSir, Phone, Other }
 
         static readonly Btn[] Holds = { Btn.LT, Btn.RT, Btn.LB, Btn.RB, Btn.L3, Btn.R3, Btn.A, Btn.B, Btn.X, Btn.Y, Btn.Up, Btn.Down, Btn.Left, Btn.Right, Btn.Touchpad };
         readonly RadioButton[] uses, whens, touches, sides, ways, wheels, touchSides;
@@ -29,7 +29,7 @@ namespace MoreBetter
         TouchSettings touch = new TouchSettings();
         bool filling, open, received, found, kept, measured, measuring, waiting, fits, installed, nexus;
         From from;
-        bool touchpad = true;
+        bool touchpad = true, moves;
         DirectGyro.Step step;
 
         T Get<T>(string name) where T : class
@@ -207,7 +207,7 @@ namespace MoreBetter
         void FillSource()
         {
             bool other = from == From.Other, gameSir = from == From.GameSir, ready = received && gameSir;
-            Shown(Get<FrameworkElement>("NoMotion"), other);
+            Shown(Get<FrameworkElement>("NoMotion"), other || from == From.Phone && !moves);
             FillDirect(gameSir);
             Shown(Get<FrameworkElement>("Nexus"), gameSir && step == DirectGyro.Step.Off && (!fits || nexus || ready));
             Shown(Get<FrameworkElement>("GyroCard"), !other);
@@ -248,31 +248,39 @@ namespace MoreBetter
             Shown(Get<FrameworkElement>("RemoveService"), installed && !waiting);
         }
 
-        public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off, double time, Pad input, ICollection<string> rear, ICollection<string> has, System.Windows.Media.Color? light)
+        public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off, double time, Pad input, ICollection<string> rear, ICollection<string> has, System.Windows.Media.Color? light, int mute, string browser)
         {
-            var now = pad == null ? From.Nobody : pad.IsReadHere ? From.Sony : pad.IsGameSir ? From.GameSir : From.Other;
+            var now = pad == null ? From.Nobody : pad.IsPhone ? From.Phone : pad.IsReadHere ? From.Sony : pad.IsGameSir ? From.GameSir : From.Other;
             bool heard = mouse.Received, there = direct.Installed, fit = DirectGyro.Fits(pad) || pad == null && fits, touches = pad == null || pad.IsPlayStation && pad.Pid != Models.DualShock3;
             var at = direct.Now;
-            if (at != step || there != installed || fit != fits || now != from || heard != received || mouseFound != found || mouseKept != kept || touches != touchpad)
+            if (at != step || there != installed || fit != fits || now != from || heard != received || mouseFound != found || mouseKept != kept || touches != touchpad || s.HasMotion != moves)
             {
                 if (now != from || !heard) measuring = false;
-                step = at; installed = there; fits = fit; from = now; received = heard; found = mouseFound; kept = mouseKept; touchpad = touches;
+                step = at; installed = there; fits = fit; from = now; received = heard; found = mouseFound; kept = mouseKept; touchpad = touches; moves = s.HasMotion;
                 Fill();
             }
-            var about = pad != null && pad.Vid == Models.Microsoft ? L.T("The Xbox controllers made by Microsoft have no gyroscope.") : L.T("This controller doesn't send its movements to the PC.");
+            var about = from == From.Phone ? AboutPhone(mute, browser.Contains(" ") ? browser.Substring(0, browser.LastIndexOf(' ')) : browser) : pad != null && pad.Vid == Models.Microsoft ? L.T("The Xbox controllers made by Microsoft have no gyroscope.") : L.T("This controller doesn't send its movements to the PC.");
             var box = Get<TextBlock>("NoMotionText");
             if (box.Text != about) box.Text = about;
             bool live = step == DirectGyro.Step.Live;
             bool moving = s.HasMotion && from != From.Other;
             Shown(Get<FrameworkElement>("ModelCard"), moving);
-            if (moving) Model.Show(time, s, input, rear, has, pad == null ? PadShape.Xbox : pad.Shape, light);
+            if (moving) Model.Show(time, s, input, rear, has, pad == null ? PadShape.Xbox : pad.IsPhone ? PadShape.Phone : pad.Shape, light);
             var text = from == From.GameSir && !live ? (heard ? L.T("Turning {0}° per second", Math.Round(Math.Sqrt(s.Yaw * s.Yaw + s.Pitch * s.Pitch))) : "")
-                : from != From.Sony && !live ? "" : !s.HasMotion ? L.T("No movement received from this controller.")
+                : from == From.Phone && !moves || from != From.Sony && from != From.Phone && !live ? "" : !s.HasMotion ? L.T("No movement received from this controller.")
                 : L.T("Turning {0}° per second, leaning {1}°, front {2}°", Math.Round(Math.Abs(s.Yaw)), Math.Round(s.LeanRight), Math.Round(s.LeanUp));
             if (text.Length > 0 && gyro.Use == GyroUse.Wheel && gyro.Angle > GyroSettings.Upright) text = L.T("Wheel at {0}°", Math.Round(s.Wheel));
             if (off && text.Length > 0) text = L.T("Turned off by a rule.") + " " + text;
             if (this.live.Text != text) this.live.Text = text;
             Shown(this.live, text.Length > 0);
+        }
+
+        static string AboutPhone(int mute, string browser)
+        {
+            return mute == Phones.Blocked ? L.T("The gyroscope of the phone is on, but {0} blocks the motion sensors. In the settings of {0}, open Site settings, then Motion sensors, and turn them on. Then touch Try again on the phone.", browser)
+                : mute == Phones.Nothing ? L.T("The gyroscope of the phone is on, but no movement arrives. Its browser may keep the motion sensors for itself: try Chrome.")
+                : mute == Phones.NoGyro ? L.T("This phone has no gyroscope. Everything else works.")
+                : L.T("On the phone, touch Settings, then turn on its gyroscope. The page then explains what to do.");
         }
 
         public void ShowServer(bool on) { Get<CheckBox>("Server").IsChecked = on; }

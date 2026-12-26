@@ -9,7 +9,7 @@ namespace MoreBetter
     // The response time, in the options: one number, and the one thing that would make it smaller.
     public partial class MainWindow
     {
-        const double HalfRate = 700, SpeedCheckMs = 5000;
+        const double HalfRate = 700, SpeedCheckMs = 5000, SlowAir = 12;
         internal static int StartingMs = 2000;
         CheckBox fastResponse;
         string timedUnit = "";
@@ -57,9 +57,12 @@ namespace MoreBetter
             var pad = Seen;
             TimeCable(pad);
             var h = host;
-            double rate = h != null ? h.Rate : 0, total = h == null ? -1 : Reaction(rate, interval, Simple ? 0 : h.Delay);
+            bool phone = pad != null && pad.IsPhone;
+            double rate = h != null ? h.Rate : 0, air = phone ? pads.Phones.DelayOf(Slot) : -1;
+            double total = h == null ? -1 : phone ? (air < 0 ? -1 : air + Math.Max(0, h.Delay)) : Reaction(rate, interval, Simple ? 0 : h.Delay);
             Get<TextBlock>("PaceTotal").Text = total < 0 ? "-" : Number(total) + " ms";
             Get<TextBlock>("PaceHelp").Text = pad == null ? L.T("Not plugged in") : h == null ? L.T("Start the tool to measure it.")
+                : phone ? L.T("Measured live, from the phone to the game. The game itself and the screen add their own.")
                 : total < 0 ? L.T("Turn a stick in circles for a few seconds to measure it.") : L.T("Measured live, from the controller to the game. The game itself and the screen add their own.");
 
             string act;
@@ -79,6 +82,7 @@ namespace MoreBetter
             act = "";
             if (speedTurning) return L.T("One moment: the controller goes off, then comes back.");
             if (pad == null) return "";
+            if (pad.IsPhone) return pads.Phones.DelayOf(Slot) < SlowAir ? "" : L.T("Most of it is the Wi-Fi. The 5 GHz network of your box helps, and so does this PC on a network cable. Or turn on the mobile hotspot of Windows and connect the phone to it: nothing stands between them any more.");
             if (pad.IsGameSir && Models.IsG7Pro(pad.Pid))
             {
                 if (DirectGyro.InXboxMode(pad) && config.DirectGyro)

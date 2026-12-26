@@ -18,7 +18,16 @@ namespace MoreBetter
             ShareWindow(folder);
         }
 
-        static string Whole(Profile p) { return new JavaScriptSerializer().Serialize(p); }
+        // Windows doesn't always give the fields in the same order.
+        static string Whole(Profile p) { return Sorted(new JavaScriptSerializer().DeserializeObject(new JavaScriptSerializer().Serialize(p))); }
+
+        static string Sorted(object v)
+        {
+            var fields = v as Dictionary<string, object>;
+            var list = v as object[];
+            return fields != null ? "{" + string.Join(",", fields.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => new JavaScriptSerializer().Serialize(f.Key) + ":" + Sorted(f.Value))) + "}"
+                : list != null ? "[" + string.Join(",", list.Select(Sorted)) + "]" : new JavaScriptSerializer().Serialize(v);
+        }
 
         static string Refused(string code) { try { ShareCode.Read(code); return ""; } catch (FormatException e) { return e.Message; } }
 

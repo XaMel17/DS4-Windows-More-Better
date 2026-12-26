@@ -12,7 +12,7 @@ using System.Windows.Media.Media3D;
 
 namespace MoreBetter
 {
-    public enum PadShape { Xbox, PlayStation, JoyCons, LeftJoyCon, RightJoyCon }
+    public enum PadShape { Xbox, PlayStation, JoyCons, LeftJoyCon, RightJoyCon, Phone }
 
     // Which way the controller is held. The gyroscope gives the quick part, gravity keeps it upright.
     public sealed class Attitude
@@ -85,10 +85,10 @@ namespace MoreBetter
     }
 
     // The controller in three dimensions: it turns, leans and presses its buttons like the one in your hands.
-    // The shapes are in ui\xbox.pad and ui\ps5.pad, their authors are in the README.
-    public class PadModel : Border
+    // The shapes are in ui\xbox.pad and ui\ps5.pad, their authors are in the README. The phone is made in PhoneModel.cs.
+    public partial class PadModel : Border
     {
-        const double FieldOfView = 26, BackMs = 70, StickLean = 18, TriggerTurn = 16;
+        const double FieldOfView = 26, BackMs = 70, StickLean = 18, TriggerTurn = 16, KnobMove = 10;
 
         class Piece
         {
@@ -99,7 +99,7 @@ namespace MoreBetter
             public TranslateTransform3D Push;
             public Vector3D Down;
             public AxisAngleRotation3D Lean;
-            public bool Lit;
+            public bool Lit, Slides;
         }
 
         sealed class Look
@@ -107,6 +107,9 @@ namespace MoreBetter
             public readonly Model3DGroup Group = new Model3DGroup();
             public readonly List<Piece> Pieces = new List<Piece>(), Lights = new List<Piece>();
             public readonly Dictionary<string, GeometryModel3D> Rears = new Dictionary<string, GeometryModel3D>();
+            // The letters on the screen of a phone, those of the controller it plays as.
+            public ImageBrush Labels;
+            public bool? Sony;
         }
 
         readonly Viewport3D view = new Viewport3D { ClipToBounds = true, IsHitTestVisible = false };
@@ -159,19 +162,21 @@ namespace MoreBetter
             foreach (var r in look.Rears)
                 if (look.Group.Children.Contains(r.Value) != has.Contains(r.Key))
                     if (has.Contains(r.Key)) look.Group.Children.Add(r.Value); else look.Group.Children.Remove(r.Value);
+            if (look.Labels != null && look.Sony != Labels.PlayStation) { look.Sony = Labels.PlayStation; look.Labels.ImageSource = PhoneMaker.Labels(Labels.PlayStation); }
             foreach (var l in look.Lights) Paint(l, lightBar ?? Color.FromRgb(0x4C, 0x8D, 0xFF), .75);
             var accent = ((SolidColorBrush)Ui.Brush("Accent")).Color;
             foreach (var p in look.Pieces)
             {
                 bool on = p.Rear != null ? rear.Contains(p.Rear) : p.Button.HasValue && input.IsDown(p.Button.Value);
-                if (p.Button == Btn.L3) Lean(p, input.LX, input.LY);
+                if (p.Slides) Slide(p, p.Button == Btn.L3 ? input.LX : input.RX, p.Button == Btn.L3 ? input.LY : input.RY);
+                else if (p.Button == Btn.L3) Lean(p, input.LX, input.LY);
                 else if (p.Button == Btn.R3) Lean(p, input.RX, input.RY);
                 else if (p.Button == Btn.LT && p.Lean != null) Pull(p, input.LT);
                 else if (p.Button == Btn.RT && p.Lean != null) Pull(p, input.RT);
                 if (on == p.Lit && (!on || p.Skin.Color == accent)) continue;
                 p.Lit = on;
                 Paint(p, on ? accent : p.Plain, on ? .33 : 0);
-                if (p.Push != null) { var d = on ? p.Down : new Vector3D(); p.Push.OffsetX = d.X; p.Push.OffsetY = d.Y; p.Push.OffsetZ = d.Z; }
+                if (p.Push != null && !p.Slides) { var d = on ? p.Down : new Vector3D(); p.Push.OffsetX = d.X; p.Push.OffsetY = d.Y; p.Push.OffsetZ = d.Z; }
             }
         }
 
@@ -189,6 +194,9 @@ namespace MoreBetter
             p.Lean.Angle = tilt > .02 ? Math.Min(1, tilt) * StickLean : 0;
         }
 
+        // Drawn on a screen, a stick doesn't lean.
+        static void Slide(Piece p, short x, short y) { p.Push.OffsetX = x / 32767.0 * KnobMove; p.Push.OffsetZ = -y / 32767.0 * KnobMove; }
+
         static void Pull(Piece p, byte level) { p.Lean.Angle = -TriggerTurn * level / 255.0; }
 
         class Shape { public string Name, Color, Role; public MeshGeometry3D Mesh; }
@@ -200,7 +208,7 @@ namespace MoreBetter
         static Task<List<Shape>> ShapesOf(PadShape kind)
         {
             Task<List<Shape>> shapes;
-            if (!Shapes.TryGetValue(kind, out shapes)) Shapes[kind] = shapes = Task.Run(() => Load(Files[(int)kind]));
+            if (!Shapes.TryGetValue(kind, out shapes)) Shapes[kind] = shapes = Task.Run(() => kind == PadShape.Phone ? PhoneMaker.Make() : Load(Files[(int)kind]));
             return shapes;
         }
 
@@ -294,6 +302,19 @@ namespace MoreBetter
                 { "bumper", Rgb(0x3D424C) }, { "key", Rgb(0x30343C) }, { "symbol", Rgb(0xD7DCE4) }, { "led", Rgb(0x6EE16E) }
             };
 
+            static readonly Dictionary<string, Color> Phone = new Dictionary<string, Color>
+            {
+                { "frame", Rgb(0xA9AFBA) }, { "side", Rgb(0xB9BFCA) }, { "line", Rgb(0x6E7480) }, { "back", Rgb(0x4C5870) }, { "glass", Rgb(0x050608) }, { "screen", Rgb(0) }, { "labels", Rgb(0) }, { "port", Rgb(0x14161A) },
+                { "island", Rgb(0x5A6780) }, { "ring", Rgb(0xC3C9D4) }, { "lens", Rgb(0x08090C) }, { "iris", Rgb(0x1E2B57) }, { "spark", Rgb(0x9DB4FF) }, { "flash", Rgb(0xF3EBD6) },
+                { "key", Rgb(0x343C4A) }, { "knob", Rgb(0x6B7587) }, { "letterTop", Rgb(0x545D6D) }
+            };
+            // How much it shines, and how sharply.
+            static readonly Dictionary<string, double[]> Polish = new Dictionary<string, double[]>
+            {
+                { "frame", new[] { .85, 34 } }, { "side", new[] { .85, 34 } }, { "back", new[] { .5, 26 } }, { "glass", new[] { .9, 80.0 } }, { "screen", new[] { .13, 40 } }, { "island", new[] { .6, 30.0 } },
+                { "ring", new[] { .9, 30 } }, { "lens", new[] { .95, 60 } }, { "iris", new[] { .8, 40.0 } }, { "key", new[] { .16, 30 } }, { "knob", new[] { .4, 24 } }, { "letterTop", new[] { .1, 30.0 } }
+            };
+
             public readonly Look Look = new Look();
             readonly PadShape kind;
             readonly Dictionary<Btn, Transform3D> places = new Dictionary<Btn, Transform3D>();
@@ -315,7 +336,16 @@ namespace MoreBetter
                 var m = new MaterialGroup();
                 m.Children.Add(new DiffuseMaterial(p.Skin));
                 m.Children.Add(new EmissiveMaterial(p.Glow));
+                double[] polish;
+                if (kind == PadShape.Phone && Polish.TryGetValue(s.Color, out polish)) { gloss = polish[0]; shine = polish[1]; }
                 m.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromScRgb(1, (float)gloss, (float)gloss, (float)gloss)), shine));
+                if (s.Color == "screen") m.Children.Insert(1, new EmissiveMaterial(new ImageBrush(PhoneMaker.Wallpaper())));
+                if (s.Color == "labels")
+                {
+                    Look.Labels = new ImageBrush();
+                    m = new MaterialGroup();
+                    m.Children.Add(new EmissiveMaterial(Look.Labels));
+                }
                 var model = new GeometryModel3D(s.Mesh, m) { Transform = place ?? Transform3D.Identity };
                 if (s.Color == "rear") Look.Rears[s.Role] = model; else Look.Group.Children.Add(model);
                 return p;
@@ -334,14 +364,16 @@ namespace MoreBetter
                 Btn b;
                 bool button = Enum.TryParse(s.Role, out b) && s.Role.Length > 0;
                 Color color;
-                bool known = (kind == PadShape.Xbox ? Xbox : kind == PadShape.PlayStation ? Sony : Nintendo).TryGetValue(s.Color, out color);
+                bool known = (kind == PadShape.Xbox ? Xbox : kind == PadShape.PlayStation ? Sony : kind == PadShape.Phone ? Phone : Nintendo).TryGetValue(s.Color, out color);
                 if (!known || kind == PadShape.PlayStation && button && s.Color == "symbol" && b <= Btn.Y) color = ((SolidColorBrush)Ui.Brush(Ui.TintName(b, kind == PadShape.PlayStation))).Color;
                 if (s.Color == "light") { Look.Lights.Add(Add(s, color, null)); return; }
                 if (s.Color == "symbol" || s.Color.StartsWith("letter"))
                 {
                     Transform3D under = null;
                     if (button) places.TryGetValue(b, out under);
-                    Add(s, color, under);
+                    var top = Add(s, color, under);
+                    // The top of a stick drawn on a screen goes and lights up with it.
+                    if (s.Color == "letterTop") { top.Button = b; top.Slides = true; top.Push = sticks[b].Push; Look.Pieces.Add(top); }
                     return;
                 }
                 if (s.Role.Length == 0) { Add(s, color, null); return; }
@@ -365,10 +397,11 @@ namespace MoreBetter
                 var p = Add(s, color, place);
                 if (button) p.Button = b; else p.Rear = s.Role;
                 if (s.Color != "trigger") p.Push = push;
+                p.Slides = s.Color == "knob";
                 p.Lean = lean;
-                p.Down = s.Color == "stick" ? new Vector3D(0, -2.5, 0) : Outward(s.Mesh) * -(s.Color == "home" || s.Color == "pad" ? .8 : s.Color == "rear" ? 1.8 : s.Color == "cross" ? 1.6 : 2.2);
+                p.Down = s.Color == "stick" ? new Vector3D(0, -2.5, 0) : Outward(s.Mesh) * -(s.Color == "home" || s.Color == "pad" || kind == PadShape.Phone ? .8 : s.Color == "rear" ? 1.8 : s.Color == "cross" ? 1.6 : 2.2);
                 if (button) places[b] = place;
-                if (s.Color == "stick") sticks[b] = p;
+                if (s.Color == "stick" || p.Slides) sticks[b] = p;
                 Look.Pieces.Add(p);
             }
 

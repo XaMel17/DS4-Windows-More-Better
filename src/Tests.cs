@@ -597,7 +597,7 @@ namespace MoreBetter
             public bool Wireless;
             public string Unit = "";
             public Beat Heart;
-            public override Beat BeatOf(int slot) { return Heart; }
+            public override Beat BeatOf(int slot) { return slot >= Phones.FirstSlot ? Phones.BeatOf(slot) : Heart; }
             public byte[] Gyro;
             public FakePads() { Direct = new FakeDirect(); }
             public readonly Dictionary<int, string> Units = new Dictionary<int, string>(); // the number of each controller
