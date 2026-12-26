@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 268" role="img" aria-label="A phone held sideways with a controller on its screen, in front of the PC that receives its buttons">
+  <style>text { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 600; text-anchor: middle; fill: #F1F3F5; pointer-events: none; } .dim { fill: #9AA3AE; } .key { fill: #1B1F25; stroke: #3A414B; stroke-width: .7; } .zone { fill: #14171C; stroke: #3A414B; stroke-width: .7; } .knob { fill: #3A414B; } .arrow { fill: #9AA3AE; pointer-events: none; } .line { fill: #26211C; stroke: #6B5F53; stroke-width: 3.4; }</style>
+  <defs>
+    <path id="front" d="M71,49.5C77,43.5 84,40 91.5,37C106,31 122,33 135,35.5C137.5,36 139,35 139,32.5L139,23C139,19.5 137,18 133.5,17.3C112,14 96,17 84,24.5C74,31 67.5,39 66.5,46.5C66,50.5 68.5,51.8 71,49.5Z"/>
+    <path id="trigger" d="M80,17C82,3 92,-5 108,-6C122,-7 130,-2 131,8C113,5 95,8 80,17Z"/>
+    <path id="body" d="M92,42C110,34 128,38 140,40L180,40C192,38 210,34 228,42C260,54 276,96 288,142C297,178 287,198 268,198C249,198 238,180 222,162C214,154 206,152 196,152L124,152C114,152 106,154 98,162C82,180 71,198 52,198C33,198 23,178 32,142C44,96 60,54 92,42Z"/>
+  </defs>
+  <path fill="#1C1814" stroke="#4C433A" d="M128,140H172L178,166H122Z"/>
+  <rect x="42.5" y="2.5" width="215" height="142" rx="9" fill="#1C1814" stroke="#4C433A"/>
+  <rect x="49" y="9" width="202" height="129" rx="4" fill="#0B0A09"/>
+  <text x="150" y="24" font-size="8" style="fill:#ABA196;font-weight:400">What the game receives</text>
+  <g transform="translate(90 36) scale(.375)">
+    <use class="line" data-b="6" href="#trigger"/><use class="line" data-b="7" href="#trigger" transform="matrix(-1 0 0 1 320 0)"/>
+    <use class="line" data-b="4" href="#front"/><use class="line" data-b="5" href="#front" transform="matrix(-1 0 0 1 320 0)"/>
+    <use class="line" href="#body"/>
+    <circle class="line" cx="95" cy="85" r="21"/><g data-stick="0" data-far="8"><circle data-b="10" cx="95" cy="85" r="12" fill="#6B5F53"/></g>
+    <circle class="line" cx="193" cy="124" r="21"/><g data-stick="2" data-far="8"><circle data-b="11" cx="193" cy="124" r="12" fill="#6B5F53"/></g>
+    <rect class="line" data-b="12" x="120.5" y="103" width="13" height="14" rx="2"/><rect class="line" data-b="13" x="120.5" y="131" width="13" height="14" rx="2"/><rect class="line" data-b="14" x="106" y="117.5" width="14" height="13" rx="2"/><rect class="line" data-b="15" x="134" y="117.5" width="14" height="13" rx="2"/>
+    <circle class="line" data-b="3" cx="226" cy="64" r="10"/><circle class="line" data-b="2" cx="205" cy="85" r="10"/><circle class="line" data-b="1" cx="247" cy="85" r="10"/><circle class="line" data-b="0" cx="226" cy="106" r="10"/>
+    <circle class="line" data-b="8" cx="141" cy="82" r="5.5"/><circle class="line" data-b="9" cx="179" cy="82" r="5.5"/><circle class="line" data-b="16" cx="160" cy="58" r="8"/>
+  </g>
+  <g transform="translate(8.4 126) scale(1.2)">
+    <rect x="-1" y="-1" width="238" height="118" rx="19" fill="#131110"/>
+    <rect x=".5" y=".5" width="235" height="115" rx="17.5" fill="#040404" stroke="#7A6D60"/>
+    <rect x="5.5" y="5.5" width="225" height="105" rx="13" fill="#0E1013"/>
+    <g transform="translate(8 8)">
+    <rect x="8" y="3" width="28" height="17" rx="5" class="key" data-b="6"/>
+    <text x="22.0" y="13.8" data-b="6" font-size="6">LT</text>
+    <rect x="38" y="3" width="22" height="17" rx="5" class="key" data-b="4"/>
+    <text x="49.0" y="13.8" data-b="4" font-size="6">LB</text>
+    <rect x="160" y="3" width="22" height="17" rx="5" class="key" data-b="5"/>
+    <text x="171.0" y="13.8" data-b="5" font-size="6">RB</text>
+    <rect x="184" y="3" width="28" height="17" rx="5" class="key" data-b="7"/>
+    <text x="198.0" y="13.8" data-b="7" font-size="6">RT</text>
+    <rect x="75" y="3" width="22" height="12" rx="6" class="key" data-b="8"/>
+    <text x="86" y="10.7" data-b="8" font-size="4.4" class="dim">View</text>
+    <rect x="99" y="3" width="22" height="12" rx="6" class="key" data-b="16"/>
+    <text x="110" y="10.7" data-b="16" font-size="4.4" class="dim">Guide</text>
+    <rect x="123" y="3" width="22" height="12" rx="6" class="key" data-b="9"/>
+    <text x="134" y="10.7" data-b="9" font-size="4.4" class="dim">Menu</text>
+    <circle cx="59.5" cy="47.5" r="6.5" class="key" data-b="10"/>
+    <text x="59.5" y="49.2" data-b="10" font-size="4.6" class="dim">L3</text>
+    <circle cx="160.5" cy="47.5" r="6.5" class="key" data-b="11"/>
+    <text x="160.5" y="49.2" data-b="11" font-size="4.6" class="dim">R3</text>
+    <circle class="zone" data-pull="0" cx="32" cy="71" r="24"/>
+    <g data-stick="0" data-far="16"><circle class="knob" data-b="10" cx="32" cy="71" r="11.0"/></g>
+    <circle class="zone" data-pull="2" cx="143" cy="78" r="18"/>
+    <g data-stick="2" data-far="12"><circle class="knob" data-b="11" cx="143" cy="78" r="8.3"/></g>
+    <g class="mark">
+      <rect class="key" data-b="12" x="70.9" y="60" width="12.2" height="12.2" rx="2"/><path class="arrow" data-b="12" d="M77.0,63.7l2.6,4.4h-5.2Z" transform="rotate(0 77.0 66.1)"/>
+      <rect class="key" data-b="15" x="83.1" y="72.2" width="12.2" height="12.2" rx="2"/><path class="arrow" data-b="15" d="M89.2,75.9l2.6,4.4h-5.2Z" transform="rotate(90 89.2 78.3)"/>
+      <rect class="key" data-b="13" x="70.9" y="84.4" width="12.2" height="12.2" rx="2"/><path class="arrow" data-b="13" d="M77.0,88.1l2.6,4.4h-5.2Z" transform="rotate(180 77.0 90.5)"/>
+      <rect class="key" data-b="14" x="58.7" y="72.2" width="12.2" height="12.2" rx="2"/><path class="arrow" data-b="14" d="M64.8,75.9l2.6,4.4h-5.2Z" transform="rotate(270 64.8 78.3)"/>
+    </g>
+    <circle cx="188" cy="55.6" r="8.6" class="key" data-b="3"/>
+    <text x="188" y="58.4" data-b="3" font-size="7.8">Y</text>
+    <circle cx="172.6" cy="71" r="8.6" class="key" data-b="2"/>
+    <text x="172.6" y="73.8" data-b="2" font-size="7.8">X</text>
+    <circle cx="203.4" cy="71" r="8.6" class="key" data-b="1"/>
+    <text x="203.4" y="73.8" data-b="1" font-size="7.8">B</text>
+    <circle cx="188" cy="86.4" r="8.6" class="key" data-b="0"/>
+    <text x="188" y="89.2" data-b="0" font-size="7.8">A</text>
+    <circle cx="94.5" cy="24.3" r="1.6" fill="#FFB454"/><text class="dim" x="112" y="26" font-size="4.6" style="font-weight:400">Main, 2 ms</text>
+    </g>
+  </g>
+</svg>

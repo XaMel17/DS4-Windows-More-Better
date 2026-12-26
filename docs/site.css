@@ -19,6 +19,11 @@
   --text: #EDEDED; --muted: #A9A9A9; --accent: #35C4F0; --dark: #06151B;
   --go: #FF5F4C; --over: #FF7C6C; --ongo: #1F0703;
 }
+.phone {
+  --bg: #131110; --surface: #1B1816; --raised: #26221E; --line: #312B26; --strong: #4C433A;
+  --text: #F2EEE9; --muted: #ABA196; --accent: #FFB454; --dark: #1A1005;
+  --go: #FFB454; --over: #FFC67E; --ongo: #1A1005;
+}
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; background: var(--bg); }
@@ -58,9 +63,14 @@ figure { margin: 0; }
 .pad svg { display: block; width: 100%; height: auto; max-height: 520px; margin: 0 auto; }
 .pad figcaption { text-align: center; font-size: 14.5px; color: var(--muted); margin-top: 16px; min-height: 24px; text-wrap: balance; }
 .pad figcaption a { color: var(--accent); }
+.pad svg { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pad [data-stick], .pad [data-pull] { touch-action: none; }
+.pad svg * { pointer-events: none; }
+.pad [data-b], .pad [data-stick] *, .pad [data-pull] { pointer-events: auto; cursor: pointer; }
 .pad [data-b] { transition: fill .16s, stroke .16s; }
 .pad .on { fill: var(--accent); stroke: var(--accent); transition: none; }
 .switch .pad .on { fill: #FFF; stroke: #FFF; }
+.phone .pad g.on circle { fill: var(--accent); }
 .pad text.on, .pad .mark .on { fill: var(--dark) !important; stroke: none !important; }
 .pad .sign .on { fill: none; stroke: var(--dark); }
 
@@ -105,12 +115,12 @@ ol li p { color: var(--muted); margin-top: 6px; }
 .know p { color: var(--muted); margin-top: 4px; }
 .know h3 { font-size: 18px; }
 
-.others { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.others a { display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; padding: 24px 28px; border-radius: 14px; background: var(--bg); border: 1px solid var(--strong); color: var(--text); text-decoration: none; transition: border-color .15s; }
+.others { margin-top: 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.others a { display: grid; grid-template-rows: auto 1fr; gap: 22px; padding: 26px 28px; border-radius: 14px; background: var(--bg); border: 1px solid var(--strong); color: var(--text); text-decoration: none; transition: border-color .15s; }
 .others a:hover { border-color: var(--accent); }
-.others img { display: block; width: 150px; height: 150px; object-fit: contain; }
+.others img { display: block; width: 100%; height: 150px; object-fit: contain; }
 .others p { color: var(--muted); margin-top: 4px; }
-.others span { display: block; margin-top: 10px; font-size: 15.5px; color: var(--accent); }
+.others div > span { display: block; margin-top: 10px; font-size: 15.5px; color: var(--accent); }
 
 footer { border-top: 1px solid var(--line); padding: 32px 0 56px; font-size: 15px; color: var(--muted); }
 footer .wide { display: flex; flex-wrap: wrap; gap: 10px 28px; }
@@ -120,7 +130,7 @@ footer small { width: 100%; font-size: 14px; }
 @media (max-width: 1050px) {
   header.wide { flex-wrap: wrap; gap: 14px 22px; }
   .family { order: 1; width: 100%; }
-  .family a { flex: 1; padding: 9px 8px; }
+  .family a { flex: 1 1 auto; padding: 9px 6px; }
 }
 @media (max-width: 899px) {
   .hero { grid-template-columns: 1fr; padding-top: 12px; padding-bottom: 64px; }
@@ -141,8 +151,10 @@ footer small { width: 100%; font-size: 14px; }
   tbody th, td:last-child { grid-column: 1 / -1; }
   td:nth-child(2)::before { content: "Cable: "; }
   td:nth-child(3)::before { content: "Bluetooth: "; }
-  td.wifi::before { content: ""; }
-  .others a { grid-template-columns: 96px 1fr; gap: 18px; padding: 18px; }
+  td:has(.wifi)::before { content: none; }
+  .phone td:nth-child(2)::before { content: "Link: "; }
+  .phone td:nth-child(3)::before { content: "Vibration: "; }
+  .others a { grid-template-columns: 96px 1fr; grid-template-rows: auto; align-items: center; gap: 18px; padding: 18px; }
   .others img { width: 96px; height: 96px; }
 }
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

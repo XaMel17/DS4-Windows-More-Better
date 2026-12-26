@@ -28,15 +28,17 @@ function open(i) {
 }
 open(0);
 
-// The controller of the visitor, read by the browser. Nothing leaves this page.
+// The drawing lights up with the controller of the visitor, read by the browser, and with a finger or the mouse on it. Nothing leaves this page.
 const here = document.documentElement.dataset.family, told = document.getElementById('told'), first = told.textContent;
 const pages = {
   xbox: ['index.html', 'an Xbox controller'],
   playstation: ['playstation.html', 'a PlayStation controller'],
   switch: ['switch.html', 'a Switch controller']
 };
-const keys = [...document.querySelectorAll('.pad [data-b]')], sticks = [...document.querySelectorAll('.pad [data-stick]')];
-let running = false, shown = '';
+const drawing = document.querySelector('.pad svg'), touches = new Map();
+const keys = [...drawing.querySelectorAll('[data-b]')], sticks = [...drawing.querySelectorAll('[data-stick]')];
+const far = s => +s.dataset.far || 7;
+let followed = -1, asked = false, shown = '';
 
 function kind(id) {
   id = id.toLowerCase();
@@ -45,11 +47,12 @@ function kind(id) {
   return id.includes('045e') || id.includes('xbox') || id.includes('xinput') ? 'xbox' : here;
 }
 function tell(pad) {
-  const now = pad ? pad.id : '';
+  const now = pad ? pad.id + pad.mapping : '';
   if (now === shown) return;
   shown = now;
   const its = pad ? kind(pad.id) : here;
   if (!pad) told.textContent = first;
+  else if (pad.mapping !== 'standard') told.textContent = 'This browser sees your controller, but not which button is which.';
   else if (its === here) told.textContent = 'That is what this page receives. The tool shows much more.';
   else {
     const a = document.createElement('a');
@@ -58,18 +61,55 @@ function tell(pad) {
     told.replaceChildren('This looks like ' + pages[its][1] + '. ', a);
   }
 }
+
+// Several can be there, real ones and those made by the tool: the one being played with counts.
+const busy = p => p.buttons.some(b => b.pressed || b.value > .1) || p.axes.some(a => Math.abs(a) > .35);
+function find() {
+  const all = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected);
+  const known = all.filter(p => p.mapping === 'standard'), last = known.find(p => p.index === followed);
+  const pad = last && busy(last) ? last : known.find(busy) || last || known[0] || all[0];
+  followed = pad ? pad.index : -1;
+  return pad;
+}
 function draw() {
-  const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.mapping === 'standard');
+  const pad = find(), read = pad && pad.mapping === 'standard' ? pad : null, held = [...touches.values()];
   for (const k of keys) {
-    const b = pad && pad.buttons[k.dataset.b];
-    k.classList.toggle('on', !!b && (b.pressed || b.value > .1));
+    const b = read && read.buttons[k.dataset.b];
+    k.classList.toggle('on', !!b && (b.pressed || b.value > .1) || held.some(t => t.button === k.dataset.b));
   }
   for (const s of sticks) {
-    const x = pad ? pad.axes[+s.dataset.stick] : 0, y = pad ? pad.axes[+s.dataset.stick + 1] : 0;
-    s.setAttribute('transform', `translate(${(x * 7).toFixed(1)} ${(y * 7).toFixed(1)})`);
+    const i = +s.dataset.stick, t = held.find(t => t.stick === i && t.moved);
+    const x = t ? t.x : read ? read.axes[i] : 0, y = t ? t.y : read ? read.axes[i + 1] : 0;
+    s.classList.toggle('on', Math.hypot(x, y) > .15);
+    s.setAttribute('transform', `translate(${(x * far(s)).toFixed(1)} ${(y * far(s)).toFixed(1)})`);
   }
   tell(pad);
-  running = !!pad;
-  if (running) requestAnimationFrame(draw);
+  if (pad && !asked) { asked = true; requestAnimationFrame(() => { asked = false; draw(); }); }
 }
-addEventListener('gamepadconnected', () => { if (!running) { running = true; draw(); } });
+addEventListener('gamepadconnected', draw);
+// Some browsers don't announce a controller that was there before the page.
+setInterval(() => { if (!asked && !document.hidden) draw(); }, 400);
+
+drawing.addEventListener('pointerdown', e => {
+  const s = e.target.closest('[data-stick],[data-pull]'), k = e.target.closest('[data-b]');
+  if (!s && !k) return;
+  if (s) {
+    const stick = +(s.dataset.stick || s.dataset.pull), knob = sticks.find(x => +x.dataset.stick === stick && x.ownerSVGElement === drawing);
+    const size = knob.parentNode.getScreenCTM().a * far(knob);
+    touches.set(e.pointerId, { stick, size, fromX: e.clientX, fromY: e.clientY, button: stick ? '11' : '10' });
+    e.preventDefault();
+  } else touches.set(e.pointerId, { button: k.dataset.b });
+  if (here === 'phone' && e.pointerType === 'touch' && navigator.vibrate) navigator.vibrate(15);
+  draw();
+});
+addEventListener('pointermove', e => {
+  const t = touches.get(e.pointerId);
+  if (!t || !t.size) return;
+  const x = (e.clientX - t.fromX) / t.size, y = (e.clientY - t.fromY) / t.size, length = Math.max(1, Math.hypot(x, y));
+  t.x = x / length;
+  t.y = y / length;
+  // Pressed in as long as it stays in its place.
+  if (Math.hypot(x, y) > .2) { t.moved = true; t.button = ''; }
+  draw();
+});
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, e => { if (touches.delete(e.pointerId)) draw(); });

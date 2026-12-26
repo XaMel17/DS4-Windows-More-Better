@@ -1,4 +1,4 @@
-# Writes index.html, playstation.html and switch.html from _page.html.
+# Writes index.html, playstation.html, switch.html and phone.html from _page.html.
 # After a change here or in _page.html: python _make.py
 import os, re
 
@@ -143,6 +143,44 @@ FAMILIES = {
              'feel-the-sound-of-the-game', 'How the sound is felt', 'sound', 'The settings of the vibration made from the sound of the game'),
             phone('eight big buttons'), pair('Two Joy-Con and a Switch Pro Controller'), KEYS, TEST],
     },
+    'phone': {
+        'file': 'phone.html', 'address': 'phone.html', 'name': 'Phone', 'bar': '#131110',
+        'short': 'Any phone with a browser, over your Wi-Fi',
+        'title': 'DS4 Windows More Better: your phone as a PC controller',
+        'description': 'Free tool for Windows: scan a code and your phone becomes a controller for PC games, or eight more buttons. Nothing to install on it, no account.',
+        'h1': 'Your phone as a controller for PC games',
+        'lead': 'A free tool for Windows. Scan a code with your phone and play, with nothing to install on it. It is a whole controller for a friend, or eight more buttons next to yours.',
+        'told': 'Touch the phone, or press a button of a controller plugged in: the game receives it.',
+        'which': 'Phones',
+        'rows': [('Android', 'Wi-Fi', 'Yes', 'Vibration needs Chrome. Firefox does not let a page vibrate'),
+                 ('iPhone', 'Wi-Fi', 'No', 'No page can make it vibrate: the edges of its screen light up instead')],
+        'heads': ('Phone', 'Link', 'Vibration'),
+        'last': ('Real controllers', 'Cable, Bluetooth', 'Yes', 'Xbox, PlayStation and Switch ones, next to the phone or together with it'),
+        'tested': 'One real phone has connected so far. The rest, vibration included, has only been tested in browsers on a PC.',
+        'second': 'Scan the code',
+        'how': 'Put the phone on the same Wi-Fi as the PC. In the Controllers tab, turn on "Phone as a controller", click Allow the first time, then point the camera of the phone at the code.',
+        'functions': [
+            ('Scan and play', 'Nothing to install on the phone',
+             'The page opens in its browser and stays in your home: nothing goes through the internet, and there is no account. The code holds a key, so only those who scanned it can play.',
+             'phone-as-a-controller', 'How to connect a phone', 'code', 'The code to scan in the tool, and the controller shown on the phone'),
+            ('Eight buttons', 'Eight big buttons next to your controller',
+             'Lay the phone beside you and give each button a macro, a turbo, a key or a radial menu. The phone shows the name you gave them.',
+             'phone-as-a-controller', 'How to fill these buttons', 'eight', 'Eight buttons with names such as Reload and Medkit, in the tool and on the phone'),
+            ('Xbox or PlayStation', 'It takes the shape you choose',
+             'Choose what games see: Xbox 360, PS4 or PS5. The phone and the drawing in the tool change at once, with the right symbols and a touchpad to press.',
+             'phone-as-a-controller', 'More about phones', 'shape', 'A phone with the PlayStation symbols, and the same shape in the tool'),
+            ('Vibration', 'Feel the game in the phone',
+             'An Android phone vibrates with the game, in Chrome. An iPhone does not let a page do that, so the edges of its screen light up instead.',
+             'phone-as-a-controller', 'What each phone can do', 'shake', 'The settings of the vibration, and a phone whose edges light up'),
+            ('Several players', 'Up to four phones at once',
+             'Each one is a controller of its own, with its own profile. Enough for a party game when nobody brought a controller.',
+             'two-controllers-one-player', 'How several controllers work', 'several', 'Four phones connected to the tool, one line each'),
+            pair('A phone and a G7 Pro'),
+            ('Turbo and macros', 'Turbo, macros and remaps on any button',
+             'A button of the phone can do what those of a real controller do: turbo, a macro, another button, a key. Short, long and double presses can each do something else.',
+             'macros', 'How macros work', 'controller', 'The buttons of the phone, with what each one does written next to it'),
+            RADIAL],
+    },
 }
 
 
@@ -162,12 +200,14 @@ for family, f in FAMILIES.items():
     values['pad'] = open(os.path.join(here, 'img', family, 'pad.svg'), encoding='utf-8').read().strip()
     values['families'] = ''.join('<a href="%s"%s>%s</a>' % (o['file'], ' aria-current="page"' if k == family else '', o['name']) for k, o in FAMILIES.items())
     values['functions'] = '\n'.join(article(family, x) for x in f['functions'])
-    values['rows'] = '\n'.join('        <tr><th>%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % r for r in f['rows'])
+    last = f.get('last', ('Phone', 'No', '<span class="wifi">Wi-Fi</span>', 'A whole controller on its screen, or eight big buttons to fill as you like'))
+    values['rows'] = '\n'.join('        <tr><th>%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % r for r in f['rows'] + [last])
+    values['heads'] = ''.join('<th>%s</th>' % h for h in f.get('heads', ('Controller', 'Cable', 'Bluetooth')))
     values['others'] = '\n'.join(
         f'      <a class="{k}" href="{o["file"]}"><img src="img/{k}/pad.svg" width="150" height="150" loading="lazy" alt=""><div><h3>{o["name"]}</h3><p>{o["short"]}</p><span>See this page</span></div></a>'
         for k, o in FAMILIES.items() if k != family)
     text = re.sub(r'\{([a-z]\w*)\}', lambda m: values[m.group(1)], page)
-    text = re.sub(r'<p.*?</p>', lambda m: m.group().replace('Joy-Con', '<span class="whole">Joy-Con</span>'), text)
+    text = re.sub(r'<p.*?</p>', lambda m: re.sub('Joy-Con|Wi-Fi', r'<span class="whole">\g<0></span>', m.group()), text)
     with open(os.path.join(here, f['file']), 'w', encoding='utf-8', newline='\n') as out:
         out.write(text)
     print(f['file'], len(text))
