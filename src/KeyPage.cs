@@ -393,6 +393,7 @@ namespace MoreBetter
         {
             if (EditorOpen || KeysOpen) return;
             LeaveDrift();
+            LeaveTest();
             StopLearning();
             HideToast();
             keysHost.Visibility = Visibility.Visible;

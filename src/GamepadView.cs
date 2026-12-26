@@ -100,6 +100,9 @@ namespace MoreBetter
             return all.ToArray();
         }
 
+        // Those a hand can try one by one. The one of Windows opens something else.
+        internal static List<Btn> ButtonsOf(PadShape kind) { return PartsOf(kind).Select(p => p.Button).Where(b => b != Btn.Guide).Distinct().ToList(); }
+
         static Part[] PartsOf(PadShape kind)
         {
             return kind == PadShape.Xbox ? Parts : kind == PadShape.PlayStation ? SonyParts : kind == PadShape.JoyCons ? JoyParts : Half(kind == PadShape.LeftJoyCon);
@@ -162,6 +165,19 @@ namespace MoreBetter
         ICollection<string> rearKnown = new string[0], rearMarked = new string[0], rearDown = new string[0];
         HashSet<Btn> marked = new HashSet<Btn>();
         Pen line, strong, thick, sentRing;
+        ICollection<Btn> proven = new Btn[0];
+        ICollection<string> provenRear = new string[0];
+
+        // Painted green for good once they answered.
+        internal void Prove(ICollection<Btn> buttons, ICollection<string> rear) { proven = buttons; provenRear = rear; InvalidateVisual(); }
+
+        void Proof(DrawingContext dc, Geometry shape)
+        {
+            dc.PushOpacity(.32);
+            dc.DrawGeometry(Paint("Accent"), null, shape);
+            dc.Pop();
+            dc.DrawGeometry(null, sentRing, shape);
+        }
         PadShape kind;
         Brush lightBar;
         Part[] parts = Parts;
@@ -340,8 +356,9 @@ namespace MoreBetter
                 else if (p.Button == Btn.L3) DrawStick(dc, p, input.LX, input.LY, output.LX, output.LY);
                 else if (p.Button == Btn.R3) DrawStick(dc, p, input.RX, input.RY, output.RX, output.RY);
                 else DrawButton(dc, p);
+                if (proven.Contains(p.Button)) Proof(dc, p.Shape);
             }
-            foreach (var p in rearParts) if (!OnlyMoves || rearDown.Contains(p.Name)) DrawRear(dc, p);
+            foreach (var p in rearParts) if (!OnlyMoves || rearDown.Contains(p.Name)) { DrawRear(dc, p); if (provenRear.Contains(p.Name)) Proof(dc, p.Shape); }
             foreach (var p in parts) if (marked.Contains(p.Button)) dc.DrawEllipse(Paint("Rule"), Stroke("Bg", 1.5), p.Dot, 3.4, 3.4);
 
             if (!connected) dc.Pop();

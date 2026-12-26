@@ -47,6 +47,10 @@ namespace MoreBetter
                 NewHands = () => Hands;
                 NewKeyEars = (keys, raw) => new SilentKeys();
                 NewSound = () => new FakeSound();
+                PhonesMayEnter = () => false;
+                LetPhonesIn = () => MoreBetter.MouseSide.Cancelled;
+                PhoneDoor = System.Net.IPAddress.Loopback;
+                PhoneAddresses = () => new List<string>();
                 NewMotors = () => { var m = new FakeMotors { Problem = Refusal }; lock (Motors) Motors.Add(m); return m; };
                 Board.TryGet = () => Copied;
                 Board.TrySet = text => { Copied = text; return true; };

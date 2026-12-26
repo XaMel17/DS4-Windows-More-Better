@@ -11,9 +11,9 @@ This is a separate project, written from scratch. It is not made by the authors 
 **[Download the latest version](https://github.com/XaMel17/DS4-Windows-More-Better/releases/latest)**, then see [Setup](#setup).
 
 - Buttons: [Macros](#macros), [Recoil](#recoil), [Radial menu](#radial-menu), [Rear buttons and paddles](#rear-buttons-and-paddles)
-- Sticks: [Stick drift](#stick-drift), [Flick stick](#flick-stick)
+- Sticks and triggers: [Ready-made settings](#ready-made-settings), [Stick drift](#stick-drift), [Flick stick](#flick-stick)
 - Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
-- Controllers: [All of them](#controllers), [Modes](#controller-modes), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
+- Controllers: [All of them](#controllers), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
 - The rest: [Profiles](#profiles), [Over the game](#over-the-game), [Good to know](#good-to-know)
 
 ## What it does
@@ -36,6 +36,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 ### Sticks
 
+- Ready-made settings, in one click: precise aim, quick, small movements, worn stick
 - Stick drift: a few movements show how each stick is worn, then it is corrected, and the tool remembers it for that controller
 - Dead zone, round or for each direction, response curve you can drag with the mouse or draw yourself, highest value, vertical speed, less trembling, rotation, square corners, inversion and swap
 - Sticks used as a mouse, a mouse wheel, keys or a flick stick
@@ -43,6 +44,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 ### Triggers and vibration
 
+- Ready-made settings for the triggers too: quick shot, pedal, resting finger, worn trigger
 - Trigger range, response, instant trigger, a second action when it is pressed all the way
 - Vibration up to 200%, motors swapped, and a vibration that never ends cut after three seconds
 - Vibration in the triggers, for controllers with a motor in each one: shots in the trigger you hold, explosions in the grips
@@ -63,11 +65,13 @@ This is a separate project, written from scratch. It is not made by the authors 
 - Several controllers at the same time, each with its own profile and its own virtual controller
 - Two controllers that play as one: a friend helps you, or you hold one in each hand
 - Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
+- A phone as a controller: it opens a page with a QR code, nothing to install. For a friend without a controller, or as eight more buttons next to yours
 - Joy-Con connected over Bluetooth from the tool, with one button
 - A button that disconnects a Bluetooth controller. It can also turn off by itself when it is not used, or when you click Stop
 - PS4 output: games see a DualShock 4 and show its symbols, the touchpad click can be used in rules
 - PS5 output: games see a DualSense, and the effects they ask for reach the triggers of a real one
 - Light bar of PS4 and PS5 controllers: fixed colour, battery level, rainbow, one per profile. Resistance of the PS5 triggers
+- A page that tests the controller: every button, the sticks, the triggers and each motor, one by one
 - Health of each controller: presses of every button, time played, contacts that press twice, and how far the sticks rest from the middle over the months
 - Response time shown live, in milliseconds, and PS4 and PS5 controllers taken from 250 to 1000 messages per second by cable with one button
 - Battery level, with a warning when it is low
@@ -141,6 +145,23 @@ With two controllers plugged in, click "Play as one" at the top of the window, o
 
 If one is unplugged, the other keeps playing and the game notices nothing. This needs the completely hidden mode, and works with more than two.
 
+### Phone as a controller
+
+![A phone that plays, and its page in the tool](phone.png)
+
+1. Connect the phone to the same Wi-Fi as the PC.
+2. In the Controllers tab, turn on "Phone as a controller". The first time, click Allow: Windows asks for an administrator, then lets the devices of your own network reach the tool.
+3. Point the camera of the phone at the code, and open the address.
+4. Click Start and hold the phone sideways.
+
+Up to four phones can play, each one as its own controller with its own profile. They can also [play as one](#two-controllers-one-player) with a real controller. In that case, "8 buttons" on the phone shows eight big buttons instead of a controller. Give them an action from Rear buttons, like any paddle: a macro, a turbo, a key. The phone then shows their names.
+
+The page is made by the tool and stays in your home: nothing goes through the internet, and no account is needed. The code holds a key, so only those who scanned it can play. "Change the code" sends everyone away. The page is not encrypted, so use it at home rather than on a public Wi-Fi. When the switch is off, the tool listens to nothing.
+
+If the page doesn't open, the PC may be on several networks: try "Another address". Some routers also keep the devices of a guest Wi-Fi apart.
+
+A touch screen is not as quick or as precise as a real controller, and its delay depends on the Wi-Fi: the phone shows it in milliseconds. An iPhone can't vibrate from a page. The movements of the phone are not read.
+
 ### PS4 and PS5
 
 ![Controller view with a PS5 controller](playstation.png)
@@ -171,6 +192,10 @@ The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 suppor
 PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
 Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet.
+
+The phone page has been tested in a browser on the PC, with several simulated fingers and a simulated game. It has not been played on a real phone yet, so tell me what is wrong with yours.
+
+The test page and the ready-made settings have been tested with a simulated controller.
 
 Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
 
@@ -249,6 +274,30 @@ The GameSir Tarantula Pro needs none of this on its cable, in PC mode: L4 and R4
 
 Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing at all for its paddles. No program can read them that way, so the tool asks for the cable.
 
+## Ready-made settings
+
+![Ready-made settings of a stick](sticks.png)
+
+Each stick and each trigger has a "Ready-made settings" button at the top of its card. Choose one, play, and change it by hand if you want: it then says "Yours". Cancel brings the old settings back.
+
+| Stick | What it does |
+| --- | --- |
+| Precise aim | Slow in the middle to aim finely, still at the maximum at the edge |
+| Quick | Answers at once and reaches the maximum before the edge |
+| Small movements count | For a game that ignores the first movements |
+| Worn stick | Ignores a stick that moves on its own or no longer goes to the edge |
+
+| Trigger | What it does |
+| --- | --- |
+| Quick shot | Fires as soon as the finger moves |
+| Pedal | Gentle at first, to accelerate and brake smoothly |
+| Resting finger | The weight of a finger does nothing |
+| Worn trigger | For one that doesn't come back to zero or no longer goes all the way |
+
+Normal gives back what the controller sends. What the stick is used for, its directions and the second action of a trigger don't change.
+
+For a worn stick, [the measure](#stick-drift) is better: it corrects yours exactly.
+
 ## Stick drift
 
 ![Stick drift measured and corrected](drift.png)
@@ -303,6 +352,19 @@ Only the program in front is heard, not your music or a call in another program.
 It needs the completely hidden mode. If the controller isn't touched for three minutes, it stays still until the next press.
 
 It has been felt in a game with a G7 Pro. With two controllers that play as one, the vibration of the second has only been tested with simulated ones.
+
+## Test of the controller
+
+![The page that tests a controller](test.png)
+
+In the Controllers tab, click Test. The page shows what the controller really sends, before any setting:
+
+- **Buttons**: each one turns green once pressed, paddles included, and the page lists those that are missing.
+- **Sticks**: turn them along the edge, then let go. The page draws their way, how far they go on each side, how far they are from a perfect circle and where they rest. If one doesn't come back to the middle, "Correct it" opens the measure of [stick drift](#stick-drift).
+- **Triggers**: whether they go from 0% to 100% and come back.
+- **Vibration**: each motor alone, those of the triggers too, and four short effects.
+
+Handy before buying a used controller, or to know whether a problem comes from it or from the game. While the tool is started in the completely hidden mode, the game receives nothing as long as the page is open.
 
 ## Health of the controller
 

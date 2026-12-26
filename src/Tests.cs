@@ -38,6 +38,11 @@ namespace MoreBetter
     // --listen report.txt     writes what a real GameSir controller on a cable says
     // --keys report.txt       the keyboard and the mouse as a controller, without touching the real ones
     // --pair report.txt       two controllers that play as one
+    // --ready report.txt      ready-made settings of the sticks and triggers
+    // --probe report.txt      the page that tests a controller, with a simulated one
+    // --phone report.txt      phones that play, and the code they photograph, inside this PC only
+    // --phonewindow report.txt  the same in the window, with simulated phones
+    // --phonelive report.txt  waits ten minutes for the browser of this PC, for a look at the page
     // --motors report.txt     vibration in the triggers
     // --trial report.txt      and how the way to them is found
     // --sound report.txt      the sound of a game turned into vibration
@@ -86,6 +91,11 @@ namespace MoreBetter
                     case "--share": Share(Path.GetDirectoryName(args[1])); break;
                     case "--leave": Leave(Path.GetDirectoryName(args[1])); break;
                     case "--turn": Turn(Path.GetDirectoryName(args[1])); break;
+                    case "--ready": Ready(Path.GetDirectoryName(args[1])); break;
+                    case "--probe": Probes(Path.GetDirectoryName(args[1])); break;
+                    case "--phone": PhoneServer(Path.GetDirectoryName(args[1])); break;
+                    case "--phonewindow": PhoneWindow(Path.GetDirectoryName(args[1])); break;
+                    case "--phonelive": PhoneLive(Path.GetDirectoryName(args[1]), 600); break;
                     case "--motors": MotorTests(); break;
                     case "--trial": MotorWindow(Path.GetDirectoryName(args[1])); break;
                     case "--health": Health(Path.GetDirectoryName(args[1])); break;
@@ -573,11 +583,12 @@ namespace MoreBetter
             protected override bool HasRealXbox360() { return Real360; }
             public int Vid = Models.GameSir;
             public List<PadInfo> Others = new List<PadInfo>();
-            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Unit = Unit, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).ToList(); }
+            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Unit = Unit, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).Concat(Phones.List()).ToList(); }
             List<PadInfo> OthersNow() { lock (Others) return Others.ToList(); }
             public readonly Dictionary<int, Pad> Held = new Dictionary<int, Pad>(); // what the others press
             public override bool TryRead(int slot, out Pad pad)
             {
+                if (slot >= Phones.FirstSlot) return Phones.TryRead(slot, out pad);
                 if (slot != 0) { lock (Held) if (!Held.TryGetValue(slot, out pad)) pad = new Pad(); lock (Others) return Others.Any(o => o.Slot == slot); }
                 pad = Present ? Now : new Pad();
                 return Present;
@@ -595,7 +606,7 @@ namespace MoreBetter
             readonly Dictionary<int, int> shaken = new Dictionary<int, int>();
             public int ShakeOf(int slot) { int v; lock (shaken) return shaken.TryGetValue(slot, out v) ? v : 0; }
             public volatile int RumbleMs, Rumbles;
-            public override void Rumble(int slot, byte large, byte small) { if (RumbleMs > 0) Thread.Sleep(RumbleMs); Rumbles++; lock (shaken) shaken[slot] = large; Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
+            public override void Rumble(int slot, byte large, byte small) { if (slot >= Phones.FirstSlot) { Phones.Rumble(slot, large, small); return; } if (RumbleMs > 0) Thread.Sleep(RumbleMs); Rumbles++; lock (shaken) shaken[slot] = large; Shake = Math.Max(Shake, large); ShakeNow = large + 256 * small; if (small == 150 && large == 0) Pulses++; }
             public volatile int ShakeNow, Pulses, Power = -1, Resting, Offs;
             public volatile bool Cable;
             public string Resistance = "";
@@ -606,7 +617,7 @@ namespace MoreBetter
             public override void SetLight(int slot, Color? color) { Light = color; }
             public override int RestingMs(int slot) { return Resting; }
             public volatile bool Sends = true;
-            public override bool TurnOff(int slot) { Offs++; return Sends; }
+            public override bool TurnOff(int slot) { if (slot >= Phones.FirstSlot) return Phones.TurnOff(slot); Offs++; return Sends; }
         }
 
         class FakeOut : IVirtualPad

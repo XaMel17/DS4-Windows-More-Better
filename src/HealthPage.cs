@@ -123,12 +123,12 @@ namespace MoreBetter
 
         static string DayText(DateTime day) { return day.ToString("d", L.Culture); }
 
-        PadLife LifeOf(Seat s) { return s == null || s.Pad.IsKeys ? null : PadLife.For(lives, s.Pad, s.Units); }
+        PadLife LifeOf(Seat s) { return s == null || s.Pad.IsUnseen ? null : PadLife.For(lives, s.Pad, s.Units); }
 
         // Every 400 ms.
         void WatchHealth(double now)
         {
-            foreach (var s in seats.Where(x => x.Host != null && !x.Pad.IsKeys)) Collect(s);
+            foreach (var s in seats.Where(x => x.Host != null && !x.Pad.IsUnseen)) Collect(s);
             if (healthChanged && now >= nextHealthSave) { nextHealthSave = now + HealthSaveMs; SaveHealth(); }
             if (pages[4].IsVisible && now >= nextHealth) { nextHealth = now + HealthShowMs; ShowHealth(false); }
         }
@@ -182,7 +182,7 @@ namespace MoreBetter
             if (key == shownHealth && !again) return;
             shownHealth = key;
             Get<TextBlock>("HealthTitle").Text = Several && chosen != null ? L.T("Health: {0}", NameOf(chosen)) : L.T("Health of the controller");
-            Get<FrameworkElement>("HealthCard").Visibility = chosen != null && chosen.Pad.IsKeys ? Visibility.Collapsed : Visibility.Visible;
+            Get<FrameworkElement>("HealthCard").Visibility = chosen != null && chosen.Pad.IsUnseen ? Visibility.Collapsed : Visibility.Visible;
             Get<FrameworkElement>("HealthBody").Visibility = Get<FrameworkElement>("ResetHealth").Visibility = any ? Visibility.Visible : Visibility.Collapsed;
             Get<TextBlock>("HealthHelp").Text = any ? L.T("Counted while the tool runs, and kept on this PC only.") : L.T("Start the tool and play: it counts the presses of each button and watches where the sticks rest, to see the controller wear out over the months.");
             if (!any) return;

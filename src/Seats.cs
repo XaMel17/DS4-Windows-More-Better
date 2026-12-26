@@ -145,7 +145,7 @@ namespace MoreBetter
             FollowSound();
             FollowMotors();
             Gather();
-            raw.Follow(seats.Where(s => s.Slot >= 0 && !s.Pad.IsKeys).Select(s => s.Pad).ToArray());
+            raw.Follow(seats.Where(s => s.Slot >= 0 && !s.Pad.IsUnseen).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
             pads.GyroSlot = Several && moving != null ? moving.Slot : -1;
             ShowPads();
@@ -229,6 +229,7 @@ namespace MoreBetter
             if (s == chosen) return;
             if (EditorOpen) editor.Leave();
             if (DriftOpen) { if (byHand) LeaveDrift(); else DriftLost(); }
+            LeaveTest();
             StopLearning();
             chosen = s;
             if (s != null) Open(s);
@@ -291,7 +292,7 @@ namespace MoreBetter
                     if (hide) lock (hidGate)
                     {
                         if (!wantHidden) return null;
-                        covered = pad.IsKeys || hidHide.CoversConnected(pad) == true;
+                        covered = pad.IsUnseen || hidHide.CoversConnected(pad) == true;
                         if (!covered && HideAll(new List<PadInfo> { pad }).Count > 0) throw new InvalidOperationException(NotSeen(new[] { pad }));
                     }
                     return Make(pad, profile, all, kind, s.Port, !hide, before, into);
@@ -334,7 +335,7 @@ namespace MoreBetter
                 {
                     var others = seats.Where(x => x != s && x.Host != null).Select(x => x.Pad).ToArray();
                     await Leave(s);
-                    try { if (wantHidden) await Task.Run(() => { lock (hidGate) hidHide.Show(s.Pad, others); }); }
+                    try { if (wantHidden && !s.Pad.IsUnseen) await Task.Run(() => { lock (hidGate) hidHide.Show(s.Pad, others); }); }
                     catch (Exception e) { Toast(L.T("The real controller could not be shown again: {0}", e.Message), isProblem: true); }
                 }
             }
@@ -390,7 +391,7 @@ namespace MoreBetter
             AutomationProperties.SetName(used, L.T("Use {0}", NameOf(s)));
             var texts = new StackPanel();
             texts.Children.Add(new TextBlock { Text = NameOf(s) });
-            var about = new List<string> { s.Gone ? L.T("unplugged") : s.Pad.Wireless ? "Bluetooth" : "USB" };
+            var about = new List<string> { s.Gone ? L.T("unplugged") : s.Pad.IsPhone ? "Wi-Fi" : s.Pad.Wireless ? "Bluetooth" : "USB" };
             if (s.Battery >= 0) about.Add(L.T("battery {0}%", s.Battery));
             about.Add(s.Setup.Off ? L.T("left alone") : L.T("profile “{0}”", s.Setup.Profile));
             var lead = LeadOf(s);
@@ -412,7 +413,8 @@ namespace MoreBetter
 
         static string LeaveHelp(Seat s)
         {
-            return s.Pad.CanLeave ? L.T("Cuts its Bluetooth link, so that it turns off. Turn it on again to bring it back.")
+            return s.Pad.IsPhone ? L.T("Closes its link with this PC. A button on its screen brings it back.")
+                : s.Pad.CanLeave ? L.T("Cuts its Bluetooth link, so that it turns off. Turn it on again to bring it back.")
                 : s.Pad.Wireless ? L.T("Windows can't cut the link of this controller: hold its own button to turn it off.")
                 : L.T("On a cable or a receiver, only your hand can do that. To leave it plugged in without using it, click the switch of its line.");
         }
@@ -426,7 +428,7 @@ namespace MoreBetter
             s.SentAway = clock.Elapsed.TotalMilliseconds;
             bool done = await Task.Run(() => pads.TurnOff(slot));
             if (!done) s.SentAway = double.MinValue;
-            Toast(done ? L.T("{0} is disconnected. Turn it on again to bring it back.", name) : L.T("Windows didn't cut the link of {0}. Hold its own button to turn it off.", name), isProblem: !done);
+            Toast(done ? s.Pad.IsPhone ? L.T("{0} is disconnected. Touch “Play again” on its screen to bring it back.", name) : L.T("{0} is disconnected. Turn it on again to bring it back.", name) : L.T("Windows didn't cut the link of {0}. Hold its own button to turn it off.", name), isProblem: !done);
         }
 
         // Press a button to see which controller is which.

@@ -1,0 +1,90 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter" Margin="24,20,0,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+
+  <DockPanel Margin="0,0,24,14">
+    <Button x:Name="Back" Style="{StaticResource IconButton}" Tag="&#xE72B;" ToolTip="Back (Esc)" Margin="-6,0,6,0"/>
+    <TextBlock Style="{StaticResource H1}" Text="Test of the controller"/>
+    <TextBlock x:Name="PadName" Style="{StaticResource Help}" VerticalAlignment="Center" Margin="12,3,0,0"/>
+    <Button x:Name="Again" DockPanel.Dock="Right" HorizontalAlignment="Right" Style="{StaticResource Button}" Tag="&#xE72C;" Content="Start again"/>
+  </DockPanel>
+
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid Margin="0,0,24,80">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="6*"/></Grid.ColumnDefinitions>
+      <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+        <DockPanel LastChildFill="False">
+          <TextBlock x:Name="Count" DockPanel.Dock="Top" FontSize="22" FontWeight="SemiBold"/>
+          <TextBlock x:Name="Missing" DockPanel.Dock="Top" Style="{StaticResource Help}" MinHeight="52" Margin="0,4,0,0"/>
+          <Viewbox DockPanel.Dock="Top" MaxHeight="430" Margin="0,4,0,8"><g:GamepadView x:Name="View" Width="420" Height="381" IsHitTestVisible="False"/></Viewbox>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Help}" Text="This is what the controller really sends, before any setting."/>
+          <TextBlock x:Name="Apart" DockPanel.Dock="Top" Style="{StaticResource Help}" Text="Your game receives nothing while this page is open."/>
+        </DockPanel>
+      </Border>
+
+      <StackPanel Grid.Column="1">
+        <Border Style="{StaticResource Card}">
+          <UniformGrid Rows="1">
+            <StackPanel Margin="0,0,10,0">
+              <TextBlock Style="{StaticResource H2}" Text="Left stick"/>
+              <g:TraceView x:Name="LeftTrace" Height="176" Margin="0,8"/>
+              <TextBlock x:Name="LeftReach" TextWrapping="Wrap"/>
+              <TextBlock x:Name="LeftRound" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+              <TextBlock x:Name="LeftRest" Style="{StaticResource Help}"/>
+              <TextBlock x:Name="LeftVerdict" TextWrapping="Wrap" MinHeight="19" Margin="0,5,0,0"/>
+              <Button x:Name="LeftMend" Style="{StaticResource Button}" Content="Correct it" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+            <StackPanel x:Name="RightStick" Margin="10,0,0,0">
+              <TextBlock Style="{StaticResource H2}" Text="Right stick"/>
+              <g:TraceView x:Name="RightTrace" Height="176" Margin="0,8"/>
+              <TextBlock x:Name="RightReach" TextWrapping="Wrap"/>
+              <TextBlock x:Name="RightRound" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+              <TextBlock x:Name="RightRest" Style="{StaticResource Help}"/>
+              <TextBlock x:Name="RightVerdict" TextWrapping="Wrap" MinHeight="19" Margin="0,5,0,0"/>
+              <Button x:Name="RightMend" Style="{StaticResource Button}" Content="Correct it" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+          </UniformGrid>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <UniformGrid Rows="1">
+            <StackPanel Margin="0,0,10,0">
+              <DockPanel><TextBlock x:Name="LeftNow" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Style="{StaticResource H2}" Text="Left trigger"/></DockPanel>
+              <Border Height="16" CornerRadius="8" Background="{StaticResource Bg}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1.5" Margin="0,8">
+                <Border CornerRadius="7" Background="{StaticResource Text}" RenderTransformOrigin="0,0"><Border.RenderTransform><ScaleTransform x:Name="LeftLevel" ScaleX="0"/></Border.RenderTransform></Border>
+              </Border>
+              <TextBlock x:Name="LeftTold" TextWrapping="Wrap" MinHeight="19"/>
+            </StackPanel>
+            <StackPanel Margin="10,0,0,0">
+              <DockPanel><TextBlock x:Name="RightNow" DockPanel.Dock="Right" FontWeight="SemiBold"/><TextBlock Style="{StaticResource H2}" Text="Right trigger"/></DockPanel>
+              <Border Height="16" CornerRadius="8" Background="{StaticResource Bg}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1.5" Margin="0,8">
+                <Border CornerRadius="7" Background="{StaticResource Text}" RenderTransformOrigin="0,0"><Border.RenderTransform><ScaleTransform x:Name="RightLevel" ScaleX="0"/></Border.RenderTransform></Border>
+              </Border>
+              <TextBlock x:Name="RightTold" TextWrapping="Wrap" MinHeight="19"/>
+            </StackPanel>
+          </UniformGrid>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="Vibration"/>
+            <TextBlock Style="{StaticResource Help}" Text="Each motor alone, or a short effect that uses them together. On most controllers the strong one is on the left and the gentle one on the right." Margin="0,3,0,0"/>
+            <WrapPanel Margin="0,10,0,0">
+              <Button x:Name="Strong" Style="{StaticResource Button}" Content="Strong" Margin="0,0,6,6"/>
+              <Button x:Name="Light" Style="{StaticResource Button}" Content="Gentle" Margin="0,0,6,6"/>
+              <Button x:Name="LeftMotor" Style="{StaticResource Button}" Content="Left trigger" Margin="0,0,6,6"/>
+              <Button x:Name="RightMotor" Style="{StaticResource Button}" Content="Right trigger" Margin="0,0,6,6"/>
+            </WrapPanel>
+            <WrapPanel>
+              <Button x:Name="Shot" Style="{StaticResource Quiet}" Content="Gunshots" Margin="-8,0,6,0"/>
+              <Button x:Name="Engine" Style="{StaticResource Quiet}" Content="Engine" Margin="0,0,6,0"/>
+              <Button x:Name="Heart" Style="{StaticResource Quiet}" Content="Heartbeat" Margin="0,0,6,0"/>
+              <Button x:Name="Rain" Style="{StaticResource Quiet}" Content="Rain"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Grid>

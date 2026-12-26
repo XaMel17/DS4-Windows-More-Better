@@ -44,7 +44,7 @@ namespace MoreBetter
         }
 
         // Only controllers made for an Xbox One or later can have them.
-        public static bool MayFit(PadInfo p) { return p != null && p.UsesSlot && !p.IsKeys && !(p.Vid == Models.Microsoft && Models.Is360(p.Pid)); }
+        public static bool MayFit(PadInfo p) { return p != null && p.UsesSlot && !(p.Vid == Models.Microsoft && Models.Is360(p.Pid)); }
 
         public void Set(PadInfo pad, byte left, byte right, byte large, byte small)
         {

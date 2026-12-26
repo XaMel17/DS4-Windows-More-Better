@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0E1013">
+<title>DS4 Windows More Better</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<style>
+:root { --accent: {{accent}}; --on: {{on}}; --bg: #0E1013; --raised: #1B1F25; --line: #343A43; --text: #F1F3F5; --muted: #9AA3AE; --side: max(env(safe-area-inset-left), env(safe-area-inset-right)); --u: min(1vh, calc((100vw - 2 * var(--side)) / 184)); --edge: calc(var(--side) + min(8 * var(--u), (100vw - 2 * var(--side) - 180 * var(--u)) / 4 + 2 * var(--u))); }
+* { box-sizing: border-box; margin: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 600 14px system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.key { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--raised); border: 1.5px solid var(--line); font-size: calc(6 * var(--u)); }
+.key.on { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.round { border-radius: 50%; }
+.top { top: calc(3 * var(--u) + env(safe-area-inset-top)); height: calc(17 * var(--u)); border-radius: calc(5 * var(--u)); }
+.zone { position: absolute; border-radius: 50%; }
+.stick { background: #14171C; border: 1.5px solid var(--line); }
+.stick.on { border-color: var(--accent); }
+.knob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23%; border-radius: 50%; background: var(--line); }
+.stick.on .knob { background: var(--accent); }
+.stick.pressed .knob { box-shadow: 0 0 0 3px var(--text); }
+.l1 { left: var(--edge); bottom: calc(5 * var(--u)); width: calc(48 * var(--u)); height: calc(48 * var(--u)); }
+.r1 { right: var(--edge); bottom: calc(5 * var(--u)); width: calc(48 * var(--u)); height: calc(48 * var(--u)); }
+.l2 { left: calc(var(--edge) + 51 * var(--u)); bottom: calc(4 * var(--u)); width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+.r2 { right: calc(var(--edge) + 51 * var(--u)); bottom: calc(4 * var(--u)); width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+.small { width: calc(13 * var(--u)); height: calc(13 * var(--u)); bottom: calc(46 * var(--u)); font-size: calc(4.6 * var(--u)); color: var(--muted); }
+.face .key { width: 36%; height: 36%; font-size: calc(7.5 * var(--u)); }
+.cross .key { width: 34%; height: 34%; font-size: calc(5 * var(--u)); color: var(--muted); }
+.up { left: 32%; top: 0; } .down { left: 32%; bottom: 0; } .left { left: 0; top: 32%; } .right { right: 0; top: 32%; }
+.cross .up { left: 33%; border-radius: 18% 18% 0 0; } .cross .down { left: 33%; border-radius: 0 0 18% 18%; } .cross .left { top: 33%; border-radius: 18% 0 0 18%; } .cross .right { top: 33%; border-radius: 0 18% 18% 0; }
+#middle { position: absolute; left: 0; right: 0; margin: auto; top: calc(3 * var(--u) + env(safe-area-inset-top)); width: calc(70 * var(--u)); display: flex; justify-content: space-between; }
+#middle .key { position: relative; width: calc(22 * var(--u)); height: calc(12 * var(--u)); border-radius: calc(6 * var(--u)); font-size: calc(4.4 * var(--u)); color: var(--muted); }
+#middle .key.on { color: var(--on); }
+#tools { position: absolute; left: 0; right: 0; margin: auto; top: calc(19 * var(--u) + env(safe-area-inset-top)); width: calc(84 * var(--u)); text-align: center; color: var(--muted); font-weight: 400; font-size: max(11px, calc(4 * var(--u))); }
+#tools button { font: inherit; color: var(--text); background: none; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 12px; margin: 6px 3px 0; touch-action: manipulation; }
+#dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E5B25D; margin-right: 6px; }
+.live #dot { background: var(--accent); }
+.tag { position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); max-width: 230%; padding: 1px 6px; border-radius: 6px; background: var(--bg); color: var(--accent); font-size: max(9px, calc(3 * var(--u))); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.key.on .tag { color: var(--text); }
+#extra { position: absolute; inset: calc(56px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+#extra .key { position: static; flex-direction: column; gap: 6px; border-radius: 16px; font-size: 18px; padding: 8px; text-align: center; overflow: hidden; }
+#extra .none { color: var(--muted); font-weight: 400; font-size: 14px; }
+#extra small { font-weight: 400; font-size: 12px; color: var(--muted); }
+#extra .on small, #extra .on .none { color: var(--on); }
+.buttons #tools { top: calc(10px + env(safe-area-inset-top)); width: 96vw; font-size: 12px; white-space: nowrap; }
+.buttons #tools br { display: none; }
+.buttons #tools button { margin: 0 0 0 8px; }
+@media (orientation: landscape) { #extra { grid-template-columns: repeat(4, 1fr); } }
+#card { position: absolute; inset: 0; z-index: 2; background: rgba(14, 16, 19, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; text-align: center; font-size: 18px; line-height: 1.4; }
+#card button { font: inherit; font-size: 16px; color: var(--on); background: var(--accent); border: 0; border-radius: 10px; padding: 12px 22px; touch-action: manipulation; }
+#turn { display: none; }
+@media (orientation: portrait) { body:not(.buttons) #turn { display: flex; position: absolute; inset: 0; z-index: 1; background: var(--bg); flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; text-align: center; font-size: 18px; } }
+#turn button { font: inherit; font-size: 15px; font-weight: 400; color: var(--text); background: none; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 18px; touch-action: manipulation; }
+</style>
+</head>
+<body>
+<div id="pad">
+  <div class="key top" data-b="LT" style="left: var(--edge); width: calc(28 * var(--u))"></div>
+  <div class="key top" data-b="LB" style="left: calc(var(--edge) + 30 * var(--u)); width: calc(22 * var(--u))"></div>
+  <div class="key top" data-b="RT" style="right: var(--edge); width: calc(28 * var(--u))"></div>
+  <div class="key top" data-b="RB" style="right: calc(var(--edge) + 30 * var(--u)); width: calc(22 * var(--u))"></div>
+  <div class="key round small" data-b="L3" style="left: calc(var(--edge) + 45 * var(--u))"></div>
+  <div class="key round small" data-b="R3" style="right: calc(var(--edge) + 45 * var(--u))"></div>
+  <div class="zone stick l1" data-s="L"><div class="knob"></div></div>
+  <div class="zone cross l2" id="cross"><div class="key up" data-b="Up"></div><div class="key left" data-b="Left"></div><div class="key right" data-b="Right"></div><div class="key down" data-b="Down"></div></div>
+  <div class="zone face r1" id="face"><div class="key round up" data-b="Y"></div><div class="key round left" data-b="X"></div><div class="key round right" data-b="B"></div><div class="key round down" data-b="A"></div></div>
+  <div class="zone stick r2" data-s="R"><div class="knob"></div></div>
+  <div id="middle"><div class="key" data-b="View"></div><div class="key" data-b="Guide"></div><div class="key" data-b="Menu"></div></div>
+</div>
+<div id="extra" hidden></div>
+<div id="tools"><span id="dot"></span><span id="says"></span><br><button id="swap"></button><button id="whole"></button></div>
+<div id="turn"><span id="turnText"></span><button id="turnSwap"></button></div>
+<div id="card"><span id="cardText"></span><button id="again" hidden></button></div>
+<script>
+'use strict';
+const T = {{texts}};
+const Bits = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, L3: 8, R3: 9, Up: 10, Down: 11, Left: 12, Right: 13, View: 14, Menu: 15, Guide: 16 };
+const Xbox = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', L3: 'L3', R3: 'R3', Up: '\u25B2', Down: '\u25BC', Left: '\u25C0', Right: '\u25B6', View: 'View', Menu: 'Menu', Guide: 'Guide' };
+const Sony = Object.assign({}, Xbox, { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Share', Menu: 'Options', Guide: 'PS' });
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+
+let key = location.hash.slice(1) || store.get('key') || '';
+store.set('key', key);
+let id = store.get('id');
+if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); store.set('id', id); }
+
+let line = null, stopped = false, info = { names: {} }, delay = 0;
+const touches = new Map();
+const keys = Array.from(document.querySelectorAll('[data-b]'));
+const extra = $('extra');
+for (let i = 1; i <= 8; i++) { const d = document.createElement('div'); d.className = 'key'; d.dataset.x = i; extra.append(d); }
+
+function show() {
+  const names = info.sony ? Sony : Xbox, known = info.names || {};
+  for (const k of keys) {
+    k.textContent = names[k.dataset.b];
+    if (known[k.dataset.b]) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = known[k.dataset.b]; k.append(t); }
+  }
+  for (const k of extra.children) {
+    const own = known['B' + k.dataset.x], name = document.createElement('span'), number = document.createElement('small');
+    name.textContent = own || T.none;
+    name.className = own ? '' : 'none';
+    number.textContent = 'B' + k.dataset.x;
+    k.replaceChildren(name, number);
+  }
+  const buttons = document.body.classList.contains('buttons');
+  $('pad').hidden = buttons;
+  extra.hidden = !buttons;
+  $('swap').textContent = buttons ? T.pad : T.buttons;
+  $('whole').textContent = T.whole;
+  $('whole').hidden = !document.documentElement.requestFullscreen || !!document.fullscreenElement;
+  $('turnText').textContent = T.turn;
+  $('turnSwap').textContent = T.buttons;
+  $('again').textContent = T.again;
+  const live = line && line.readyState === 1;
+  document.body.classList.toggle('live', !!live && !!info.playing);
+  $('says').textContent = !live ? T.waits : !info.playing ? T.start : info.profile + (delay ? ', ' + delay + ' ms' : '');
+}
+
+function card(text, again) {
+  $('card').hidden = !text;
+  $('cardText').textContent = text || '';
+  $('again').hidden = !again;
+}
+
+function open() {
+  stopped = false;
+  card(T.waits);
+  let heard = false;
+  const mine = line = new WebSocket('ws://' + location.host + '/play');
+  mine.onopen = () => mine.send('hello ' + key + ' ' + id);
+  mine.onmessage = e => {
+    if (!heard) { heard = true; card(''); last = ''; send(); }
+    if (e.data[0] === 'v') { const p = e.data.split(','); shake(+p[1], +p[2]); }
+    else if (e.data[0] === 't') { delay = Math.max(1, Math.round((performance.now() - +e.data.slice(1)) / 2)); show(); }
+    else { info = JSON.parse(e.data); show(); }
+  };
+  mine.onclose = e => {
+    if (line !== mine) return;
+    line = null;
+    shake(0, 0);
+    if (e.code === 4001) { stopped = true; card(T.wrong); }
+    else if (e.code === 4002) { stopped = true; card(T.full, true); }
+    else if (e.code === 4003) { stopped = true; card(T.away, true); }
+    else { card(T.waits); setTimeout(() => { if (!line && !stopped) open(); }, 1000); }
+    show();
+  };
+}
+
+// Browsers only know on and off: a light vibration is many short ones.
+let strength = 0, renew = 0;
+function shake(large, small) {
+  if (!navigator.vibrate) return;
+  const was = strength;
+  strength = Math.max(large, small * .7) / 255;
+  clearInterval(renew);
+  if (strength < .06) { if (was >= .06) navigator.vibrate(0); return; }
+  const go = () => {
+    const on = strength > .75 ? 60 : Math.round(8 + strength * 34), pattern = [];
+    for (let i = 0; i < 30; i++) pattern.push(on, strength > .75 ? 1 : Math.max(6, 48 - on));
+    navigator.vibrate(pattern);
+  };
+  go();
+  renew = setInterval(go, 1400);
+}
+
+let last = '', waiting = 0, sentAt = 0;
+function read() {
+  let bits = 0, lt = 0, rt = 0, more = 0;
+  const at = { L: [0, 0], R: [0, 0] }, on = new Set();
+  for (const t of touches.values()) {
+    if (t.stick) { at[t.stick] = [t.x, t.y]; if (t.pressed) on.add(t.stick + '3'); }
+    if (t.names) t.names.forEach(n => on.add(n));
+    if (t.extra) more |= 1 << t.extra - 1;
+  }
+  for (const n of on) if (n === 'LT') lt = 255; else if (n === 'RT') rt = 255; else bits |= 1 << Bits[n];
+  for (const k of keys) k.classList.toggle('on', on.has(k.dataset.b));
+  for (const k of extra.children) k.classList.toggle('on', (more >> k.dataset.x - 1 & 1) === 1);
+  for (const s of document.querySelectorAll('[data-s]')) {
+    const p = at[s.dataset.s], held = Array.from(touches.values()).find(t => t.stick === s.dataset.s);
+    s.classList.toggle('on', !!held);
+    s.classList.toggle('pressed', !!held && !!held.pressed);
+    s.firstElementChild.style.transform = 'translate(' + p[0] * 80 + '%,' + -p[1] * 80 + '%)';
+  }
+  const n = v => Math.round(v * 32767);
+  return ['s', bits, lt, rt, n(at.L[0]), n(at.L[1]), n(at.R[0]), n(at.R[1]), more].join(',');
+}
+
+function send(still) {
+  const now = read();
+  if (!line || line.readyState !== 1 || !still && now === last) return;
+  // On a slow network the last position matters, not all those before.
+  if (line.bufferedAmount > 200 || performance.now() - sentAt < 4) { if (!waiting) waiting = setTimeout(() => { waiting = 0; send(still); }, 4); return; }
+  last = now;
+  sentAt = performance.now();
+  line.send(now);
+}
+
+function follow(t, x, y) {
+  if (t.stick) {
+    const r = t.zone.width * .36;
+    let dx = (x - t.fromX) / r, dy = (t.fromY - y) / r;
+    const far = Math.hypot(dx, dy);
+    if (far > 1) { dx /= far; dy /= far; }
+    t.x = dx; t.y = dy;
+  } else if (t.group === 'cross') {
+    const dx = x - t.zone.left - t.zone.width / 2, dy = y - t.zone.top - t.zone.height / 2;
+    t.names = [];
+    if (Math.hypot(dx, dy) < t.zone.width * .1) return;
+    const side = Math.round(Math.atan2(-dy, dx) / (Math.PI / 4) + 8) % 8;
+    if (side === 0 || side === 1 || side === 7) t.names.push('Right');
+    if (side >= 1 && side <= 3) t.names.push('Up');
+    if (side >= 3 && side <= 5) t.names.push('Left');
+    if (side >= 5 && side <= 7) t.names.push('Down');
+  } else if (t.group === 'face') {
+    const under = document.elementFromPoint(x, y), k = under && under.closest('#face [data-b]');
+    if (k && t.names[0] !== k.dataset.b) { t.names = [k.dataset.b]; tick(); }
+  }
+}
+
+function tick() { if (navigator.vibrate && strength < .06) navigator.vibrate(8); }
+
+const tapped = { L: 0, R: 0 };
+document.addEventListener('pointerdown', e => {
+  const k = e.target.closest('[data-b],[data-s],[data-x],#cross,#face');
+  if (!k) return;
+  e.preventDefault();
+  const t = {};
+  if (k.dataset.s) {
+    t.stick = k.dataset.s;
+    t.zone = k.getBoundingClientRect();
+    t.fromX = e.clientX; t.fromY = e.clientY;
+    t.x = t.y = 0;
+    // Tapped twice quickly: the stick is pressed in.
+    t.pressed = performance.now() - tapped[t.stick] < 280;
+  } else if (k.dataset.x) t.extra = +k.dataset.x;
+  else {
+    const group = k.closest('#cross,#face');
+    t.names = k.dataset.b ? [k.dataset.b] : [];
+    if (group) { t.group = group.id; t.zone = group.getBoundingClientRect(); }
+  }
+  touches.set(e.pointerId, t);
+  follow(t, e.clientX, e.clientY);
+  if (!t.stick || t.pressed) tick();
+  send();
+});
+document.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; follow(t, e.clientX, e.clientY); send(); });
+function end(e) {
+  const t = touches.get(e.pointerId);
+  if (!t) return;
+  if (t.stick) tapped[t.stick] = Math.hypot(t.x, t.y) < .3 ? performance.now() : 0;
+  touches.delete(e.pointerId);
+  send();
+}
+document.addEventListener('pointerup', end);
+document.addEventListener('pointercancel', end);
+// No zoom, no text selected, no menu under a long press.
+document.addEventListener('touchstart', e => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
+function letGo() { touches.clear(); send(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+window.addEventListener('blur', letGo);
+
+function swap() { letGo(); const b = document.body.classList.toggle('buttons'); store.set('layout', b ? 'buttons' : 'pad'); show(); }
+$('swap').onclick = $('turnSwap').onclick = swap;
+$('again').onclick = () => { if (!line) open(); };
+$('whole').onclick = async () => {
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); }
+  catch (e) { }
+};
+document.addEventListener('fullscreenchange', show);
+if (store.get('layout') === 'buttons') document.body.classList.add('buttons');
+setInterval(() => send(true), 250);
+setInterval(() => { if (line && line.readyState === 1) line.send('t' + performance.now().toFixed(1)); }, 2000);
+show();
+open();
+</script>
+</body>
+</html>

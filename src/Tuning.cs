@@ -123,6 +123,13 @@ namespace MoreBetter
                 foreach (StickUse use in Enum.GetValues(typeof(StickUse))) { var u = use; MainWindow.Add(menu, s.Use == u ? "\uE73E" : "", NameOf(u), () => ChooseUse(u)); }
                 menu.IsOpen = true;
             };
+            Get<Button>("ReadyChoice").Click += (o, e) =>
+            {
+                var menu = MainWindow.Menu((Button)o);
+                var on = Presets.Of(s);
+                foreach (Presets.Stick preset in Enum.GetValues(typeof(Presets.Stick))) { var p = preset; MainWindow.Add(menu, on == p ? "\uE73E" : "", Presets.NameOf(p), () => ChooseReady(p)).ToolTip = Presets.HelpOf(p); }
+                menu.IsOpen = true;
+            };
             Get<Button>("FindTurn").Click += (o, e) => { if (TurnAsked != null) TurnAsked(s); };
             measure.Click += (o, e) =>
             {
@@ -137,6 +144,7 @@ namespace MoreBetter
         public void Open(StickSettings settings) { s = settings; CloseMore(); Fill(); ShowMore(s.HasMore()); }
 
         internal void ChooseUse(StickUse use) { s.Use = use; Edited(); }
+        internal void ChooseReady(Presets.Stick p) { Take(Presets.With(s, p), Presets.NameOf(p) + ". " + Presets.HelpOf(p)); }
 
         static string NameOf(StickUse use)
         {
@@ -173,6 +181,8 @@ namespace MoreBetter
             Shown("SpeedRow", s.Use == StickUse.Mouse || s.Use == StickUse.Scroll);
             Shown("FlickRow", s.Use == StickUse.Flick);
             Get<Button>("UseChoice").Content = Ui.WithArrow(NameOf(s.Use));
+            var ready = Presets.Of(s);
+            Get<Button>("ReadyChoice").Content = Ui.WithArrow(ready.HasValue ? Presets.NameOf(ready.Value) : L.T("Yours"));
             ShowMore(false);
             Filling = false;
             Get<RangeTrack>("Range").Show(s.DeadZone, s.Outer);
@@ -266,6 +276,13 @@ namespace MoreBetter
                 foreach (TriggerStage stage in Enum.GetValues(typeof(TriggerStage))) { var x = stage; MainWindow.Add(menu, s.Stage == x ? "\uE73E" : "", NameOf(x), () => ChooseStage(x)); }
                 menu.IsOpen = true;
             };
+            Get<Button>("ReadyChoice").Click += (o, e) =>
+            {
+                var menu = MainWindow.Menu((Button)o);
+                var now = Presets.Of(s);
+                foreach (Presets.Trigger preset in Enum.GetValues(typeof(Presets.Trigger))) { var p = preset; MainWindow.Add(menu, now == p ? "\uE73E" : "", Presets.NameOf(p), () => ChooseReady(p)).ToolTip = Presets.HelpOf(p); }
+                menu.IsOpen = true;
+            };
             Watch(Get<Slider>("First"), v => { s.First = v; s.Repair(); }); Watch(Get<Slider>("Max"), v => { s.Max = v; s.Repair(); });
             Watch(Get<Slider>("Response"), v => s.Curve = v); Watch(Get<Slider>("Force"), v => s.Force = v);
             for (int i = 0; i < Feels.Length; i++) { var feel = (TriggerFeel)i; Get<RadioButton>(Feels[i]).Click += (o, e) => { s.Feel = feel; Edited(); }; }
@@ -275,6 +292,7 @@ namespace MoreBetter
         }
 
         internal void ChooseStage(TriggerStage stage) { s.Stage = stage; Edited(); }
+        internal void ChooseReady(Presets.Trigger p) { Take(Presets.With(s, p), Presets.NameOf(p) + ". " + Presets.HelpOf(p)); }
 
         static string NameOf(TriggerStage stage)
         {
@@ -312,6 +330,8 @@ namespace MoreBetter
             ShowMore(false);
             Filling = false;
             Get<RangeTrack>("Range").Show(s.Start, s.Instant ? 100 : s.End);
+            var ready = Presets.Of(s);
+            Get<Button>("ReadyChoice").Content = Ui.WithArrow(ready.HasValue ? Presets.NameOf(ready.Value) : L.T("Yours"));
             Get<TextBlock>("StartText").Text = L.T("Starts at {0}", Percent(s.Start));
             Get<TextBlock>("EndText").Text = s.Instant ? L.T("Full right away") : L.T("Full at {0}", Percent(s.End));
             Get<Slider>("End").IsEnabled = !s.Instant;

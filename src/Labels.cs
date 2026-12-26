@@ -151,6 +151,7 @@ namespace MoreBetter
             if (parts.Length > 1) return string.Join(" + ", parts.Select(p => IsPad(p) ? Short(ButtonOf(p)) : Signal(p)));
             if (s == Telemetry.ShareSignal) return L.T("Share button");
             if (s.StartsWith(BitSignal.Prefix)) return L.T("Extra button");
+            if (s.StartsWith(Phones.Signal)) return L.T("Phone button {0}", s.Substring(Phones.Signal.Length));
             var v = s.Substring(s.IndexOf(':') + 1);
             Btn b;
             if (IsPad(s)) return Rule.TryButton(s, out b) ? Long(b) : v;

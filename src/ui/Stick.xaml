@@ -14,6 +14,10 @@
     <TextBlock x:Name="LiveText" Style="{StaticResource Help}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
 
     <DockPanel Margin="0,14,0,0">
+      <Button x:Name="ReadyChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" Margin="12,0,0,0"/>
+      <TextBlock Text="Ready-made settings" VerticalAlignment="Center"/>
+    </DockPanel>
+    <DockPanel Margin="0,8,0,0">
       <Button x:Name="UseChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6"/>
       <TextBlock Text="Used as" VerticalAlignment="Center"/>
     </DockPanel>

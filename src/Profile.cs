@@ -480,6 +480,7 @@ namespace MoreBetter
         public bool NoticeShake, PadOver;
         public OverLook NoticeLook = OverLook.OfMessages(), PadLook = OverLook.OfController();
         public KeySetup Keys = new KeySetup();
+        public PhoneSetup Phone = new PhoneSetup();
         // Battery level that starts the warnings, in percent.
         public int AlertAt = LightShow.LowBattery;
         // Asks GitHub once a day whether there is a newer version.
@@ -532,6 +533,8 @@ namespace MoreBetter
             AlertAt = Math.Max(5, Math.Min(50, AlertAt));
             NoticeLook = NoticeLook ?? OverLook.OfMessages();
             PadLook = PadLook ?? OverLook.OfController();
+            Phone = Phone ?? new PhoneSetup();
+            Phone.Repair();
             Keys = Keys ?? new KeySetup();
             Keys.Repair();
             NoticeLook.Repair();

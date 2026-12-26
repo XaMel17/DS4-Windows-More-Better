@@ -54,6 +54,11 @@ namespace MoreBetter
         public Func<GameSound> NewSound = () => new GameSound();
         public Func<IMotors> NewMotors = () => new TriggerMotors();
         public Func<KeyPad, RawInput, IDisposable> NewKeyEars = (keys, raw) => new KeyEars(keys, raw);
+        // Whether the firewall lets phones in, the question asked to change that (0 when it is done), and where to wait for them.
+        public Func<bool> PhonesMayEnter = Door.IsOpen;
+        public Func<int> LetPhonesIn = () => MouseSide.AsAdministrator(Door.Argument);
+        public System.Net.IPAddress PhoneDoor = System.Net.IPAddress.Any;
+        public Func<List<string>> PhoneAddresses = Phones.Addresses;
         public Func<PadInfo, string, ICollection<string>, IEars> NewEars = (pad, unit, sides) => new Ears(pad, unit, sides);
 
         public Services(string folder)
@@ -136,6 +141,7 @@ namespace MoreBetter
         internal Host Host { get { return host; } }
         internal Editor Editor { get { return editor; } }
         internal TriggerCard LeftTriggerCard { get { return triggerCards[0]; } }
+        internal StickCard RightStickCard { get { return cards[1]; } }
         internal Config Config { get { return config; } }
         internal List<Rule> Rules { get { return config.Profile.Rules; } }
         int checks; // questions asked to HidHide right now
@@ -245,6 +251,8 @@ namespace MoreBetter
             BuildDrift();
             BuildHealth();
             BuildKeys();
+            BuildPhone();
+            BuildTest();
             Get<Button>("OpenFolder").Click += (s, e) => System.Diagnostics.Process.Start("explorer.exe", "\"" + services.Folder + "\"");
             Get<TextBlock>("Version").Text = AppName + " " + new Release { Version = Updater.Mine }.Number;
 
@@ -309,6 +317,8 @@ namespace MoreBetter
             L.Refresh(motion.Root);
             L.Refresh(driftPage.Root);
             L.Refresh(keyPage.Root);
+            L.Refresh(testPage.Root);
+            if (TestOpen) testPage.Clear();
             ShowKeys();
             if (KeysOpen) FillKeys();
             shownDrift = shownHealth = "";
@@ -463,7 +473,7 @@ namespace MoreBetter
             EndFinder();
             foreach (var s in seats) { Close(s.Ears); if (s.Motors != null) s.Motors.Dispose(); }
             StopTrial();
-            foreach (var s in seats.Where(x => x.Host != null && !x.Pad.IsKeys)) Collect(s);
+            foreach (var s in seats.Where(x => x.Host != null && !x.Pad.IsUnseen)) Collect(s);
             SaveHealth();
             keys.Stop();
             sound.Dispose();
@@ -471,7 +481,7 @@ namespace MoreBetter
             closing.Wait(2000);
             services.MouseSide.Dispose();
             services.Nearby.Dispose();
-            if (config.OffOnStop) foreach (var s in seats.Where(x => x.Slot >= 0 && !x.Setup.Off)) pads.TurnOff(s.Slot);
+            if (config.OffOnStop) foreach (var s in seats.Where(x => x.Slot >= 0 && !x.Setup.Off && !x.Pad.IsPhone)) pads.TurnOff(s.Slot);
             try { StopCore(); pads.Dispose(); }
             catch (Exception ex) { MessageBox.Show(L.T("The real controller could not be shown again: {0}", ex.Message) + "\n" + L.T("Open the tool again to retry."), AppName); }
             base.OnClosed(e);
@@ -496,11 +506,12 @@ namespace MoreBetter
             bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
             if (e.Key == Key.Escape && CodeOpen) CloseCode();
             else if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
+            else if (e.Key == Key.Escape && TestOpen) LeaveTest();
             else if (e.Key == Key.Escape && KeysOpen) { if (keyPage.Asking) keyPage.Cancel(); else LeaveKeys(); }
             else if (e.Key == Key.Escape && EditorOpen) editor.Escape();
             else if (e.Key == Key.S && ctrl && EditorOpen) editor.Save();
             else if (e.Key == Key.N && ctrl && !EditorOpen) NewRule();
-            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); tabs[page].IsChecked = true; }
+            else if (page >= 0 && page < tabs.Length && ctrl && !EditorOpen) { LeaveDrift(); LeaveKeys(); LeaveTest(); tabs[page].IsChecked = true; }
             else if (e.Key == Key.F5 && !e.IsRepeat) ToggleRun();
             else if (PastesCode(e)) { var ignored = PasteCode(); }
             else { base.OnPreviewKeyDown(e); return; }
@@ -570,7 +581,7 @@ namespace MoreBetter
         // HidHide doesn't see at once a controller that has just been plugged in, or that changes mode. Returns those it never saw.
         List<PadInfo> HideAll(List<PadInfo> asked)
         {
-            asked = asked.Where(p => !p.IsKeys).ToList();
+            asked = asked.Where(p => !p.IsUnseen).ToList();
             var left = asked.ToDictionary(p => p, p => p); // as it was, as it is now
             if (left.Count == 0) return asked;
             for (int waited = 0; ; waited += AskAgainMs)
@@ -591,7 +602,7 @@ namespace MoreBetter
             starting = false;
             busyText = L.T("Putting the controller back as before.");
             UpdateStatus();
-            var slots = seats.Where(s => s.Host != null && s.Slot >= 0).Select(s => s.Slot).ToList();
+            var slots = seats.Where(s => s.Host != null && s.Slot >= 0 && !s.Pad.IsPhone).Select(s => s.Slot).ToList();
             try
             {
                 await Task.Run((Action)StopCore);
@@ -682,7 +693,7 @@ namespace MoreBetter
         }
 
         // Still open in the programs that were running when they were hidden.
-        List<Seat> ToReplug() { return state == RunState.Running && wantHidden ? seats.Where(x => x.Host != null && x.Slot >= 0 && !x.Pad.IsKeys && !x.Replugged).OrderBy(x => x == chosen ? 0 : 1).ToList() : new List<Seat>(); }
+        List<Seat> ToReplug() { return state == RunState.Running && wantHidden ? seats.Where(x => x.Host != null && x.Slot >= 0 && !x.Pad.IsUnseen && !x.Replugged).OrderBy(x => x == chosen ? 0 : 1).ToList() : new List<Seat>(); }
 
         async Task ReplugAsync()
         {
@@ -745,19 +756,20 @@ namespace MoreBetter
                 if (failed != null && state == RunState.Running) { Problem(failed.Failure.Message); ToggleRun(); }
                 else if (state == RunState.Running)
                 {
-                    foreach (var back in seats.Where(x => x.Host != null && x.Host.Slot >= 0 && !x.Checking && (x.HalfChanged || x.Host.Reconnections != x.SeenReconnections)).ToList())
+                    foreach (var back in seats.Where(x => x.Host != null && x.Host.Slot >= 0 && !x.Pad.IsUnseen && !x.Checking && (x.HalfChanged || x.Host.Reconnections != x.SeenReconnections)).ToList())
                     {
                         bool whole = back.Host.Reconnections != back.SeenReconnections;
                         back.SeenReconnections = back.Host.Reconnections;
                         back.HalfChanged = false;
                         if (wantHidden) CheckReplug(back, whole);
                     }
-                    foreach (var x in seats.Where(x => x.Host != null)) x.Host.TakesPlace = wantHidden && !x.Replugged;
+                    foreach (var x in seats.Where(x => x.Host != null)) x.Host.TakesPlace = wantHidden && !x.Replugged && !x.Pad.IsUnseen;
                 }
                 WatchGames();
                 WatchExtras(now);
                 WatchSpeed(now);
                 WatchHealth(now);
+                WatchPhones(now);
                 if (autoPending && state == RunState.Stopped && Seen != null && !pads.Direct.Settling && !loading && !Installing && HasBus) ToggleRun();
                 UpdateStatus();
             }
@@ -767,11 +779,12 @@ namespace MoreBetter
             ShowLightNow(now);
             WatchSwitches(now);
             WatchTurn(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || KeysOpen && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
-            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || (KeysOpen || TestOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
+            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen || TestOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
             if (KeysOpen && visible) TickKeys(now);
+            if (TestOpen && (visible || Slot < 0)) TickTest(now);
             if (!PadOverWanted && padOver != null && padOver.Shown) padOver.Leave();
             if (!visible && !PadOverWanted) return;
 
@@ -915,7 +928,7 @@ namespace MoreBetter
             bool standard = StandardMode, other = seen != null && !Models.IsG7Pro(seen.Pid);
             bool poses = seen != null && seen.Poses;
             Get<FrameworkElement>("RearBox").Visibility = seen != null && (seen.IsReadHere && !poses || seen.IsKeys) ? Visibility.Collapsed : Visibility.Visible;
-            Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses ? Visibility.Collapsed : Visibility.Visible;
+            Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses || seen != null && seen.IsPhone ? Visibility.Collapsed : Visibility.Visible;
             rearHelp.Text = poses ? L.T("Over Bluetooth, this controller passes itself off as a PS4 one and doesn't send its paddles. Connect it with its cable, in PC mode, to use them.")
                 : standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
                 : rearChips.Count == 0 && other ? L.T("Paddles or other extra buttons? Click Detect, even if the tool doesn't know this controller.")
@@ -933,6 +946,7 @@ namespace MoreBetter
             bool was = EditorOpen;
             LeaveDrift();
             LeaveKeys();
+            LeaveTest();
             StopLearning();
             editorHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             pagesBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;

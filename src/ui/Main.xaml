@@ -317,6 +317,10 @@
             <TextBlock Style="{StaticResource H2}" Text="Controllers"/>
             <TextBlock x:Name="NoPad" Style="{StaticResource Help}" Margin="0,4,0,0" Text="Not plugged in"/>
             <StackPanel x:Name="PadRows" Margin="0,4,0,0"/>
+            <DockPanel Margin="0,6,0,4">
+              <Button x:Name="OpenTest" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE9D9;" Content="Test"/>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Test the controller"/><TextBlock Style="{StaticResource Help}" Text="Every button, the sticks, the triggers and each motor, one by one."/></StackPanel>
+            </DockPanel>
             <CheckBox x:Name="Together" Style="{StaticResource Switch}" Padding="0,8,12,8">
               <StackPanel><TextBlock Text="Two controllers, one player"/><TextBlock x:Name="TogetherHelp" Style="{StaticResource Help}"/></StackPanel>
             </CheckBox>
@@ -333,6 +337,29 @@
                 <StackPanel><TextBlock Text="Keyboard and mouse as a controller"/><TextBlock x:Name="KeysHelp" Style="{StaticResource Help}"/></StackPanel>
               </CheckBox>
             </DockPanel>
+            <CheckBox x:Name="UsePhone" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
+              <StackPanel><TextBlock Text="Phone as a controller"/><TextBlock Style="{StaticResource Help}" Text="For a friend without a controller, or to get eight more buttons. Nothing to install on the phone."/></StackPanel>
+            </CheckBox>
+            <Border x:Name="PhoneBox" Background="{StaticResource Raised}" CornerRadius="10" Padding="16" Margin="0,6,0,4" Visibility="Collapsed">
+              <StackPanel>
+                <DockPanel x:Name="PhoneCode" Visibility="Collapsed">
+                  <g:QrView x:Name="PhoneQr" DockPanel.Dock="Left" Width="185" Height="185" VerticalAlignment="Top"/>
+                  <StackPanel Margin="18,2,0,0">
+                    <TextBlock Text="1. Put the phone on the same Wi-Fi as this PC." TextWrapping="Wrap"/>
+                    <TextBlock Text="2. Point its camera at this code and open the address." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="PhoneThird" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="PhoneHere" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="PhoneAddress" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+                    <WrapPanel Margin="0,8,0,0">
+                      <Button x:Name="OtherAddress" Style="{StaticResource Quiet}" Content="Another address" ToolTip="When the phone doesn't find the page: this PC is on several networks." Margin="0,0,6,0"/>
+                      <Button x:Name="NewPhoneKey" Style="{StaticResource Quiet}" Content="Change the code" ToolTip="The phones that used the old one can no longer play."/>
+                    </WrapPanel>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="PhoneTold" Foreground="{StaticResource Amber}" TextWrapping="Wrap"/>
+                <Button x:Name="AllowPhone" Style="{StaticResource Button}" Tag="&#xE72E;" Content="Allow" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+              </StackPanel>
+            </Border>
             <TextBlock x:Name="PadPlaces" Style="{StaticResource Help}" Margin="0,8,0,0" Text="Windows has four places for Xbox controllers, real and virtual ones together. With more than two, choose PS4 as the controller seen by games."/>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
             <DockPanel>
@@ -582,6 +609,7 @@
     <ContentControl x:Name="EditorHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="KeysHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
+    <ContentControl x:Name="TestHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
 
     <Border x:Name="CodePanel" Grid.ColumnSpan="2" Background="#A0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
       <Border x:Name="CodeCard" HorizontalAlignment="Center" VerticalAlignment="Center" Width="560" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="20,16,20,18">

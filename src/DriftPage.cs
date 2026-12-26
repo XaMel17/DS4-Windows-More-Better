@@ -333,7 +333,7 @@ namespace MoreBetter
         // Which controller this is, and the corrections kept for it.
         void Mend(Seat s)
         {
-            if (s.Slot < 0 || s.Pad.IsKeys) { s.UnitsKey = null; return; }
+            if (s.Slot < 0 || s.Pad.IsUnseen) { s.UnitsKey = null; return; }
             var told = raw.UnitOf(s.Slot);
             var key = s.Slot + s.Pad.Id + told + " " + (s.Host == null ? 0 : s.Host.Reconnections) + " " + seats.Count(o => o.Pad.Id == s.Pad.Id);
             if (key != s.UnitsKey) { s.UnitsKey = key; s.UnitTries = 0; }
@@ -347,7 +347,7 @@ namespace MoreBetter
 
         internal void FindDrift()
         {
-            if (Slot < 0 || chosen.Pad.IsKeys) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
+            if (Slot < 0 || chosen.Pad.IsUnseen) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             if (EditorOpen) return;
             HideToast();
             driftPage.Open(NameOf(chosen), !chosen.Pad.IsHalf);
@@ -430,7 +430,7 @@ namespace MoreBetter
         void WatchDrift(double now, Pad p)
         {
             var s = chosen;
-            if (s == null || s.DriftTold || s.Setup.Off || s.Slot < 0 || DriftOpen || EditorOpen || Busy || s.Units.Any(u => u == null)) return;
+            if (s == null || s.DriftTold || s.Setup.Off || s.Slot < 0 || DriftOpen || TestOpen || EditorOpen || Busy || s.Units.Any(u => u == null)) return;
             bool quiet = p.Held().Count == 0;
             for (int i = 0; i < 2; i++)
             {

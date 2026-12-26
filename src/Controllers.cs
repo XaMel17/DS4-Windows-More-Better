@@ -24,9 +24,13 @@ namespace MoreBetter
         public bool? Made;
 
         public string Id { get { return Vid.ToString("X4") + ":" + Pid.ToString("X4"); } }
-        public string Name { get { return IsKeys ? L.T("Keyboard and mouse") : Models.Name(Vid, Pid); } }
+        public string Name { get { return IsKeys ? L.T("Keyboard and mouse") : IsPhone ? L.T("Phone") : Models.Name(Vid, Pid); } }
         // The keyboard and the mouse, which play as one.
         public bool IsKeys { get { return Slot == KeyPad.Slot; } }
+        // A phone that opened the page of this tool. See Phones.cs.
+        public bool IsPhone { get { return Slot >= Phones.FirstSlot; } }
+        // Games can't read it by themselves: nothing to hide, nothing to unplug, and no stick that wears out.
+        public bool IsUnseen { get { return IsKeys || IsPhone; } }
         public bool IsGameSir { get { return Vid == Models.GameSir; } }
         // A wired Xbox 360 controller, or one made by this tool or another one.
         public bool MayBeVirtual { get { return Vid == Models.Microsoft && Pid == Models.Xbox360; } }
@@ -45,11 +49,11 @@ namespace MoreBetter
         // The virtual controllers of this tool copy the ID of these.
         public bool SharesId { get { return MayBeVirtual || Vid == Models.Sony && (Pid == Models.DualShock4 || Pid == Models.DualSense && Viiper.There); } }
         // GameSir controllers change product ID with their mode.
-        public bool SameModel(PadInfo o) { return o != null && IsKeys == o.IsKeys && Vid == o.Vid && (Pid == o.Pid || IsGameSir && Models.MayBeSame(Pid, o.Pid) || IsJoyCon && o.IsJoyCon); }
+        public bool SameModel(PadInfo o) { return o != null && IsKeys == o.IsKeys && IsPhone == o.IsPhone && (!IsPhone || Unit == o.Unit) && Vid == o.Vid && (Pid == o.Pid || IsGameSir && Models.MayBeSame(Pid, o.Pid) || IsJoyCon && o.IsJoyCon); }
         // One of the devices that this controller is made of.
         public bool Holds(int vid, int pid) { return vid == Vid && (pid == Pid || IsJoyCon && Models.IsNintendo(vid, pid) && pid != Models.SwitchPro); }
         // What the settings remember it by.
-        public string Model { get { return IsKeys ? "KEYBOARD" : IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
+        public string Model { get { return IsKeys ? "KEYBOARD" : IsPhone ? "PHONE" : IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
         // Its link can be cut from the PC. Windows only does that for the older kind of Bluetooth, not for the newest Xbox controllers.
         public bool CanLeave { get { return Wireless && (!UsesSlot || DeviceTree.Radio(Unit) != 0); } }
         // Goes through XInput, which has four places for the real and the virtual Xbox controllers together.
@@ -147,11 +151,12 @@ namespace MoreBetter
         }
 
         static readonly Dictionary<string, string> Paddles = new Dictionary<string, string> { { "L4", "BIT:MI_01&COL04:6:13:0" }, { "R4", "BIT:MI_01&COL04:6:13:1" } }, None = new Dictionary<string, string>();
+        static readonly Dictionary<string, string> PhoneButtons = Enumerable.Range(1, Phones.Extras).ToDictionary(i => "B" + i, i => Phones.Signal + i), Known = Paddles.Concat(PhoneButtons).ToDictionary(r => r.Key, r => r.Value);
         // Rear buttons that need no search, because this controller tells about them.
-        public static Dictionary<string, string> OwnRear(PadInfo p) { return p.IsGameSir && p.Pid == TarantulaPro ? Paddles : None; }
-        public static Dictionary<string, string> KnownRear { get { return Paddles; } }
+        public static Dictionary<string, string> OwnRear(PadInfo p) { return p.IsPhone ? PhoneButtons : p.IsGameSir && p.Pid == TarantulaPro ? Paddles : None; }
+        public static Dictionary<string, string> KnownRear { get { return Known; } }
         // Said even when that controller is away.
-        public static string OwnRearName(string signal) { return Paddles.Where(r => r.Value == signal).Select(r => r.Key).FirstOrDefault(); }
+        public static string OwnRearName(string signal) { return Known.Where(r => r.Value == signal).Select(r => r.Key).FirstOrDefault(); }
 
         public static bool Knows(int vid, int pid) { return Names.ContainsKey(vid << 16 | pid); }
         public static bool IsPlayStation(int vid, int pid) { return vid == Sony && Knows(vid, pid) || PlayStationLike.ContainsKey(vid << 16 | pid); }
@@ -173,6 +178,7 @@ namespace MoreBetter
     public class Pads : IDisposable
     {
         readonly HidPads sony = new HidPads();
+        public readonly Phones Phones = new Phones();
         readonly object gate = new object();
         // Slots of the virtual controllers made here, and slots of the real ones with whoever plays them.
         readonly HashSet<int> own = new HashSet<int>();
@@ -214,8 +220,8 @@ namespace MoreBetter
         // Light bar of a PS4 or PS5 controller. Null leaves it as it is.
         public virtual void SetLight(int slot, Color? color) { if (slot >= HidPads.FirstSlot) sony.SetLight(slot, color); }
 
-        public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).ToList(); }
-        public virtual bool TryRead(int slot, out Pad pad) { return slot < HidPads.FirstSlot ? XInput.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
+        public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).Concat(Phones.List()).ToList(); }
+        public virtual bool TryRead(int slot, out Pad pad) { return slot < HidPads.FirstSlot ? XInput.TryRead(slot, out pad) : slot >= Phones.FirstSlot ? Phones.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
         // The messages of a controller that the tool reads by itself, null for the others.
         public virtual Beat BeatOf(int slot) { return slot < HidPads.FirstSlot ? null : sony.BeatOf(slot); }
         // Gyroscope and touchpad, as a PS4 controller sends them.
@@ -226,21 +232,22 @@ namespace MoreBetter
         // The controller already corrects its mistakes at rest before it moves a mouse.
         public bool Corrected(int slot) { return HasGyro(slot) && !Direct.Live; }
         public bool MovesPointer(int slot) { return Corrected(slot) && FromMouse.MovesPointer; }
-        public virtual void Rumble(int slot, byte large, byte small) { if (slot < HidPads.FirstSlot) XInput.Rumble(slot, large, small); else sony.Shake(slot, large, small); }
+        public virtual void Rumble(int slot, byte large, byte small) { if (slot < HidPads.FirstSlot) XInput.Rumble(slot, large, small); else if (slot >= Phones.FirstSlot) Phones.Rumble(slot, large, small); else sony.Shake(slot, large, small); }
         // Resistance of the triggers of a PS5 controller.
         public virtual void Feel(int slot, TriggerSettings left, TriggerSettings right) { if (slot >= HidPads.FirstSlot) sony.Feel(slot, left, right); }
         // The same, asked by a game that sees a PS5 controller. The choice of the user comes first.
         public virtual void Resist(int slot, byte[] left, byte[] right) { if (slot >= HidPads.FirstSlot) sony.Resist(slot, left, right); }
-        // Only over Bluetooth.
+        // Only over Bluetooth, or for a phone.
         public virtual bool TurnOff(int slot)
         {
+            if (slot >= Phones.FirstSlot) return Phones.TurnOff(slot);
             if (slot >= HidPads.FirstSlot) return sony.TurnOff(slot);
             var pad = XInput.List().FirstOrDefault(p => p.Slot == slot);
             return pad != null && pad.CanLeave && BluetoothRadio.Disconnect(DeviceTree.Radio(pad.Unit));
         }
         // Time since the last press or movement, for the controllers that can be turned off.
-        public virtual int RestingMs(int slot) { return slot < HidPads.FirstSlot ? 0 : sony.RestingMs(slot); }
-        public void Dispose() { Direct.Dispose(); sony.Dispose(); }
+        public virtual int RestingMs(int slot) { return slot < HidPads.FirstSlot || slot >= Phones.FirstSlot ? 0 : sony.RestingMs(slot); }
+        public void Dispose() { Phones.Dispose(); Direct.Dispose(); sony.Dispose(); }
         protected virtual bool HasRealXbox360() { return DeviceTree.Known(@"USB\VID_045E&PID_028E", true).Any(id => !DeviceTree.IsVirtual(id)); }
 
         public PadInfo Find() { return Choose(List()); }

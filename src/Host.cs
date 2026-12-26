@@ -26,6 +26,8 @@ namespace MoreBetter
         bool padChanged;
         readonly Thread thread;
         readonly bool addOnly;
+        // No real controller that the game could read: the virtual one does everything.
+        bool Adds { get { return addOnly && slot < KeyPad.Slot; } }
         readonly Hands hands;
         readonly Senses senses = new Senses();
         readonly Aim aim = new Aim();
@@ -255,7 +257,7 @@ namespace MoreBetter
             lastLarge = Stronger(large, p.Vibration);
             lastSmall = Stronger(small, p.Vibration);
             shakenAt = Environment.TickCount;
-            if (!addOnly && !mixing) Turn(lastLarge, lastSmall, lastShots);
+            if (!Adds && !mixing) Turn(lastLarge, lastSmall, lastShots);
         }
 
         // Some controllers take a while to answer: with the sound, orders are too many to be waited for by the buttons.
@@ -318,7 +320,7 @@ namespace MoreBetter
         {
             var from = Sound;
             var set = p.Sound.On || p.Vibration == 0 ? p.Sound : Lent ?? p.Sound;
-            bool on = from != null && set.On && !addOnly && slot >= 0;
+            bool on = from != null && set.On && !Adds && slot >= 0;
             if (!on && !mixing || now < nextMix) return;
             nextMix = now + MixMs;
             byte large = lastLarge, small = lastSmall, shots = lastShots;
@@ -360,7 +362,7 @@ namespace MoreBetter
 
         void Pulse(double now)
         {
-            if (addOnly || slot < 0) return;
+            if (Adds || slot < 0) return;
             Turn(0, 150, 0);
             pulseEnd = now + PulseMs;
         }
@@ -484,7 +486,7 @@ namespace MoreBetter
                     }
                     if (!input.SameAs(lastRead)) { lastRead = input; moves.Note(); }
                     var bare = input;
-                    bool adds = addOnly && slot != KeyPad.Slot; // no real controller that the game could read
+                    bool adds = Adds;
                     if (!adds && slot >= 0) mender.Fix(Wear, ref input);
                     var used = layer ?? profile;
                     var typing = Typing;
@@ -493,7 +495,7 @@ namespace MoreBetter
                     if (typing != null) input = input.Plus(typed);
                     if (now < ownUntil && now >= nextOwn && pad.UsesSlot) FindOwn(now);
                     var signals = extras();
-                    if (slot >= 0 && slot != KeyPad.Slot) Meter.Tick(now, bare, signals); else Meter.Forget();
+                    if (slot >= 0 && slot < KeyPad.Slot) Meter.Tick(now, bare, signals); else Meter.Forget();
                     var turning = Turning;
                     if (turning != null) turning.Tick(now, held);
                     if (muted || turning != null) waitRelease = true;
