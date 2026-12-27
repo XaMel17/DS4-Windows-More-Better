@@ -57,7 +57,9 @@ function find() {
 
 function show(list) {
   const good = list.profiles.filter(b => b && [b.id, b.game, b.name, b.about, b.code].every(x => typeof x === 'string' && x));
-  rows = good.map(row);
+  // What the players made comes first, the newest at the top. Their id is the number of their request.
+  const request = b => /^\d+$/.test(b.id) ? Number(b.id) : 0;
+  rows = good.sort((a, b) => request(b) - request(a)).map(row);
   box.replaceChildren(...rows.map(r => r.part));
   find();
   const wanted = location.hash.startsWith('#p-') && document.getElementById(location.hash.slice(1));

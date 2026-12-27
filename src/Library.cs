@@ -32,6 +32,9 @@ namespace MoreBetter
             return p;
         }
 
+        // The profiles of the players have the number of their request. The others came with the library.
+        public int Request { get { int n; return int.TryParse(Id, NumberStyles.None, CultureInfo.InvariantCulture, out n) ? n : 0; } }
+
         public bool Matches(string text)
         {
             var asked = Lookup.Cut(text);

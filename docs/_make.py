@@ -228,6 +228,8 @@ def book(b):
 
 
 books = json.load(open(os.path.join(here, 'library', 'list.json'), encoding='utf-8'))['profiles']
+# What the players made comes first, like in library.js.
+books.sort(key=lambda b: -int(b['id']) if b['id'].isdigit() else 0)
 values = {
     'title': 'Library of profiles: DS4 Windows More Better',
     'description': 'Controller profiles ready for PC games, made by players: Minecraft Java, The Sims 4, racing, shooters and more. Added in one click, or with a code.',

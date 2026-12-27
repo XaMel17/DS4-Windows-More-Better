@@ -783,6 +783,7 @@ namespace MoreBetter
                 WatchSpeed(now);
                 WatchHealth(now);
                 WatchPhones(now);
+                WatchLibrary(now);
                 if (autoPending && state == RunState.Stopped && Seen != null && !pads.Direct.Settling && !loading && !Installing && HasBus) ToggleRun();
                 UpdateStatus();
             }

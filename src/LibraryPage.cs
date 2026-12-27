@@ -65,18 +65,18 @@ namespace MoreBetter
         void Fill()
         {
             var text = Get<TextBox>("Ask").Text;
-            found = books.Where(b => b.Matches(text)).OrderBy(b => b.IsFor(open) ? 0 : 1).ThenBy(b => b.Inside.Game.Length > 0 ? 0 : 1).ThenBy(b => b.Game, StringComparer.CurrentCultureIgnoreCase).ThenBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            found = books.Where(b => b.Matches(text)).OrderBy(b => b.IsFor(open) ? 0 : b.Request > 0 ? 1 : b.Inside.Game.Length > 0 ? 2 : 3).ThenByDescending(b => b.Request).ThenBy(b => b.Game, StringComparer.CurrentCultureIgnoreCase).ThenBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var list = Get<StackPanel>("List");
             list.Children.Clear();
             string group = null;
             foreach (var book in found)
             {
                 var b = book;
-                var title = b.IsFor(open) ? L.T("Your games") : b.Inside.Game.Length > 0 ? L.T("Games") : L.T("Any game");
+                var title = b.IsFor(open) ? L.T("Your games") : b.Request > 0 ? L.T("Made by players") : b.Inside.Game.Length > 0 ? L.T("Games") : L.T("Any game");
                 if (title != group) { list.Children.Add(new TextBlock { Text = title, Style = Ui.Res<Style>("Help"), Margin = new Thickness(10, group == null ? 2 : 14, 0, 4) }); group = title; }
                 var lines = new StackPanel();
-                lines.Children.Add(new TextBlock { Text = b.Name, TextTrimming = TextTrimming.CharacterEllipsis });
-                lines.Children.Add(new TextBlock { Text = b.Game, Style = Ui.Res<Style>("Help"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
+                lines.Children.Add(new TextBlock { Text = b.Game, TextTrimming = TextTrimming.CharacterEllipsis });
+                lines.Children.Add(new TextBlock { Text = b.Request > 0 && b.By.Length > 0 ? L.T("{0}, by {1}", b.Name, b.By) : b.Name, Style = Ui.Res<Style>("Help"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
                 var row = new RadioButton { Style = Ui.Res<Style>("ProfileRow"), GroupName = "Book", Tag = System.Globalization.StringInfo.GetNextTextElement(b.Game).ToUpper(), Content = lines, Margin = new Thickness(0, 0, 0, 2) };
                 AutomationProperties.SetName(row, b.Game + ", " + b.Name);
                 row.Checked += (s, e) => Chosen = b;
@@ -158,12 +158,13 @@ namespace MoreBetter
 
     public partial class MainWindow
     {
-        const double FreshMs = 600000;
+        const double FreshMs = 60000;
         ContentControl libraryHost;
         LibraryPage libraryPage;
         List<Book> books;
         string booksText, booksIn;
-        double booksAt;
+        // When the list was asked for, even without an answer.
+        internal double BooksAt;
         bool fetching;
         // Added since the tool was opened.
         readonly Dictionary<string, Profile> taken = new Dictionary<string, Profile>();
@@ -203,9 +204,10 @@ namespace MoreBetter
             pagesBox.Visibility = side.Visibility = Visibility.Collapsed;
             Motion.Enter(libraryHost, 28, 0);
             libraryPage.Get<TextBox>("Ask").Text = "";
-            if (books != null && booksIn != L.Language) { books = Librarian.Read(booksText, L.Language, Letters.Mine()); booksIn = L.Language; }
+            var keyboard = Letters.Mine();
+            if (books != null && booksIn != L.Language + keyboard) { books = Librarian.Read(booksText, L.Language, keyboard); booksIn = L.Language + keyboard; }
             ShowBooks();
-            if (books == null || clock.Elapsed.TotalMilliseconds > booksAt + FreshMs) await FetchBooks();
+            if (books == null || clock.Elapsed.TotalMilliseconds > BooksAt + FreshMs) await FetchBooks();
         }
 
         void LeaveLibrary()
@@ -219,21 +221,29 @@ namespace MoreBetter
             if (side.Visibility == Visibility.Visible) Motion.Enter(side, -28, 0);
         }
 
+        // A profile accepted meanwhile appears without leaving the page.
+        void WatchLibrary(double now)
+        {
+            if (LibraryOpen && IsActive && now > BooksAt + FreshMs) { var ignored = FetchBooks(); }
+        }
+
         // Asked only while this page is open.
         internal async Task FetchBooks()
         {
             if (fetching) return;
             fetching = true;
+            BooksAt = clock.Elapsed.TotalMilliseconds;
             if (books == null) libraryPage.Say(L.T("Opening the library…"), "", false);
             var language = L.Language;
             var keyboard = Letters.Mine();
             try
             {
-                string text = null;
-                books = await Task.Run(() => Librarian.Read(text = services.Librarian.Fetch(), language, keyboard));
+                string text = null, known = booksIn == language + keyboard ? booksText : null;
+                var read = await Task.Run(() => (text = services.Librarian.Fetch()) == known ? null : Librarian.Read(text, language, keyboard));
+                if (read == null) return;
+                books = read;
                 booksText = text;
-                booksIn = language;
-                booksAt = clock.Elapsed.TotalMilliseconds;
+                booksIn = language + keyboard;
                 ShowBooks();
             }
             catch (Exception e)

@@ -233,7 +233,7 @@ Several real phones have connected at the same time, and the gyroscope works on 
 
 The test page, the ready-made settings and the page that finds why it doesn't work have been tested with a simulated controller.
 
-The library has been tested with a simulated list, and with the three keyboards of the development PC: British, American and French. Its first profiles have not been tried in the games.
+The library has been tested with a simulated list, with one real request, and with the three keyboards of the development PC: British, American and French. Its first profiles have not been tried in the games.
 
 Going to 1000 messages per second has not been tried on a real PS4 or PS5 controller yet, only its separate parts.
 
@@ -517,7 +517,7 @@ A rule that starts a program or uses the Windows key arrives switched off, from 
 
 ![The library, with a profile for Minecraft and everything it changes](library.png)
 
-Under your profiles, click "Find one for your game". Type the name of a game, or what you want to do: "gyroscope", "mouse", "less to hold". The games that are open, or that already have a profile, come first.
+Under your profiles, click "Find one for your game". Type the name of a game, or what you want to do: "gyroscope", "mouse", "less to hold". The games that are open, or that already have a profile, come first. Then come the profiles made by players, with the name of their author and the newest at the top.
 
 On the right is everything the profile changes, button by button. The tool reads it in the profile itself, not in what its author says. "Add this profile" puts it with yours and uses it at once. When it is made for one game, it then switches on by itself with that game, unless one of yours already does.
 
@@ -531,7 +531,7 @@ The list is also [on the website](https://xamel17.github.io/DS4-Windows-More-Bet
 
 Click "Share one of mine", or "Offer it to the library…" in the menu of a profile. Give the game, a short name and what it does. Your browser opens a request on GitHub already filled in: nothing is sent until you click its button, and it asks for a free account. Someone reads each request before the profile joins the library, under your GitHub name. Both are public.
 
-The tool downloads the list when you open this page, and only then. It sends nothing about you, your PC or your controllers.
+The tool downloads the list when you open this page, and again every minute while you look at it, so a profile that has just been accepted appears by itself after a few minutes. It sends nothing about you, your PC or your controllers.
 
 ## Over the game
 

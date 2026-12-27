@@ -1489,6 +1489,7 @@ Open the request => Ouvrir la demande
 Find one for your game => En trouver un pour ton jeu
 Profiles made by other players, to add in one click => Des profils faits par d'autres joueurs, à ajouter en un clic
 Your games => Tes jeux
+Made by players => Faits par des joueurs
 Games => Jeux
 Any game => Tous les jeux
 {0}, by {1} => {0}, par {1}

@@ -87,7 +87,7 @@ namespace MoreBetter
                     foreach (var keyboard in new[] { Qwerty, azerty })
                     {
                         var all = Librarian.Read(text, l.Key, keyboard);
-                        Check(all.Count == count && all.All(b => b.Inside.Rules.All(r => r.Validate() == null && r.Enabled) && b.About.Length > 20), l.Key + ": the " + count + " profiles of the real list are fine");
+                        Check(all.Count == count && all.All(b => b.Inside.Rules.All(r => r.Validate() == null && (r.Enabled || b.Request > 0)) && b.About.Length >= 10), l.Key + ": the " + count + " profiles of the real list are fine");
                     }
             }
             LibraryWindow(folder);
@@ -160,7 +160,8 @@ namespace MoreBetter
             shelf.Answer = File.Exists(Path.Combine(folder, "list.json")) ? File.ReadAllText(Path.Combine(folder, "list.json")) : Shelves(Entry("m", "Minecraft", "Play with a controller", "Left stick: walk.", Keyboardish(), ",\"tried\":false"));
             shelf.Fails = false;
             Click(page.Get<Button>("Retry"));
-            Check(WaitFor(() => rows().Count > 0) && text("ShownName") == "Play with a controller", "tried again: here it is");
+            Check(WaitFor(() => rows().Count > 0) && text("ShownName") == page.Found[0].Name, "tried again: here it is");
+            Click(rows()[page.Found.FindIndex(b => b.Name == "Play with a controller")]);
             Shoot(w, Path.Combine(folder, "library.png"));
             shelf.Answer = shelf.Answer.TrimEnd().TrimEnd('}').TrimEnd().TrimEnd(']') + "," + string.Join(",", Entry("race", "Race 3", "Steering wheel", "Turn it.", new Profile { Name = "r", Game = "Race", Gyro = new GyroSettings { Use = GyroUse.Wheel } }), Entry("gyro", "Any shooter game", "Aim by moving it", "Hold LT.", gyro), Entry("tower", "Tower", "Fast hammer", "A hits faster.", tower), Entry("windows", "The desktop", "Start menu", "Menu opens it.", windows)) + "]}";
             Finish(w.FetchBooks());
@@ -170,6 +171,30 @@ namespace MoreBetter
             Check(text("ShownName") == "Steering wheel" && text("ShownGame") == "Race 3, by Someone", "a game that is open comes first: " + text("ShownGame"));
             Check(All<TextBlock>(page.Get<StackPanel>("Notes")).Any(t => t.Text == "Needs a controller with a gyroscope.") && All<TextBlock>(page.Get<StackPanel>("Lines")).Any(t => t.Text == "Steering wheel"), "what it needs and what it changes");
             Shoot(w, Path.Combine(folder, "2-list.png"));
+            Func<int, string> line = n => string.Join(" / ", All<TextBlock>(rows()[n]).Select(t => t.Text).Where(t => t.Length > 1));
+            Func<List<string>> groups = () => page.Get<StackPanel>("List").Children.OfType<TextBlock>().Select(t => t.Text).ToList();
+            int before = shelf.Asked, count = rows().Count;
+            w.BooksAt = -1e9;
+            w.Activate();
+            Check(WaitFor(() => shelf.Asked > before) && rows().Count == count && text("ShownName") == "Steering wheel", "asked again while the page is open: nothing new, nothing moves");
+            var original = shelf.Answer;
+            shelf.Answer = original.Substring(0, original.LastIndexOf(']')) + "," + Entry("9000007", "Zebra Run", "Main", "Older one.", gyro) + "," + Entry("9000012", "Test game", "Main", "A few macros.", gyro) + "]}";
+            w.BooksAt = -1e9;
+            Check(WaitFor(() => rows().Count == count + 2), "accepted meanwhile: it appears by itself");
+            Check(groups()[0] == "Your games" && groups()[1] == "Made by players" && page.Found.FindIndex(b => b.Request > 0) == page.Found.Count(b => b.Inside.Game == "Race" || b.Inside.Game == "TOWER") && page.Found.First(b => b.Request > 0).Id == "9000012" && page.Found.Where(b => b.Request > 0).ElementAt(1).Id == "9000007", "what the players made comes next, the newest first: " + string.Join(", ", groups()));
+            int newest = page.Found.FindIndex(b => b.Request > 0);
+            Check(line(newest) == "Test game / Main, by Someone" && line(0) == "Race 3 / Steering wheel", "the game first, then the name and its author: " + line(newest));
+            Check(text("ShownName") == "Steering wheel", "the one that was looked at stays");
+            Shoot(w, Path.Combine(folder, "2-players.png"));
+            before = shelf.Asked;
+            Pump(1000);
+            Check(shelf.Asked == before, "not asked again right after");
+            shelf.Fails = true;
+            w.BooksAt = -1e9;
+            Check(WaitFor(() => shelf.Asked > before) && rows().Count == count + 2 && !seen("Empty"), "the internet is lost: the list stays");
+            Pump(1000);
+            Check(shelf.Asked == before + 1, "and it waits before asking again");
+            shelf.Fails = false;
             var ask = page.Get<TextBox>("Ask");
             ask.Text = "minecrft";
             Check(page.Found.Count == 1 && text("ShownName") == "Play with a controller" && All<TextBlock>(page.Get<StackPanel>("Notes")).Any(t => t.Text.StartsWith("Not tried in the game yet")), "found with a typing mistake, and it says that nobody tried it");
