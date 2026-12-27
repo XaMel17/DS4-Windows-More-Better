@@ -426,11 +426,18 @@ namespace MoreBetter
     sealed class HidPads : IDisposable
     {
         public const int FirstSlot = 4;
-        const int ScanMs = 250, RetryMs = 2000;
+        const int ScanMs = 250, RetryMs = 2000, SettleMs = 1000;
         internal static bool AllowVirtual; // for the tests
 
         readonly object gate = new object();
         readonly Dictionary<string, int> refused = new Dictionary<string, int>();
+        // The ways in that were there last time, when each one came, and what the unknown ones are.
+        HashSet<string> last = new HashSet<string>();
+        readonly Dictionary<string, int> met = new Dictionary<string, int>();
+        readonly Dictionary<string, HidShape.Side> sides = new Dictionary<string, HidShape.Side>();
+        bool scanned;
+        // The buttons of a controller that a usual one doesn't have, with its slot.
+        public event Action<int, ICollection<string>> Touched;
         volatile IHidPad[] open = new IHidPad[0], shown = new IHidPad[0];
         // Two Joy-Con for two players, instead of one controller.
         public volatile bool Apart;
@@ -460,8 +467,26 @@ namespace MoreBetter
                 if (unchecked(now - scannedAt) >= ScanMs) { scannedAt = now; Scan(now); }
                 shown = JoyPair.Join(open, Apart).ToArray();
             }
-            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging, Poses = p is SonyPad && ((SonyPad)p).Poses, Devices = DevicesOf(p), Unit = DeviceTree.Unit(Hid.DeviceOf(p.Path)) }).ToList();
+            return shown.Where(p => p.Connected).Select(p => new PadInfo { Slot = p.Slot, Vid = p.Vid, Pid = p.Pid, Wireless = p.Bluetooth, Battery = p.Battery, Charging = p.Charging, Poses = p is SonyPad && ((SonyPad)p).Poses, Devices = DevicesOf(p), Unit = DeviceTree.Unit(Hid.DeviceOf(p.Path)) }).Select(Describe).ToList();
         }
+
+        PadInfo Describe(PadInfo info)
+        {
+            var p = At(info.Slot) as GenericPad;
+            if (p == null) return info;
+            info.Called = p.Name;
+            info.Guessed = p.Guessed;
+            info.IsJoystick = p.Parts != null && p.Parts.IsJoystick;
+            info.SendsKeys = p.SendsKeys;
+            info.Paddles = p.Paddles;
+            return info;
+        }
+
+        public RawState RawOf(int slot) { var p = At(slot) as GenericPad; return p == null ? null : p.Raw; }
+        public PadParts PartsOf(int slot) { var p = At(slot) as GenericPad; return p == null ? null : p.Parts; }
+        public string LayoutOf(int slot) { var p = At(slot) as GenericPad; return p == null ? "" : p.Layout; }
+        // The layouts have changed.
+        public void Learn() { foreach (var p in open.OfType<GenericPad>()) p.Learn(); }
 
         static string[] DevicesOf(IHidPad p)
         {
@@ -487,24 +512,56 @@ namespace MoreBetter
         void Scan(int now)
         {
             var paths = Hid.Paths();
+            bool moved = !paths.SetEquals(last);
+            if (moved)
+            {
+                foreach (var gone in met.Keys.Where(k => !paths.Contains(k)).ToList()) { met.Remove(gone); sides.Remove(gone); }
+                foreach (var path in paths) if (!met.ContainsKey(path)) met[path] = scanned ? now : now - SettleMs;
+                last = paths;
+            }
+            scanned = true;
             var kept = new List<IHidPad>();
             foreach (var p in open)
             {
-                if (!p.Ended && paths.Contains(p.Path)) { kept.Add(p); continue; }
+                if (!p.Ended && paths.Contains(p.Path) && !(moved && p is GenericPad && InXInput(p.Path, paths))) { kept.Add(p); continue; }
                 if (p.Ended) refused[p.Path] = now;
                 p.Dispose();
             }
             foreach (var path in paths)
             {
                 int vid, pid, when;
-                if (kept.Any(p => p.Path == path) || !DeviceTree.TryId(path, out vid, out pid) || !Models.IsReadHere(vid, pid)) continue;
+                if (kept.Any(p => p.Path == path) || !DeviceTree.TryId(path, out vid, out pid)) continue;
+                bool other = !Models.IsReadHere(vid, pid);
+                if (other && (unchecked(now - met[path]) < SettleMs || SideOf(path) != HidShape.Side.Pad)) continue;
                 if (refused.TryGetValue(path, out when) && unchecked(now - when) < RetryMs) continue;
                 if (!AllowVirtual && !DeviceTree.IsReal(Hid.DeviceOf(path))) continue; // the one made by this tool or another one
                 int slot = FirstSlot;
                 while (kept.Any(p => p.Slot == slot)) slot++;
-                kept.Add(Open(path, vid, pid, slot));
+                if (!other) { kept.Add(Open(path, vid, pid, slot)); continue; }
+                if (InXInput(path, paths)) { refused[path] = now; continue; }
+                var unit = DeviceTree.Unit(Hid.DeviceOf(path));
+                var generic = new GenericPad(path, vid, pid, slot, paths.Where(o => o != path && Same(o, vid) && SideOf(o) == HidShape.Side.Keys && DeviceTree.Unit(Hid.DeviceOf(o)) == unit));
+                generic.Touched += (at, held) => { var touched = Touched; if (touched != null) touched(at, held); };
+                kept.Add(generic);
             }
             open = kept.ToArray();
+        }
+
+        HidShape.Side SideOf(string path)
+        {
+            HidShape.Side side;
+            if (!sides.TryGetValue(path, out side)) sides[path] = side = IsXInput(path) ? HidShape.Side.Other : HidShape.SideOf(path);
+            return side;
+        }
+
+        static bool IsXInput(string path) { return path.IndexOf("&ig_", StringComparison.OrdinalIgnoreCase) >= 0; }
+        static bool Same(string path, int vid) { int v, p; return DeviceTree.TryId(path, out v, out p) && v == vid; }
+
+        // Another side of the same device already comes through XInput.
+        static bool InXInput(string path, IEnumerable<string> paths)
+        {
+            var unit = DeviceTree.Unit(Hid.DeviceOf(path));
+            return paths.Any(o => IsXInput(o) && DeviceTree.Unit(Hid.DeviceOf(o)) == unit);
         }
 
         static IHidPad Open(string path, int vid, int pid, int slot)

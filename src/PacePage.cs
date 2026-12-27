@@ -61,7 +61,8 @@ namespace MoreBetter
             double rate = h != null ? h.Rate : 0, air = phone ? pads.Phones.DelayOf(Slot) : -1;
             double total = h == null ? -1 : phone ? (air < 0 ? -1 : air + Math.Max(0, h.Delay)) : Reaction(rate, interval, Simple ? 0 : h.Delay);
             Get<TextBlock>("PaceTotal").Text = total < 0 ? "-" : Number(total) + " ms";
-            Get<TextBlock>("PaceHelp").Text = pad == null ? L.T("Not plugged in") : h == null ? L.T("Start the tool to measure it.")
+            Get<Hint>("PaceHelp").Stays = total < 0;
+            Get<Hint>("PaceHelp").Text = pad == null ? L.T("Not plugged in") : h == null ? L.T("Start the tool to measure it.")
                 : phone ? L.T("Measured live, from the phone to the game. The game itself and the screen add their own.")
                 : total < 0 ? L.T("Turn a stick in circles for a few seconds to measure it.") : L.T("Measured live, from the controller to the game. The game itself and the screen add their own.");
 
@@ -85,6 +86,7 @@ namespace MoreBetter
             if (pad.IsPhone) return pads.Phones.DelayOf(Slot) < SlowAir ? "" : L.T("Most of it is the Wi-Fi. The 5 GHz network of your box helps, and so does this PC on a network cable. Or turn on the mobile hotspot of Windows and connect the phone to it: nothing stands between them any more.");
             if (pad.IsGameSir && Models.IsG7Pro(pad.Pid))
             {
+                if (pad.IsGeneric) return L.T("Over Bluetooth, this controller sends about 260 messages per second. With its cable or its receiver, it goes up to 1000.");
                 if (DirectGyro.InXboxMode(pad) && config.DirectGyro)
                 {
                     act = L.T("Turn the gyroscope off");

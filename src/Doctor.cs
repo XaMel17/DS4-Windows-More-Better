@@ -24,6 +24,7 @@ namespace MoreBetter
     {
         public bool Bus, HidHide, BusWaits, HideWaits;
         public bool Found, Off, Keys, Phone, Wireless, Unseen, Several;
+        public bool Whole; // the tool makes a whole controller from it, even in simple mode
         public string Name = "", Special = ""; // Special: why some of its buttons can't be seen, or nothing
         public bool Running, Busy;
         public string Problem;
@@ -110,13 +111,14 @@ namespace MoreBetter
             if (!f.Made) return Say(title, Sign.Bad, L.T("It was not made."), Repair.Again);
             if (f.NoPad) return Say(title, Sign.Look, L.T("This profile only sends the keyboard and the mouse: games see a controller that does nothing. The switch is in the Triggers tab."));
             var kind = Labels.NameOf(f.Kind);
-            return Say(title, Sign.Good, f.Simple ? L.T("Games see an extra {0} controller, that only sends your rules.", kind) : L.T("Games see the {0} controller made by the tool.", kind));
+            return Say(title, Sign.Good, f.Simple && !f.Whole ? L.T("Games see an extra {0} controller, that only sends your rules.", kind) : L.T("Games see the {0} controller made by the tool.", kind));
         }
 
         static Finding Hidden(Facts f)
         {
             var title = L.T("Real controller hidden");
             if (f.Found && f.Unseen) return Say(title, Sign.Good, L.T("Games can't see this one by themselves: there is nothing to hide."));
+            if (f.Simple && f.Whole) return Say(title, Sign.Look, L.T("Simple mode: some games also read the real one. If each press counts twice, hide it."), f.HidHide && !f.HideWaits ? Repair.Hide : Repair.None);
             if (f.Simple) return Say(title, Sign.Look, L.T("Simple mode: games keep the real controller. The settings of the sticks, triggers and vibration do nothing, and a button with a rule also sends itself."), f.HidHide && !f.HideWaits ? Repair.Hide : Repair.None);
             if (!f.Running) return Say(title, Sign.Idle, L.T("It is hidden when you click Start."));
             if (!f.Asked || !f.Found) return Say(title, Sign.Idle, L.T("One moment"));

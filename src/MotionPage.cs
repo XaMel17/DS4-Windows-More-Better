@@ -193,7 +193,8 @@ namespace MoreBetter
             hold.Content = Ui.WithArrow(held.Count == 1 ? Labels.Long(held[0]) : string.Join(gyro.Every ? " + " : " " + L.T("or") + " ", held.Select(Labels.Short)));
             more.Content = open ? L.T("Fewer settings") : L.T("More settings");
             more.Tag = open ? "\uE70E" : "\uE70D";
-            Get<TextBlock>("GyroHelp").Text = gyro.Use == GyroUse.Game ? (Labels.PlayStation ? L.T("Sent as it is: the game sees the gyroscope of a PlayStation controller.") : L.T("Only reaches the game when it sees a PS4 controller (Controllers tab)."))
+            Get<Hint>("GyroHelp").Stays = alone || gyro.Use == GyroUse.Game && !Labels.PlayStation;
+            Get<Hint>("GyroHelp").Text = gyro.Use == GyroUse.Game ? (Labels.PlayStation ? L.T("Sent as it is: the game sees the gyroscope of a PlayStation controller.") : L.T("Only reaches the game when it sees a PS4 controller (Controllers tab)."))
                 : alone ? (wheel ? L.T("In GameSir Nexus, open Motion, then Tilt, and choose Output: Left stick. The game receives it through the tool.")
                     : L.T("The controller moves the mouse by itself, with the speed and the button chosen in Nexus. Keep the movements for the tool to choose them here."))
                 : gyro.Use == GyroUse.Mouse ? L.T("Turn the controller to move the mouse. Precise, in games that accept a mouse and a controller together.")
@@ -222,7 +223,8 @@ namespace MoreBetter
             Get<TextBlock>("KeepText").Text = kept ? L.T("The mouse buttons chosen in Nexus go through the tool too.") : L.T("Keep them for the tool alone, so that games don't get them twice. Windows asks for your permission, once for each USB port.");
             keep.Content = waiting ? L.T("Waiting for Windows") : kept ? L.T("Give them back") : L.T("Keep them");
             keep.IsEnabled = !waiting;
-            Get<TextBlock>("MeasureText").Text = measuring ? L.T("Lay it flat on a table, turn it by a quarter, then click Done.")
+            Get<Hint>("MeasureText").Stays = measuring;
+            Get<Hint>("MeasureText").Text = measuring ? L.T("Lay it flat on a table, turn it by a quarter, then click Done.")
                 : measured ? L.T("Measured. Do it again if you change the speed in Nexus.") : L.T("Measure it once, so that a quarter turn is a quarter turn in the game.");
             measure.Content = measuring ? L.T("Done") : measured ? L.T("Measure again") : L.T("Measure");
         }
@@ -234,7 +236,8 @@ namespace MoreBetter
             Shown(Get<FrameworkElement>("DirectDone"), live);
             Get<TextBlock>("DirectTitle").Text = off ? L.T("Turn on the gyroscope") : live ? L.T("Gyroscope received")
                 : step == DirectGyro.Step.Silent ? L.T("The controller doesn't answer") : step == DirectGyro.Step.NoService ? L.T("The service doesn't start") : L.T("The controller is changing mode, one moment.");
-            Get<TextBlock>("DirectText").Text = off ? L.T("The tool reads it straight from the controller, without GameSir Nexus. The controller disconnects for a few seconds, then comes back by itself.") + (installed ? "" : " " + L.T("Windows asks for your permission once: it adds a small service that only reads the movements."))
+            Get<Hint>("DirectText").Stays = !off && !live;
+            Get<Hint>("DirectText").Text = off ? L.T("The tool reads it straight from the controller, without GameSir Nexus. The controller disconnects for a few seconds, then comes back by itself.") + (installed ? "" : " " + L.T("Windows asks for your permission once: it adds a small service that only reads the movements."))
                 : live ? L.T("Read straight from the controller. The rear buttons come the same way, without giving them a key in Nexus.")
                 : step == DirectGyro.Step.Silent ? L.T("Unplug it for ten seconds, then plug it back in. If GameSir Nexus is open, close it.")
                 : step == DirectGyro.Step.NoService ? L.T("Turn the gyroscope off, remove the service, then turn it on again.") : L.T("It disconnects for a few seconds, then comes back by itself.");
@@ -250,7 +253,7 @@ namespace MoreBetter
 
         public void Show(PadInfo pad, bool mouseFound, bool mouseKept, Senses s, bool off, double time, Pad input, ICollection<string> rear, ICollection<string> has, System.Windows.Media.Color? light, int mute, string browser)
         {
-            var now = pad == null ? From.Nobody : pad.IsPhone ? From.Phone : pad.IsReadHere ? From.Sony : pad.IsGameSir ? From.GameSir : From.Other;
+            var now = pad == null ? From.Nobody : pad.IsPhone ? From.Phone : pad.IsReadHere ? From.Sony : pad.IsGameSir && !pad.IsGeneric ? From.GameSir : From.Other;
             bool heard = mouse.Received, there = direct.Installed, fit = DirectGyro.Fits(pad) || pad == null && fits, touches = pad == null || pad.IsPlayStation && pad.Pid != Models.DualShock3;
             var at = direct.Now;
             if (at != step || there != installed || fit != fits || now != from || heard != received || mouseFound != found || mouseKept != kept || touches != touchpad || s.HasMotion != moves)
@@ -259,7 +262,8 @@ namespace MoreBetter
                 step = at; installed = there; fits = fit; from = now; received = heard; found = mouseFound; kept = mouseKept; touchpad = touches; moves = s.HasMotion;
                 Fill();
             }
-            var about = from == From.Phone ? AboutPhone(mute, browser.Contains(" ") ? browser.Substring(0, browser.LastIndexOf(' ')) : browser) : pad != null && pad.Vid == Models.Microsoft ? L.T("The Xbox controllers made by Microsoft have no gyroscope.") : L.T("This controller doesn't send its movements to the PC.");
+            var about = from == From.Phone ? AboutPhone(mute, browser.Contains(" ") ? browser.Substring(0, browser.LastIndexOf(' ')) : browser) : pad != null && pad.Vid == Models.Microsoft ? L.T("The Xbox controllers made by Microsoft have no gyroscope.")
+                : pad != null && pad.IsGeneric && pad.IsGameSir && Models.IsG7Pro(pad.Pid) ? L.T("Over Bluetooth, this controller doesn't send its movements. Connect it with its cable or its receiver to use them.") : L.T("This controller doesn't send its movements to the PC.");
             var box = Get<TextBlock>("NoMotionText");
             if (box.Text != about) box.Text = about;
             bool live = step == DirectGyro.Step.Live;

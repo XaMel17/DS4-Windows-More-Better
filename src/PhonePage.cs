@@ -120,9 +120,10 @@ namespace MoreBetter
         void ShowPhoneShake()
         {
             var can = Seen != null && Seen.IsPhone ? pads.Phones.Shakes(Slot) : null;
-            var said = Get<TextBlock>("PhoneShake");
+            var said = Get<Hint>("PhoneShake");
             said.Visibility = can.HasValue ? Visibility.Visible : Visibility.Collapsed;
             if (!can.HasValue) return;
+            said.Stays = !can.Value;
             var browser = pads.Phones.BrowserOf(Slot);
             said.Text = (browser.Length > 0 ? browser + ". " : "") + (can.Value ? L.T("This phone vibrates through its browser. If you feel nothing: touch its screen once, take it out of silent mode, and raise “Media vibration” in its sound settings.")
                 : L.T("The browser of this phone can't vibrate: no iPhone can, and neither can Firefox. It hums with its speaker and lights up the edges of its screen instead. On Android, open the page with Chrome."));

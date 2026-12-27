@@ -82,6 +82,7 @@
               <Ellipse Width="7" Height="7" Fill="{StaticResource Rule}" Margin="18,1,6,0"/>
               <TextBlock Style="{StaticResource Help}" Text="Has a rule"/>
             </StackPanel>
+            <Button x:Name="TeachHere" Style="{StaticResource Button}" Tag="&#xE7FC;" Content="Show its buttons" HorizontalAlignment="Center" Margin="0,14,0,0" Visibility="Collapsed" ToolTip="The tool guessed them. If one is not the right one, press each of them once: it remembers this controller."/>
             <StackPanel x:Name="RearBox">
             <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,14"/>
             <DockPanel Margin="0,-4,-6,-4">
@@ -91,7 +92,7 @@
               <TextBlock x:Name="PhoneTitle" Style="{StaticResource H2}" Text="Buttons of the phone" VerticalAlignment="Center" Visibility="Collapsed"/>
             </DockPanel>
             <WrapPanel x:Name="RearList" Margin="0,10,0,0"/>
-            <TextBlock x:Name="RearHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <g:Hint x:Name="RearHelp" Style="{StaticResource Help}" Margin="0,4,0,0" About="{Binding ElementName=RearTitle, Path=Parent}"/>
             </StackPanel>
           </StackPanel>
         </Border>
@@ -185,7 +186,7 @@
             <CheckBox x:Name="UseDrift" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip="Correct the drift" AutomationProperties.Name="Correct the drift"/>
             <StackPanel VerticalAlignment="Center">
               <TextBlock x:Name="DriftTitle" Style="{StaticResource H2}" Text="Stick drift"/>
-              <TextBlock x:Name="DriftText" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+              <g:Hint x:Name="DriftText" Style="{StaticResource Help}" Margin="0,3,0,0"/>
             </StackPanel>
           </DockPanel>
         </Border>
@@ -195,7 +196,7 @@
         </UniformGrid>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,6">
           <CheckBox x:Name="SwapSticks" Style="{StaticResource Switch}" Padding="0,10,12,10">
-            <StackPanel><TextBlock Text="Swap the two sticks"/><TextBlock Style="{StaticResource Help}" Text="The left stick becomes the right one and the other way round (their settings follow)."/></StackPanel>
+            <StackPanel><TextBlock Text="Swap the two sticks"/><g:Hint Style="{StaticResource Help}" Text="The left stick becomes the right one and the other way round (their settings follow)."/></StackPanel>
           </CheckBox>
         </Border>
       </StackPanel>
@@ -209,17 +210,17 @@
         </UniformGrid>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,6">
           <CheckBox x:Name="SwapTriggers" Style="{StaticResource Switch}" Padding="0,10,12,10">
-            <StackPanel><TextBlock Text="Swap the two triggers"/><TextBlock Style="{StaticResource Help}" Text="The left one becomes the right one, and the other way round (their settings follow)."/></StackPanel>
+            <StackPanel><TextBlock Text="Swap the two triggers"/><g:Hint Style="{StaticResource Help}" Text="The left one becomes the right one, and the other way round (their settings follow)."/></StackPanel>
           </CheckBox>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <DockPanel>
-              <Button x:Name="TestVibration" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource Button}" Tag="&#xE877;" Content="Test"/>
-              <StackPanel>
+              <Button x:Name="TestVibration" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Button}" Tag="&#xE877;" Content="Test"/>
+              <StackPanel VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource H2}" Text="Vibration"/>
-                <TextBlock Style="{StaticResource Help}" Text="Strength of the vibration sent by the game." Margin="0,2,0,0"/>
-                <TextBlock x:Name="PhoneShake" Style="{StaticResource Help}" Margin="0,6,12,0" Visibility="Collapsed"/>
+                <g:Hint Style="{StaticResource Help}" Text="Strength of the vibration sent by the game." Margin="0,2,0,0"/>
+                <g:Hint x:Name="PhoneShake" Style="{StaticResource Help}" Margin="0,6,12,0" Visibility="Collapsed"/>
               </StackPanel>
             </DockPanel>
             <DockPanel Margin="0,12,0,0">
@@ -227,14 +228,14 @@
               <Slider x:Name="Vibration" Maximum="200" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Vibration strength"/>
             </DockPanel>
             <CheckBox x:Name="SwapMotors" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,8,0,0">
-              <StackPanel><TextBlock Text="Swap the two motors"/><TextBlock Style="{StaticResource Help}" Text="The strong one becomes the light one and the other way round."/></StackPanel>
+              <StackPanel><TextBlock Text="Swap the two motors"/><g:Hint Style="{StaticResource Help}" Text="The strong one becomes the light one and the other way round."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="EndVibration" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Stop a vibration that never ends"/><TextBlock Style="{StaticResource Help}" Text="Cut after three seconds without any change from the game."/></StackPanel>
+              <StackPanel><TextBlock Text="Stop a vibration that never ends"/><g:Hint Style="{StaticResource Help}" Text="Cut after three seconds without any change from the game."/></StackPanel>
             </CheckBox>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,8"/>
             <CheckBox x:Name="TriggerShake" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Vibration in the triggers"/><TextBlock Style="{StaticResource Help}" Text="Shots are felt in the trigger you hold, explosions in the grips. For a controller with a motor in each trigger."/></StackPanel>
+              <StackPanel><TextBlock Text="Vibration in the triggers"/><g:Hint Style="{StaticResource Help}" Text="Shots are felt in the trigger you hold, explosions in the grips. For a controller with a motor in each trigger."/></StackPanel>
             </CheckBox>
             <StackPanel x:Name="TriggerBox" Margin="0,2,0,6">
               <StackPanel x:Name="TriggerTune" Margin="0,0,0,8">
@@ -255,12 +256,12 @@
                   </WrapPanel>
                 </StackPanel>
               </Border>
-              <TextBlock x:Name="TriggerState" Style="{StaticResource Help}"/>
+              <g:Hint x:Name="TriggerState" Style="{StaticResource Help}" About="{Binding ElementName=TriggerTune}"/>
               <Button x:Name="TriggerFind" Style="{StaticResource Button}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
             </StackPanel>
             <Border Height="1" Background="{StaticResource Line}" Margin="0,8"/>
             <CheckBox x:Name="SoundOn" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Feel the sound of the game"/><TextBlock Style="{StaticResource Help}" Text="Explosions, shots and engines make the controller vibrate, even in a game without vibration. Only the game is heard, not your music."/></StackPanel>
+              <StackPanel><TextBlock Text="Feel the sound of the game"/><g:Hint Style="{StaticResource Help}" Text="Explosions, shots and engines make the controller vibrate, even in a game without vibration. Only the game is heard, not your music."/></StackPanel>
             </CheckBox>
             <StackPanel x:Name="SoundBox" Margin="0,2,0,6">
               <StackPanel x:Name="SoundTune">
@@ -302,10 +303,10 @@
     </DockPanel>
     <Slider x:Name="MouseSpeed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed of the mouse moved by buttons"/>
     <CheckBox x:Name="MouseRush" Style="{StaticResource Switch}" Padding="0,8,12,8">
-      <StackPanel><TextBlock Text="The mouse goes faster and faster"/><TextBlock Style="{StaticResource Help}" Text="Slow at first to be precise. Only for buttons that move the mouse."/></StackPanel>
+      <StackPanel><TextBlock Text="The mouse goes faster and faster"/><g:Hint Style="{StaticResource Help}" Text="Slow at first to be precise. Only for buttons that move the mouse."/></StackPanel>
     </CheckBox>
     <CheckBox x:Name="KeysOnly" Style="{StaticResource Switch}" Padding="0,8,12,8">
-      <StackPanel><TextBlock Text="Only the keyboard and the mouse"/><TextBlock Style="{StaticResource Help}" Text="The virtual controller stays still: games only get the keys and the mouse chosen in this profile."/></StackPanel>
+      <StackPanel><TextBlock Text="Only the keyboard and the mouse"/><g:Hint Style="{StaticResource Help}" Text="The virtual controller stays still: games only get the keys and the mouse chosen in this profile."/></StackPanel>
     </CheckBox>
           </StackPanel>
         </Border>
@@ -323,28 +324,28 @@
             <TextBlock Style="{StaticResource H2}" Text="Controllers"/>
             <TextBlock x:Name="NoPad" Style="{StaticResource Help}" Margin="0,4,0,0" Text="Not plugged in"/>
             <StackPanel x:Name="PadRows" Margin="0,4,0,0"/>
-            <DockPanel Margin="0,6,0,4">
+            <DockPanel Margin="0,4">
               <Button x:Name="OpenTest" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE9D9;" Content="Test"/>
-              <StackPanel VerticalAlignment="Center"><TextBlock Text="Test the controller"/><TextBlock Style="{StaticResource Help}" Text="Every button, the sticks, the triggers and each motor, one by one."/></StackPanel>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Test the controller"/><g:Hint Style="{StaticResource Help}" Text="Every button, the sticks, the triggers and each motor, one by one."/></StackPanel>
             </DockPanel>
-            <CheckBox x:Name="Together" Style="{StaticResource Switch}" Padding="0,8,12,8">
-              <StackPanel><TextBlock Text="Two controllers, one player"/><TextBlock x:Name="TogetherHelp" Style="{StaticResource Help}"/></StackPanel>
+            <CheckBox x:Name="Together" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Two controllers, one player"/><g:Hint x:Name="TogetherHelp" Style="{StaticResource Help}"/></StackPanel>
             </CheckBox>
-            <DockPanel Margin="0,12,0,0">
+            <DockPanel Margin="0,4">
               <Button x:Name="Join" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE702;" Content="Connect"/>
-              <StackPanel VerticalAlignment="Center"><TextBlock Text="Joy-Con over Bluetooth"/><TextBlock Style="{StaticResource Help}" Text="One click, without the settings of Windows. For a Switch Pro Controller too."/></StackPanel>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Joy-Con over Bluetooth"/><g:Hint Style="{StaticResource Help}" Text="One click, without the settings of Windows. For a Switch Pro Controller too."/></StackPanel>
             </DockPanel>
-            <CheckBox x:Name="JoyConsApart" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,6,0,0" Visibility="Collapsed">
-              <StackPanel><TextBlock Text="Two Joy-Con for two players"/><TextBlock Style="{StaticResource Help}" Text="Each one held sideways, instead of one controller together."/></StackPanel>
+            <CheckBox x:Name="JoyConsApart" Style="{StaticResource Switch}" Padding="0,10,12,10" Visibility="Collapsed">
+              <StackPanel><TextBlock Text="Two Joy-Con for two players"/><g:Hint Style="{StaticResource Help}" Text="Each one held sideways, instead of one controller together."/></StackPanel>
             </CheckBox>
-            <DockPanel Margin="0,8,0,0">
+            <DockPanel Margin="0,4">
               <Button x:Name="OpenKeys" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0" Tag="&#xE765;" Content="Keys"/>
               <CheckBox x:Name="UseKeys" Style="{StaticResource Switch}" Padding="0,8,12,8">
-                <StackPanel><TextBlock Text="Keyboard and mouse as a controller"/><TextBlock x:Name="KeysHelp" Style="{StaticResource Help}"/></StackPanel>
+                <StackPanel><TextBlock Text="Keyboard and mouse as a controller"/><g:Hint x:Name="KeysHelp" Style="{StaticResource Help}"/></StackPanel>
               </CheckBox>
             </DockPanel>
-            <CheckBox x:Name="UsePhone" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-              <StackPanel><TextBlock Text="Phone as a controller"/><TextBlock Style="{StaticResource Help}" Text="For a friend without a controller, eight more buttons, or the mouse and the keyboard of this PC. Nothing to install on the phone."/></StackPanel>
+            <CheckBox x:Name="UsePhone" Style="{StaticResource Switch}" Padding="0,10,12,10">
+              <StackPanel><TextBlock Text="Phone as a controller"/><g:Hint Style="{StaticResource Help}" Text="For a friend without a controller, eight more buttons, or the mouse and the keyboard of this PC. Nothing to install on the phone."/></StackPanel>
             </CheckBox>
             <Border x:Name="PhoneBox" Background="{StaticResource Raised}" CornerRadius="10" Padding="16" Margin="0,6,0,4" Visibility="Collapsed">
               <StackPanel>
@@ -366,7 +367,7 @@
                 <Button x:Name="AllowPhone" Style="{StaticResource Button}" Tag="&#xE72E;" Content="Allow" HorizontalAlignment="Left" Margin="0,10,0,0"/>
                 <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,4"/>
                 <CheckBox x:Name="UseDesk" Style="{StaticResource Switch}" Padding="0,8,12,0">
-                  <StackPanel><TextBlock Text="The phone as a mouse and a keyboard"/><TextBlock Style="{StaticResource Help}" Text="With the same code: touch the mouse on the phone to move the pointer and type on this PC. Whoever has the code can then use this PC, so only give it to people you trust."/></StackPanel>
+                  <StackPanel><TextBlock Text="The phone as a mouse and a keyboard"/><g:Hint Style="{StaticResource Help}" Text="With the same code: touch the mouse on the phone to move the pointer and type on this PC. Whoever has the code can then use this PC, so only give it to people you trust."/></StackPanel>
                 </CheckBox>
               </StackPanel>
             </Border>
@@ -382,7 +383,7 @@
               </Border>
               <TextBlock x:Name="KindTitle" Style="{StaticResource H2}" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock x:Name="KindHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+            <g:Hint x:Name="KindHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
             <StackPanel x:Name="Ps5Box" Margin="0,12,0,0" Visibility="Collapsed">
               <TextBlock x:Name="Ps5Text" TextWrapping="Wrap"/>
               <TextBlock x:Name="Ps5Help" Style="{StaticResource Help}" Margin="0,3,0,0"/>
@@ -401,14 +402,14 @@
               </Border>
               <TextBlock Style="{StaticResource H2}" Text="Real controller" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock x:Name="ModeHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
+            <g:Hint x:Name="ModeHelp" Style="{StaticResource Help}" Margin="0,10,0,0"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Response time"/>
             <TextBlock x:Name="PaceTotal" Style="{StaticResource H1}" FontSize="32" HorizontalAlignment="Left" Margin="0,8,0,2"/>
-            <TextBlock x:Name="PaceHelp" Style="{StaticResource Help}"/>
+            <g:Hint x:Name="PaceHelp" Style="{StaticResource Help}"/>
             <DockPanel x:Name="PaceRow" Visibility="Collapsed" Margin="0,14,0,0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <Button x:Name="PaceSkip" Style="{StaticResource Quiet}" Content="Not now"/>
@@ -417,7 +418,7 @@
               <TextBlock x:Name="PaceTip" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
             <CheckBox x:Name="FastResponse" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,6,0,0">
-              <StackPanel><TextBlock Text="Fast response"/><TextBlock Style="{StaticResource Help}" Text="Nothing to install or to set. Off: the tool works a little less, for a small computer or to save a battery."/></StackPanel>
+              <StackPanel><TextBlock Text="Fast response"/><g:Hint Style="{StaticResource Help}" Text="Nothing to install or to set. Off: the tool works a little less, for a small computer or to save a battery."/></StackPanel>
             </CheckBox>
           </StackPanel>
         </Border>
@@ -427,7 +428,7 @@
               <Button x:Name="ResetHealth" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,-8,-8,-8" Tag="&#xE72C;" ToolTip="Start counting from zero, after a repair for example"/>
               <TextBlock x:Name="HealthTitle" Style="{StaticResource H2}"/>
             </DockPanel>
-            <TextBlock x:Name="HealthHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <g:Hint x:Name="HealthHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
             <StackPanel x:Name="HealthBody">
               <UniformGrid Columns="3" Margin="0,16,0,4">
                 <StackPanel><TextBlock x:Name="HealthPresses" Style="{StaticResource H1}" FontSize="24" HorizontalAlignment="Left"/><TextBlock Style="{StaticResource Help}" Text="Presses"/></StackPanel>
@@ -462,27 +463,27 @@
                   <RadioButton GroupName="Idle" Style="{StaticResource Segment}" Content="30 min"/>
                 </StackPanel>
               </Border>
-              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Turn off when not used"/><TextBlock Style="{StaticResource Help}" Text="Saves the battery of the controller."/></StackPanel>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Turn off when not used"/><g:Hint Style="{StaticResource Help}" Text="Saves the battery of the controller."/></StackPanel>
             </DockPanel>
             <CheckBox x:Name="OffOnStop" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Turn off when I click Stop"/><TextBlock Style="{StaticResource Help}" Text="Also when the tool is closed."/></StackPanel>
+              <StackPanel><TextBlock Text="Turn off when I click Stop"/><g:Hint Style="{StaticResource Help}" Text="Also when the tool is closed."/></StackPanel>
             </CheckBox>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Light of the controller"/>
-            <TextBlock x:Name="LightHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <g:Hint x:Name="LightHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
             <StackPanel x:Name="LightChoice">
             <DockPanel Margin="-4,10,0,0">
               <WrapPanel x:Name="LightList"/>
               <g:HueStrip x:Name="LightHue" Vivid="True" Height="32" Margin="14,0,0,0" Focusable="True" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" ToolTip="Your own colour: click or drag." AutomationProperties.Name="Your own colour"/>
             </DockPanel>
             <CheckBox x:Name="LightPerProfile" Style="{StaticResource Switch}" Padding="0,10,12,10" Margin="0,8,0,0">
-              <StackPanel><TextBlock Text="One colour per profile"/><TextBlock Style="{StaticResource Help}" Text="To see at a glance which one is on."/></StackPanel>
+              <StackPanel><TextBlock Text="One colour per profile"/><g:Hint Style="{StaticResource Help}" Text="To see at a glance which one is on."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="BatteryAlert" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Red flashes when the battery is low"/><TextBlock Style="{StaticResource Help}" Text="Except while charging."/></StackPanel>
+              <StackPanel><TextBlock Text="Red flashes when the battery is low"/><g:Hint Style="{StaticResource Help}" Text="Except while charging."/></StackPanel>
             </CheckBox>
             </StackPanel>
             <DockPanel Margin="0,8,0,2">
@@ -502,9 +503,9 @@
           <StackPanel>
             <DockPanel>
               <Button x:Name="ShowReadings" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center"/>
-              <StackPanel Margin="0,0,16,0">
+              <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource H2}" Text="Readings"/>
-                <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="The exact values sent by the controller, to check a stick or a trigger."/>
+                <g:Hint Style="{StaticResource Help}" Margin="0,4,0,0" Text="The exact values sent by the controller, to check a stick or a trigger."/>
               </StackPanel>
             </DockPanel>
             <TextBlock x:Name="Readings" FontFamily="Consolas" FontSize="12.5" Margin="0,14,0,0" Visibility="Collapsed"/>
@@ -525,34 +526,34 @@
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Opening and closing" Margin="0,0,0,4"/>
             <CheckBox x:Name="WithWindows" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Start with Windows"/><TextBlock Style="{StaticResource Help}" Text="Directly next to the clock, without showing the window."/></StackPanel>
+              <StackPanel><TextBlock Text="Start with Windows"/><g:Hint Style="{StaticResource Help}" Text="Directly next to the clock, without showing the window."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Start my rules automatically"/><TextBlock Style="{StaticResource Help}" Text="As soon as the controller is plugged in, without clicking Start."/></StackPanel>
+              <StackPanel><TextBlock Text="Start my rules automatically"/><g:Hint Style="{StaticResource Help}" Text="As soon as the controller is plugged in, without clicking Start."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="StayOpen" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Keep running when I close the window"/><TextBlock Style="{StaticResource Help}" Text="The tool goes next to the clock. To close it for good, right-click its icon, then Quit."/></StackPanel>
+              <StackPanel><TextBlock Text="Keep running when I close the window"/><g:Hint Style="{StaticResource Help}" Text="The tool goes next to the clock. To close it for good, right-click its icon, then Quit."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="ToTray" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Minimize next to the clock"/><TextBlock Style="{StaticResource Help}" Text="The minimized window becomes a small icon and the tool keeps running."/></StackPanel>
+              <StackPanel><TextBlock Text="Minimize next to the clock"/><g:Hint Style="{StaticResource Help}" Text="The minimized window becomes a small icon and the tool keeps running."/></StackPanel>
             </CheckBox>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
-            <TextBlock Style="{StaticResource H2}" Text="Over the game" Margin="0,0,0,4"/>
+            <TextBlock x:Name="OverTitle" Style="{StaticResource H2}" Text="Over the game" Margin="0,0,0,4"/>
             <CheckBox x:Name="Notices" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="Short messages"/><TextBlock Style="{StaticResource Help}" Text="A few words for two seconds: profile, recoil, turbo or macro switched on, gyroscope, controller unplugged, battery."/></StackPanel>
+              <StackPanel><TextBlock Text="Short messages"/><g:Hint Style="{StaticResource Help}" Text="A few words for two seconds: profile, recoil, turbo or macro switched on, gyroscope, controller unplugged, battery."/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="NoticeShake" Style="{StaticResource Switch}" Padding="0,8,12,10" Content="Short vibration with each message"/>
             <CheckBox x:Name="PadOver" Style="{StaticResource Switch}" Padding="0,10,12,10">
-              <StackPanel><TextBlock Text="My controller"/><TextBlock Style="{StaticResource Help}" Text="Its drawing stays on the screen and lights up as you press. Good for videos and streams."/></StackPanel>
+              <StackPanel><TextBlock Text="My controller"/><g:Hint Style="{StaticResource Help}" Text="Its drawing stays on the screen and lights up as you press. Good for videos and streams."/></StackPanel>
             </CheckBox>
             <DockPanel Margin="0,10,0,8">
               <Button x:Name="EditOver" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="130" VerticalAlignment="Center" Content="Edit"/>
-              <StackPanel Margin="0,0,16,0"><TextBlock Text="Place, size and colours"/><TextBlock Style="{StaticResource Help}" Text="Drag them on the screen to where you want them, and choose their look."/></StackPanel>
+              <StackPanel Margin="0,0,16,0" VerticalAlignment="Center"><TextBlock Text="Place, size and colours"/><g:Hint Style="{StaticResource Help}" Text="Drag them on the screen to where you want them, and choose their look."/></StackPanel>
             </DockPanel>
-            <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="Nothing can be seen over a game in exclusive full screen: choose “borderless” or “windowed full screen” in the game."/>
+            <g:Hint Style="{StaticResource Help}" Margin="0,4,0,0" Text="Nothing can be seen over a game in exclusive full screen: choose “borderless” or “windowed full screen” in the game." About="{Binding ElementName=OverTitle}"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,14">
@@ -581,8 +582,8 @@
         <Border Style="{StaticResource Card}" Margin="0,12,0,0">
           <StackPanel>
             <TextBlock Style="{StaticResource H2}" Text="Your settings"/>
-            <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="They are copied by themselves as you change them, and the copies of the last ten days are kept. “Restore” goes back to one of them."/>
-            <TextBlock x:Name="FolderText" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+            <g:Hint Style="{StaticResource Help}" Margin="0,4,0,0" Text="They are copied by themselves as you change them, and the copies of the last ten days are kept. “Restore” goes back to one of them."/>
+            <g:Hint x:Name="FolderText" Style="{StaticResource Help}" Margin="0,8,0,0"/>
             <WrapPanel Margin="0,12,0,0">
               <Button x:Name="BackUp" Style="{StaticResource Button}" Tag="&#xE74E;" Content="Back up…" ToolTip="All your profiles and options in one file" Margin="0,0,8,0"/>
               <Button x:Name="Restore" Style="{StaticResource Button}" Tag="&#xE777;" Content="Restore…" ToolTip="Replaces every profile and option by those of a copy" Margin="0,0,8,0"/>
@@ -598,7 +599,7 @@
             </StackPanel>
             <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
               <TextBlock Style="{StaticResource H2}" Text="Something wrong?"/>
-              <TextBlock Style="{StaticResource Help}" Margin="0,4,0,0" Text="The tool checks the whole way, from the controller to your game, and repairs what it can. The report is for those who help you: nothing personal in it."/>
+              <g:Hint Style="{StaticResource Help}" Margin="0,4,0,0" Text="The tool checks the whole way, from the controller to your game, and repairs what it can. The report is for those who help you: nothing personal in it."/>
             </StackPanel>
           </DockPanel>
         </Border>
@@ -612,7 +613,7 @@
               </StackPanel>
             </DockPanel>
             <CheckBox x:Name="Updates" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-                      <StackPanel><TextBlock Text="Tell me when a new version is out"/><TextBlock Style="{StaticResource Help}" Text="The tool looks at its GitHub page when it opens, then once a day. Nothing about you or your PC is sent, and nothing is installed without your click."/></StackPanel>
+                      <StackPanel><TextBlock Text="Tell me when a new version is out"/><g:Hint Style="{StaticResource Help}" Text="The tool looks at its GitHub page when it opens, then once a day. Nothing about you or your PC is sent, and nothing is installed without your click."/></StackPanel>
             </CheckBox>
           </StackPanel>
         </Border>
@@ -622,6 +623,7 @@
     <ContentControl x:Name="EditorHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="KeysHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
+    <ContentControl x:Name="TeachHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="TestHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="DoctorHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="LibraryHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>

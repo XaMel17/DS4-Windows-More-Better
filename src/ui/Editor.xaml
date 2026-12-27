@@ -19,7 +19,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                 <TextBlock x:Name="SourceName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <TextBlock x:Name="SourceHelp" Style="{StaticResource Help}" Margin="0,2,0,0"/>
+                <g:Hint x:Name="SourceHelp" Style="{StaticResource Help}" Margin="0,2,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="PickSource" Style="{StaticResource Quiet}" Content="Choose from the list"/>
@@ -34,13 +34,13 @@
           <StackPanel x:Name="SourceList" Margin="0,14,0,0" Visibility="Collapsed">
             <WrapPanel x:Name="RearChoices"/>
             <g:ButtonGrid x:Name="SourceGrid"/>
-            <TextBlock Style="{StaticResource Help}" Text="Choose two or three for a combination to hold together."/>
+            <g:Hint Style="{StaticResource Help}" Text="Choose two or three for a combination to hold together." About="{Binding ElementName=PickSource}"/>
           </StackPanel>
           <DockPanel x:Name="HoldRow" Margin="0,14,0,0">
             <Button x:Name="HoldChoice" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="112"/>
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
               <TextBlock Text="Only while I hold another button"/>
-              <TextBlock x:Name="HoldHelp" Style="{StaticResource Help}"/>
+              <g:Hint x:Name="HoldHelp" Style="{StaticResource Help}"/>
             </StackPanel>
           </DockPanel>
           <WrapPanel x:Name="TriggerRow" Margin="0,16,0,-8">
@@ -85,7 +85,7 @@
               <Button x:Name="ActionChoice" Style="{StaticResource Button}" MinWidth="220" Margin="0,0,8,8"/>
               <Button x:Name="ArgumentChoice" Style="{StaticResource Button}" MinWidth="160" Margin="0,0,0,8"/>
             </WrapPanel>
-            <TextBlock x:Name="ActionHelp" Style="{StaticResource Help}"/>
+            <g:Hint x:Name="ActionHelp" Style="{StaticResource Help}"/>
           </StackPanel>
 
           <StackPanel x:Name="WheelRow" Margin="0,18,0,0">
@@ -114,8 +114,8 @@
                 </Border>
               </StackPanel>
             </Grid>
-            <TextBlock Style="{StaticResource Help}" Margin="0,12,0,0" Text="Click a choice to change it, or try with your stick. Back to the middle: nothing is sent."/>
-            <TextBlock Style="{StaticResource Help}" Margin="0,2,0,0" Text="The wheel is drawn over the game. It doesn't show in exclusive full screen: choose borderless window in the game."/>
+            <g:Hint Style="{StaticResource Help}" Margin="0,12,0,0" Text="Click a choice to change it, or try with your stick. Back to the middle: nothing is sent."/>
+            <g:Hint Style="{StaticResource Help}" Margin="0,2,0,0" Text="The wheel is drawn over the game. It doesn't show in exclusive full screen: choose borderless window in the game."/>
           </StackPanel>
 
           <StackPanel x:Name="RecoilRow" Margin="0,18,0,0">
@@ -131,12 +131,12 @@
               </UniformGrid>
             </Border>
             <Slider x:Name="Strength" Margin="0,4,0,0" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Strength"/>
-            <TextBlock x:Name="StrengthHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+            <g:Hint x:Name="StrengthHelp" Style="{StaticResource Help}" Margin="0,4,0,0"/>
             <CheckBox x:Name="AimOnly" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-              <StackPanel><TextBlock Text="Only while I aim"/><TextBlock x:Name="AimHelp" Style="{StaticResource Help}"/></StackPanel>
+              <StackPanel><TextBlock Text="Only while I aim"/><g:Hint x:Name="AimHelp" Style="{StaticResource Help}"/></StackPanel>
             </CheckBox>
             <CheckBox x:Name="LiveAdjust" Style="{StaticResource Switch}" Padding="0,8,12,8">
-              <StackPanel><TextBlock Text="Adjust while playing"/><TextBlock Style="{StaticResource Help}" Text="While you shoot, D-pad up makes it stronger and D-pad down weaker. It is saved."/></StackPanel>
+              <StackPanel><TextBlock Text="Adjust while playing"/><g:Hint Style="{StaticResource Help}" Text="While you shoot, D-pad up makes it stronger and D-pad down weaker. It is saved."/></StackPanel>
             </CheckBox>
             <Button x:Name="FineTuning" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,10,0,0"/>
           </StackPanel>
@@ -165,7 +165,7 @@
             <g:Timeline x:Name="Line" Height="44" Margin="0,14,0,0"/>
             <TextBlock x:Name="MacroHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
             <CheckBox x:Name="RecordSticks" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-              <StackPanel><TextBlock Text="Record the sticks too"/><TextBlock Style="{StaticResource Help}" Text="Their direction and how far you push them. A stick you don't touch stays free while the macro plays."/></StackPanel>
+              <StackPanel><TextBlock Text="Record the sticks too"/><g:Hint Style="{StaticResource Help}" Text="Their direction and how far you push them. A stick you don't touch stays free while the macro plays."/></StackPanel>
             </CheckBox>
           </StackPanel>
 
@@ -189,12 +189,12 @@
               <Button x:Name="DetectButtons" DockPanel.Dock="Right" Style="{StaticResource Button}" MinWidth="112"/>
               <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                 <TextBlock x:Name="ButtonsTitle"/>
-                <TextBlock x:Name="ButtonsHelp" Style="{StaticResource Help}"/>
+                <g:Hint x:Name="ButtonsHelp" Style="{StaticResource Help}"/>
               </StackPanel>
             </DockPanel>
             <g:ButtonGrid x:Name="TargetGrid" ForGame="True"/>
             <StackPanel x:Name="StickRow" Margin="0,10,0,6">
-              <TextBlock Style="{StaticResource Help}" Text="Sticks: drag the dot to choose the direction and how far. Back in the middle, the stick stays free." Margin="0,0,0,8"/>
+              <g:Hint Style="{StaticResource Help}" Text="Sticks: drag the dot to choose the direction and how far. Back in the middle, the stick stays free." Margin="0,0,0,8"/>
               <WrapPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,28,0">
                   <g:StickPad x:Name="LeftAt" Width="104" Height="104" Focusable="True" FocusVisualStyle="{x:Null}" Cursor="Hand" AutomationProperties.Name="Left stick"/>
@@ -227,7 +227,7 @@
             </DockPanel>
             <Slider x:Name="Rate" Margin="0,6,0,0" Minimum="1" Maximum="30" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Presses per second"/>
             <g:TurboWave x:Name="Wave" Height="26" Margin="0,8,0,0"/>
-            <TextBlock Style="{StaticResource Help}" Text="One second of turbo: the button is down where it is coloured." Margin="0,4,0,0"/>
+            <g:Hint Style="{StaticResource Help}" Text="One second of turbo: the button is down where it is coloured." Margin="0,4,0,0"/>
             <DockPanel Margin="0,14,0,0">
               <TextBlock x:Name="DutyText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
               <TextBlock Text="Length of each press" ToolTip="Make the presses longer if the game misses some."/>

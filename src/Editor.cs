@@ -45,7 +45,8 @@ namespace MoreBetter
         string action = "", argument = "", hold = "";
 
         readonly Button detectSource, detectButtons, record, save, preview, pickSource, addStep;
-        readonly TextBlock sourceName, sourceHelp, buttonsTitle, buttonsHelp, macroHelp, summary, rateText, dutyText, downTitle, downText, sideText;
+        readonly Hint sourceHelp;
+        readonly TextBlock sourceName, buttonsTitle, buttonsHelp, macroHelp, summary, rateText, dutyText, downTitle, downText, sideText;
         readonly TextBox nameBox;
         readonly Border sourceBox;
         readonly RadioButton[] triggers, modes, gestures;
@@ -111,7 +112,7 @@ namespace MoreBetter
             this.toast = toast;
             detectSource = Get<Button>("DetectSource"); detectButtons = Get<Button>("DetectButtons"); record = Get<Button>("Record");
             save = Get<Button>("Save"); preview = Get<Button>("Preview"); pickSource = Get<Button>("PickSource");
-            sourceName = Get<TextBlock>("SourceName"); sourceHelp = Get<TextBlock>("SourceHelp");
+            sourceName = Get<TextBlock>("SourceName"); sourceHelp = Get<Hint>("SourceHelp");
             buttonsTitle = Get<TextBlock>("ButtonsTitle"); buttonsHelp = Get<TextBlock>("ButtonsHelp");
             macroHelp = Get<TextBlock>("MacroHelp"); summary = Get<TextBlock>("Summary"); rateText = Get<TextBlock>("RateText");
             nameBox = Get<TextBox>("NameBox"); sourceBox = Get<Border>("SourceBox");
@@ -535,6 +536,7 @@ namespace MoreBetter
                     : block ? L.T("Controller button.")
                     : Gesture != Gesture.Press ? L.T("A short press still sends {0}, unless another rule uses it.", Labels.Signal(source))
                     : L.T("Controller button. The game will no longer receive it directly.");
+            sourceHelp.Stays = source == null;
             sourceHelp.Foreground = Ui.Brush(shared || limit != null || capture == Capture.Source ? "Amber" : "Muted");
             sourceBox.BorderBrush = Ui.Brush(capture == Capture.Source ? "Amber" : "Line");
             sourceGrid.Selected = parts.Where(Labels.IsPad).SelectMany(p => MacroText.ParseButtons(p.Substring(4))).ToList();

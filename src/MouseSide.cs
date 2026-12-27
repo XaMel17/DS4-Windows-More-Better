@@ -141,7 +141,7 @@ namespace MoreBetter
             lock (gate)
             {
                 if (changing) return;
-                var path = pad != null && pad.IsGameSir ? Find(pad) : null;
+                var path = pad != null && pad.IsGameSir && !pad.IsGeneric ? Find(pad) : null;
                 device = path == null ? null : Hid.DeviceOf(path);
                 if (reader != null && (reader.Path != path || reader.Ended)) Close();
                 if (path != null && reader == null && !OwnedByWindows(device)) reader = new Reader(path, this);

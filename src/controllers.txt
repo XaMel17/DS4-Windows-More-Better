@@ -1,0 +1,1315 @@
+# Which button is which on the controllers that Windows doesn't know: a layout, then the controllers that have it.
+# Made from SDL_GameControllerDB (https://github.com/mdqinc/SDL_GameControllerDB). This is an altered version:
+# only the lines for Windows, grouped by layout, with the vendor and product IDs instead of the GUIDs.
+#
+# Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
+#
+# This software is provided 'as-is', without any express or implied
+# warranty.  In no event will the authors be held liable for any damages
+# arising from the use of this software.
+#
+# Permission is granted to anyone to use this software for any purpose,
+# including commercial applications, and to alter it and redistribute it
+# freely, subject to the following restrictions:
+#
+# 1. The origin of this software must not be misrepresented; you must not
+# claim that you wrote the original software. If you use this software
+# in a product, an acknowledgment in the product documentation would be
+# appreciated but is not required.
+# 2. Altered source versions must be plainly marked as such, and must not be
+# misrepresented as being the original software.
+# 3. This notice may not be removed or altered from any source distribution.
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0079181A Venom PS4 Arcade Joystick
+ 044FD007 TMini
+ 046DCAD2 Logitech Cordless Precision
+ 056E2013 Elecom U4113
+ 07383250 Mad Catz Fightpad Pro PS3 Controller
+ 07383384 Mad Catz TES PS3 Fightstick
+ 07388263 MLG PS3 Controller
+ 0738A856 Mad Catz PS3 Controller
+ 0E6F0111 Afterglow PS3 Controller
+ 0E6F0114 Afterglow PS3 Controller
+ 0E6F0119 Afterglow PS3 Controller
+ 0E6F011A Afterglow PS3 Controller
+ 0E6F011E Rock Candy PS3 Controller
+ 0E6F0128 Rock Candy PS3 Controller
+ 0E6F012F Rock Candy PS3 Controller
+ 0E6F0130 EA Sports PS3 Controller
+ 0E6F0132 Battlefield 4 PS3 Controller
+ 0E6F0189 PDP Realmz Nintendo Switch Controller
+ 0E6F0214 Afterglow PS3 Controller
+ 0E6F1314 Afterglow Xbox Controller
+ 0E6F6302 Afterglow PS3 Controller
+ 0E8F310D Gamepad 3 Turbo
+ 0E8F3114 PS3 Controller
+ 0F0D0009 Hori Pad 3 Turbo
+ 0F0D0049 Hatsune Miku Sho PS3 Controller
+ 0F0D004D Hori Pad A
+ 0F0D0054 Hori Pad 3
+ 0F0D005C Hori Real Arcade Pro V4
+ 0F0D006B Hori Real Arcade Pro 4
+ 0F0D006E Horipad 4 PS3 Controller
+ 0F0D0085 Hori Fighting Commander 2016 PS3 Controller
+ 0F0D008B Hori Real Arcade Pro 4
+ 15320402 Razer Panthera PS3 Controller
+ 1A340203 Hama Scorpad
+ 1A340836 Afterglow PS3 Controller
+ 20D60060 Tournament PS3 Controller
+ 20D6319F Pro Ex mini PS3 Controller
+ 20D6571D Nyko Airflo PS3 Controller
+ 20D6576D OPP PS3 Controller
+ 20D65795 Pro Elite PS3 Controller
+ 20D657C7 Pro Ex mini PS3 Controller
+ 20D657E5 Batarang PlayStation Controller
+ 20D6A710 Mayflash Magic NS
+ 20D6CA6D PowerA Pro Ex
+ 25F083C1 Sony PlayStation Controller
+ 2C222302 Qanba Obsidian Arcade Stick PS3 Controller
+ 75451122 Szmy Power PC Gamepad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 007918D4 GPD Win
+ 044FB326 GP XID
+ 045E0291 Xbox 360 Controller
+ 045E02D1 Xbox One Controller
+ 045E02DD Xbox One Controller
+ 045E02E0 Xbox One Controller
+ 045E02E3 Xbox One Controller
+ 045E02FD Xbox One Controller
+ 045E0719 Xbox 360 Controller
+ 045E0B0C Xbox One Controller
+ 046DC21D Logitech F310
+ 07384556 Lynx
+ 07384586 Xbox Controller
+ 07384716 Xbox 360 Controller
+ 0738B726 Xbox 360 Controller
+ 0E6F0113 Afterglow Xbox Controller
+ 0E6F0139 Afterglow Xbox Controller
+ 0E6F0146 Rock Candy
+ 0E6F0213 Afterglow Xbox Controller
+ 0E6F02A8 Xbox One Controller
+ 0E6F0301 Logic3
+ 0E6F0401 Logic3
+ 0E6F0413 Afterglow Xbox Controller
+ 0F0D0086 Hori Fighting Commander Xbox 360 Controller
+ 0F0D008C Hori Real Arcade Pro P4
+ 0F0D00C0 Hori Fightstick 4
+ 0F0D00DC Horipad Switch
+ 15320A03 Wildcat
+ 15320A14 Wolverine
+ 1689FD00 Onza TE
+ 1689FE00 Sabertooth
+ 1BADF016 Xbox 360 Controller
+ 1BADF901 BB 070
+ 24C6543A Xbox One Controller
+ 24C65B02 GPX
+ 24C65D04 Sabertooth
+ 35371004 GameSir T4 Kaleid
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,touchpad:b13
+ 054C05C4 PS4 Controller
+ 054C09CC PS4 Controller
+ 054C0BA0 PS4 Controller
+ 07388250 Mad Catz Fightpad Pro PS4 Controller
+ 07388384 Mad Catz TES PS4 Fightstick
+ 0C120708 PS4 Controller
+ 0C120E13 PS4 Controller
+ 0C120E15 PS4 Controller
+ 0C120E16 Steel Play Metaltech PS4 Controller
+ 0C120E18 PS4 Controller
+ 0C120E1E PS4 Controller
+ 0C120EF7 PS4 Controller
+ 0C121CF2 PS4 Controller
+ 0C121CF3 PS4 Controller
+ 0C121CF4 PS4 Controller
+ 0C121CF5 PS4 Controller
+ 0C121E11 PS4 Controller
+ 0C121E12 PS4 Controller
+ 0C121E18 PS4 Controller
+ 0C121E19 PS4 Controller
+ 0C121E1C SnakeByte 4S PS4 Controller
+ 0C1257A9 PS4 Controller
+ 0C1257AA PS4 Controller
+ 0E120C12 PS4 Controller
+ 0E160C12 PS4 Controller
+ 0F0D0066 Horipad 4 PS4 Controller
+ 11C04001 GameStop PS4 Fun Controller
+ 15320401 Razer Panthera PS4 Controller
+ 15321100 Razer Raion PS4 Fightpad
+ 1E1A0C12 PS4 Controller
+ 20D6792A BDA PS4 Fightpad
+ 2E957725 Scuf PS4 Controller
+ 32850D17 Nacon Revolution 5 Pro
+ 32850D19 Nacon Revolution 5 Pro
+ 98860025 Astro C40 TR PS4 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 044FB323 Thrustmaster Dual Trigger PlayStation Controller
+ 044FB328 Score A
+ 07384520 Xbox 360 Controller
+ 07385263 Mad Catz CTRLR
+ 0F0D0010 Hori Fightstick
+ 0F0D0013 Horipad 3W
+ 0F0D0021 Hori Fightstick V3
+ 0F0D0026 Hori Real Arcade Pro 3P
+ 0F0D0032 Hori Fightstick 3W
+ 0F0D0042 Horipad A
+ 0F0D004B Hori Real Arcade Pro 3W
+ 0F0D0051 Hori Fighting Commander PS3 Controller
+ 0F0D0064 Horipad 3TP
+ 0F0D007B TAC GEAR
+ 0F0D00AA Hori Real Arcade Pro S
+ 0F301112 Qanba Joystick
+ 10C482C0 KADE
+ 1235AB11 8BitDo F30 Arcade Joystick
+ 14D8CD07 Cthulhu
+ 14D8FACE Cthulhu
+ 2F240039 Mayflash F300 Elite Arcade Joystick
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 00790122 PC Controller
+ 0E8F0008 Speedlink Strike FX
+ 11C05500 Tronsmart
+ 11C05505 Betop Controller
+ 11C05506 Betop Controller
+ 11C09105 Speedlink Torid
+ 11C29107 Nacon GC101 1.03
+ 19FA0607 Team 5
+ 19FAFFF0 Acteck AGJ 3200
+ 1C101C17 uRage Gamepad
+ 20BC1260 Betop 2126F
+ 20BC1263 Betop Controller
+ 20BC1264 Betop Controller
+ 20BC2163 Betop Controller
+ 20BC9100 EasySMX Controller
+ 20E85860 Cideko AK08b
+ 25630523 USB Vibration Joystick
+ 25F083C3 Gioteck VX2 PlayStation Controller
+ 25F083C4 Gioteck VX2 PlayStation Controller
+ 25F0C121 Gioteck PS3 Controller
+ 25F0C131 Gioteck PS3 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 00791800 Mayflash Wii U Pro Adapter
+ 044FD009 Thrustmaster Run N Drive PlayStation Controller
+ 046DC216 Logitech Dual Action
+ 046DC218 Logitech F510
+ 046DC219 Logitech F710
+ 046DCAD1 Logitech ChillStream
+ 0E8F1114 Gamo2 Divaller
+ 0F0D00C9 Hori Taiko Controller
+ 0F0D0101 Hori Mini Hatsune Miku FT
+ 11C05503 Acrux
+ 12BDC003 Joypad Alpha Shock
+ 146B0902 Bigben
+ 146B0D08 Nacon Revolution Unlimited Pro Controller
+ 14D8A001 TE Kitty
+ 1532100A Razer Raiju TE
+ 21850000 Final Fantasy XIV Online Controller
+ 21850102 FF GP1
+ 64696469 iDroidCon Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0079184F ZDT Android Controller
+ 0B057905 ASUS ROG Kunai 3
+ 10010002 ThundeRobot G30
+ 20BC5500 Betop BFM
+ 20D64026 PowerA OPS Controller
+ 20D64033 PowerA OPS Pro Controller
+ 24C6891A Moga XP5X Plus
+ 24C6891B Moga XP5X Plus
+ 24C6892B Moga XP5A Plus
+ 25630526 HJD X
+ 2DC82101 8BitDo Xbox One SN30 Pro
+ 2DC83015 8BitDo Ultimate C
+ 2DC83016 8BitDo Ultimate C
+ 2DC83017 8BitDo Ultimate C
+ 35371007 Anbernic RG P01
+ 35371094 GameSir Tegenaria Lite
+ 35371116 GameSir X5 Lite
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 054C05C5 CronusMax Adapter
+ 07383180 Mad Catz Alpha PS3 Fightstick
+ 0C120713 PS3 Controller
+ 0C120E10 Armor 3
+ 0C120E11 Pro5
+ 0C120EF9 PS3 Controller
+ 0C1257A8 Gator Claw
+ 0C1257AB Warrior Joypad JS083
+ 0C12F11C PS3 Controller
+ 0F301101 Qanba 2
+ 15321000 Razer Raiju
+ 15321004 Razer Raiju UE
+ 15321007 Razer Raiju TE
+ 15321009 Razer Raiju UE
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b13
+ 0E6F0180 Faceoff Pro Nintendo Switch Controller
+ 0E6F0181 Faceoff Deluxe Pro Nintendo Switch Controller
+ 0E6F0184 Faceoff Deluxe Nintendo Switch Controller
+ 0E6F0187 Rock Candy Nintendo Switch Controller
+ 0E6F0188 Afterglow Deluxe Nintendo Switch Controller
+ 0F0D00C1 Horipad Nintendo Switch Controller
+ 20D6A711 PowerA Core Controller
+ 20D6A712 PowerA Fusion Nintendo Switch Fight Pad
+ 20D6A713 PowerA Nintendo Switch Controller
+ 20D6A714 PowerA Spectra Nintendo Switch Controller
+ 62DDA715 PowerA Fusion Nintendo Switch Arcade Stick
+ 62DDA716 PowerA Fusion Pro Nintendo Switch Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 044FD00E Thrustmaster eSwap Pro Controller
+ 0C121CF6 Elite
+ 0C121E10 Zeroplus P4 Gamepad
+ 0F0D0055 Horipad 4 FPS
+ 0F0D006A Hori Real Arcade Pro 4
+ 0F0D008A Hori Real Arcade Pro 4
+ 0F0D009C Hori TAC Pro
+ 146B0D01 Revolution Pro Controller
+ 146B0D02 Revolution Pro Controller 2
+ 146B0D13 Revolution Pro Controller 3
+ 2C222500 Qanba Dragon Arcade Joystick
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0583A009 Genius
+ 0583B031 Genius Maxfire Blaze 3
+ 0C454320 Xeox SL6556BK
+ 0F0D00F6 Horipad Nintendo Switch Controller
+ 11C955F0 Nacon GC100XF
+ 11ECA7E1 Nintendo Switch
+ 13451000 Genius Maxfire Grandias 12
+ 13453008 Defender Game Racer X7
+ 1A340809 Speedlink 6566
+ 53476D61 GameStop
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 045E0285 Xbox Controller
+ 046DC21E Logitech F510
+ 046DC21F Logitech F710
+ 046DC242 ChillStream
+ 0F0D00AE Hori Real Arcade Pro N4
+ 0F0D00BA Hori Fighting Commander Xbox 360 Controller
+ 0F0D0104 Onyx
+ 20D60DAD Moga Pro
+ 24C6FAFD Xbox 360 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 07384526 Xbox Controller
+ 07384726 Xbox 360 Controller
+ 0F0D000C HEXT
+ 15E43F10 Batarang
+ 1BADF501 Horipad EXT2
+ 1BADF900 Afterglow Xbox Controller
+ 1BADFD00 Xbox 360 Controller
+ 24C65300 Xbox 360 Controller
+ 24C6531A Pro Ex Mini
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b2,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC82865 8BitDo N30 Pro 2
+ 2DC83101 8BitDo Receiver
+ 2DC83102 8BitDo Receiver
+ 2DC83103 8BitDo Receiver
+ 2DC83104 8BitDo Receiver
+ 2DC83820 8BitDo NES30 Pro
+ 2DC89000 8BitDo FC30 Pro
+ 2DC89001 8BitDo N30 Pro
+ 2DC8AB11 8BitDo F30 Arcade Joystick
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 04B42410 Flydigi Apex
+ 05AC022D GameSir G4
+ 05AC056B GT2a
+ 0A120001 PS3 Controller
+ 0F0D0123 Hori PS4 Controller Light
+ 11C05100 Satechi Controller
+ 2DC82100 8BitDo SN30 Pro
+ 73310001 Sony DualShock 3
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 01111431 SteelSeries Stratus Duo
+ 05AC033D GameSir G3
+ 05AC044D GameSir G4
+ 15320705 Razer Raiju Mobile
+ 15320707 Razer Raiju Mobile
+ 19157856 Uniplay U6
+ 19490402 Ipega PG9023
+ 35371022 GameSir G7 Pro
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 28100009 8BitDo SFC30
+ 2DC82830 8BitDo SFC30
+ 2DC82862 8BitDo SN30
+ 2DC83000 8BitDo SN30
+ 2DC89012 8BitDo SN30
+ 2DC89018 8BitDo Zero 2
+ 2DC8AB21 8BitDo SFC30
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 007918D2 Mayflash Magic NS
+ 05AC055B GameSir G3w
+ 05B81002 Trust Gamepad
+ 145F01C5 Trust Gamepad
+ 25630575 PS3 Controller
+ 25F083C2 Gioteck PlayStation Controller
+ 2F24002D JYS Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 05E30596 Sony PlayStation Adapter
+ 09251801 PS3 Controller
+ 09251802 Elecom PlayStation Adapter
+ 09258800 PS2 Controller
+ 09258866 MP 8866 Super Dual Box
+ 09258888 PS2 Controller
+ 66668801 USB Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:+a2,righttrigger:-a2,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 045E028E Xbox 360 Controller
+ 045E02A1 Xbox 360 Receiver
+ 045E02EA Xbox One Controller
+ 045E0B0A Xbox Adaptive Controller
+ 0955B400 NVIDIA Virtual
+ 28DE11FF Steam Virtual Gamepad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 146B0302 USB Controller
+ 146B0303 PS2 Controller
+ 146B0C01 Nacon GC400ES
+ 146B5500 Bigben PS3 Controller
+ 1A340806 Xeox
+ 1A340823 USB Controller
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 044FB304 Thrustmaster Firestorm Dual Power
+ 044FB312 Dual Power 3
+ 044FB315 Thrustmaster Dual Analog 4
+ 044FB320 Dual Trigger
+ 044FD001 Rumble Force
+ 11C05041 Sanwa Micro Grip Pro
+a:b1,b:b0,x:b2,y:b3,leftx:a0,lefty:a1
+ 0B0518E3 ROG Chakram
+ 0B0518E5 ROG Chakram
+ 0B051958 ROG Chakram Core
+ 0B051A18 ROG Chakram X
+ 0B051A1A ROG Chakram X
+ 0B051A1C ROG Chakram X
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b2,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 2DC82820 8BitDo N30
+ 2DC82840 8BitDo SN30
+ 2DC83001 8BitDo SF30
+ 2DC83810 8BitDo F30 Pro
+ 2DC89015 8BitDo N30 Pro 2
+ 2DC8AB20 8BitDo SN30
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 00100082 Akishop Customs PS360 Fightstick
+ 0E6F0109 PDP PS3 Versus Fighting
+ 0E6F0124 Injustice PS3 Fightstick
+ 0F0D0025 Hori Fighting Commander 3
+ 0F0D0027 Hori Fightstick V3
+ 2F240037 Mayflash F101
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 07383285 Mad Catz Arcade TES PS3 Fightstick
+ 07383480 Mad Catz TE2 PS3 Fightstick
+ 07388838 Mad Catz Arcade TES Plus PS3 Fightstick
+ 0F0D0022 Hori Real Arcade Pro V3
+ 0F0D002D Hori Fighting Commander 3 Pro
+ 0F0D005F Hori Fighting Commander 4 PS3 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b5,rightshoulder:b4,lefttrigger:b10,righttrigger:b11,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 045E0202 Xbox Controller
+ 046DCA84 Precision
+ 046DCA88 Thunderpad
+ 07384516 Xbox Controller
+ 07384536 Xbox Controller
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b2,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 2DC86001 8BitDo SN30 Pro
+ 2DC86002 8BitDo SN30 Pro Plus
+ 2DC86100 8BitDo SF30 Pro
+ 2DC86101 8BitDo SN30 Pro
+ 2DC86102 8BitDo SN30 Pro Plus
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0079181B Venom PS4 Arcade Joystick
+ 0F0D005B Hori Real Arcade Pro V4
+ 0F0D0084 Hori Fighting Commander 5
+ 0F0D00EE Horipad Mini 4
+ 75450104 Cobra
+a:b1,b:b3,x:b0,y:b2,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b4,start:b5,leftstick:b14,rightstick:b15,dpup:b10,dpdown:b11,dpleft:b12,dpright:b13,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 16D00A60 4Play Adapter
+ 16D00D04 4Play Adapter
+ 16D00D05 4Play Adapter
+ 16D00D06 4Play Adapter
+ 16D00D07 4Play Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 00790126 TGZ Controller
+ 040B6530 USB Controller
+ 04B4C681 USB Controller
+ 0E8F0003 PS3 Controller
+ 67082666 RadioShack
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 056E2005 Elecom P301U PlayStation Adapter
+ 056E200E Elecom U3912T
+ 056E200F Elecom U4013S
+ 05FD3002 InterAct AxisPad
+ 12415044 Elecom U1012
+a:b0,b:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b2,start:b3,dpup:b10,dpdown:b11,dpleft:b12,dpright:b13,leftx:a0,lefty:a1,+rightx:b9,+righty:b7,-rightx:b8,-righty:b6
+ 289B003C Raphnet N64 Adapter
+ 289B0061 Raphnet N64 Adapter
+ 289B0063 Raphnet N64 Adapter
+ 289B0064 Raphnet N64 Adapter
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a2,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0738BEEF NEO SE
+ 0E6F011F Rock Candy
+ 12AB0301 Afterglow Xbox Controller
+ 1BAD028E Xbox 360 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,back:b6,start:b7,guide:b10,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 045E02FF Xbox One Controller
+ 045E0B13 Xbox Series Controller
+ 10381430 SteelSeries Stratus Duo
+ 10381431 SteelSeries Stratus Duo
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b8,righttrigger:b9,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 07384718 Mad Catz Street Fighter 4 Xbox 360 Fightstick
+ 0738B738 Mad Catz Fightstick TE
+ 1BADF038 Fightpad TE
+ 1BADF03E MLG Fightstick TE
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 045E0007 Microsoft SideWinder
+ 04FC5002 Easy Grip
+ 0B490644 ASCII Seamic Controller
+ 11C05202 Sanwa Easy Grip
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC85111 8BitDo Lite SE
+ 2DC85112 8BitDo Lite 2
+ 2DC86006 8BitDo Pro 2
+ 2DC86103 8BitDo Pro 2
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,touchpad:b13
+ 0C120E20 Brook Mars PS4 Controller
+ 0C120E21 Brook Mars PS4 Controller
+ 0F0D00A6 Hori Miku Project Diva X HD PS4 Controller
+ 146B0D10 Nacon Revolution Infinity PS4 Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a4
+ 00790002 King PS3 Controller
+ 00790007 Betop Controller
+ 0079000A USB Controller
+ 83800003 Betop Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 04D90002 TwinShock PS2 Controller
+ 04D90F16 Sony PlayStation Adapter
+ 08100001 PS1 Controller
+ 12BDE001 Leadership
+a:b4,b:b5,x:b7,y:b8,leftshoulder:b10,rightshoulder:b11,lefttrigger:b12,righttrigger:b13,back:b14,start:b15,guide:b16,leftstick:b17,rightstick:b18,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 358A0102 Backbone One
+ 358A0201 Backbone One
+ 358A0203 Backbone One
+ 358A0204 Backbone One
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,back:b6,start:b7,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0E6F02C8 Xbox One Controller
+ 0F0D0067 Horipad One
+ 28DE11FC Steam Virtual Gamepad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0C128802 Nyko Airflo Xbox Controller
+ 0E4C3510 Gamester
+ 0F0D000D Hori Fightstick EX2
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b13
+ 057E2009 Nintendo Switch Pro Controller
+ 10F5018F PDP Afterglow Wave Nintendo Switch Controller
+ 2345E015 Mobapad Chitu HD
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b15,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0079181C TGZ Controller
+ 05AC061A GameSir T3 2.02
+ 24C6892A Moga XP5A Plus
+a:b0,b:b4,x:b1,y:b5,leftshoulder:b6,rightshoulder:b7,back:b2,start:b3,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 17810A9D SNES Controller
+ 288B0003 SNES Controller
+ 289B0003 Raphnet SNES Adapter
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,misc1:b14,touchpad:b13
+ 054C0CE6 PS5 Controller
+ 054C0DF2 PS5 Controller
+ 054C0E5F PS5 Access Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 00791830 Mayflash F300 Arcade Joystick
+ 16C005E1 XinMo Dual Arcade
+ 1F4F0008 PS3 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F0D0011 Hori Real Arcade Pro 3
+ 0F0D0070 Hori Real Arcade Pro 4 VLX
+ 35070004 Zenaim Arcade Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a4
+ 06A30621 Saitek PS1000 PlayStation Controller
+ 06A3F620 Saitek PS2700 PlayStation Controller
+ 06A3F623 Saitek Cyborg
+a:b1,b:b4,x:b0,y:b5,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b2,start:b3,guide:b10,dpup:b12,dpdown:b13,dpleft:b14,dpright:b15,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 289B002B Raphnet Wii Classic Adapter
+ 289B002C Raphnet Wii Classic Adapter
+ 289B0080 Raphnet Wii Classic Adapter
+a:b1,b:b4,x:b0,y:b5,leftshoulder:b6,rightshoulder:b7,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 289B0026 Raphnet SNES Adapter
+ 289B002E Raphnet SNES Adapter
+ 289B002F Raphnet SNES Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:b12,dpdown:b14,dpleft:b15,dpright:b13,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 1A152262 Dual Plus PlayStation Adapter
+ 66668802 TigerGame PlayStation Adapter
+ 66668804 TigerGame PlayStation Adapter
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 056E2010 Elecom U4113S
+ 05EF0003 InterAct AxisPad
+ F7660001 Game VIB Joystick
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 07B50312 Techmobility X6-38V
+ 0F300110 Saitek P480 Rumble
+ 0F300112 Saitek Dual Analog
+a:b3,b:b4,x:b0,y:b1,leftshoulder:b2,rightshoulder:b5,back:b7,start:b6,leftx:a0,lefty:a1
+ 1C5A0024 Capcom Home Arcade Controller
+ 1C5B0024 Capcom Home Arcade Controller
+ 1C5B0025 Capcom Home Arcade Controller
+a:b0,b:b1,back:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 07730104 Sanwa PlayOnline Mobile
+ 12924643 NES Controller
+a:b0,b:b1,leftshoulder:b6,rightshoulder:b2,lefttrigger:b5,back:b4,start:b3,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 289B0023 Raphnet 3DO Adapter
+ 289B0069 Raphnet 3DO Adapter
+a:b0,b:b1,leftshoulder:b6,rightshoulder:b7,lefttrigger:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,+rightx:b9,+righty:b3,-rightx:b4,-righty:b8
+ 2DC83830 8BitDo N64
+ 2DC89002 8BitDo N64
+a:b0,b:b1,x:b2,y:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 07382217 Speedlink Competition Pro
+ 12BDD110 Sanwa 4Button
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 20D66271 Moga Pro
+ 20D689E5 Moga 2
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftx:a0,lefty:a1
+ 041100C6 FC801
+ 12BDD012 USB Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 2E24200A Hyperkin Scout Premium SNES Controller
+ 2F24200A Hyperkin Scout
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 07384728 Xbox 360 Fightpad
+ 1BADF028 Fightpad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b8,righttrigger:b9,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0F0D000A Hori DOA
+ 0F0D001B Hori Real Arcade Pro VX
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0D9D3011 Sanwa PlayStation Adapter
+ 0D9D3013 PS2 Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b2,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b16,start:b19,guide:b6,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,misc1:b18,misc2:b21,misc3:b20,paddle1:b22,paddle2:b15,paddle3:b23,paddle4:b17
+ 38D21010 Void Genesis
+ 38D21012 Void Genesis
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 06D6002A Trust 850F
+ 145F012A Trust Predator GM1200
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 2DC81003 8BitDo N30
+ 2DC81080 8BitDo N30
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 10800009 8BitDo F30 Arcade Stick
+ 80001002 8BitDo F30
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a2,rightx:a3,righty:a5
+ 2DC85107 8BitDo P30
+ 2DC85108 8BitDo P30
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b15
+ 0B057906 ASUS ROG Kunai 3
+ 35371046 Anbernic RG P01
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,paddle1:b2,paddle2:b5
+ 2DC83012 8BitDo Ultimate
+ 2DC8301C 8BitDo Ultimate 2C
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,paddle1:b5,paddle2:b2
+ 2DC8301B 8BitDo Ultimate 2C
+ 2DC8310A 8BitDo Ultimate 2C
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b2,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC83100 8BitDo Adapter
+ 2DC83105 8BitDo Adapter 2
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0F0D1011 GameStick Controller
+ 1D790009 Nyko Playpad
+a:b0,b:b4,x:b1,y:b5,leftshoulder:b6,rightshoulder:b7,back:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 040397C1 Retrode Adapter
+ 12925346 SNES Controller
+a:b0,b:b7,x:b1,y:b8,rightshoulder:b2,lefttrigger:+a5,righttrigger:+a2,start:b3,dpup:b10,dpdown:b11,dpleft:b12,dpright:b13,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 289B0032 Raphnet GC and N64 Adapter
+ 289B0060 Raphnet GC and N64 Adapter
+a:b1,b:b0,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a2,rightx:a3,righty:a5
+ 2DC85104 8BitDo N30
+ 2DC85109 8BitDo Dogbone
+a:b1,b:b0,x:b2,y:b3,rightshoulder:b7,lefttrigger:a3,righttrigger:a4,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 00791845 NEXiLUX GameCube Adapter
+ 00791846 GameCube Adapter
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 20029000 8BitDo NES30 Pro
+ 38200009 8BitDo NES30 Pro
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,touchpad:b13
+ 07388480 Mad Catz TE2 PS4 Fightstick
+ 0F0D005E Hori Fighting Commander 4 PS4 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 046DC21A Logitech Precision
+ 047D4005 Gravis Eliminator Pro
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 07383187 Mad Catz PlayStation Fightstick
+ 07383282 Mad Catz PlayStation Brawlpad
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,touchpad:b13
+ 0E6F0203 Victrix PS4 Pro Fightstick
+ 0F0D0087 Hori Fighting Stick mini 4 PS4 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,touchpad:b13
+ 0F0D00A5 Hori Miku Project Diva X HD PS4 Controller
+ 146B0611 Nacon Revolution 3 PS4 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 07385262 Mad Catz Micro CTRLR
+ 07385266 Mad Catz CTRLR
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 06A3F518 Saitek P3200
+ 06A3F51A Saitek Cyborg
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b5,rightshoulder:b7,lefttrigger:b4,righttrigger:b6,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F0D0040 Hori Fightstick Mini 3
+ 14D86208 HitBox Edition Cthulhu
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 05009B28 Sega Saturn Adapter
+ 289B0005 Raphnet Saturn Adapter 2.0
+a:b1,b:b4,x:b0,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,rightx:a3,righty:a4
+ 2F240073 Mayflash Magic NS
+ 2F24008A JYS Adapter
+a:b1,b:b4,x:b0,y:b5,leftshoulder:b6,rightshoulder:b7,back:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 289B0056 Raphnet SNES Adapter
+ 289B0057 Raphnet SNES Adapter
+a:b1,b:b5,x:b0,y:b4,leftshoulder:b6,rightshoulder:b7,back:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ F0000003 RetroUSB RetroPad
+ F00000F1 RetroUSB Super RetroPort
+a:b2,b:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,+rightx:b10,+righty:b3,-rightx:b0,-righty:b11
+ 0E601110 Retro Fighters Brawler64 Pro
+ 25600570 Retro Fighters Brawler64 Pro
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,back:b8,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 081FE401 Super Famicom Controller
+ 12BDD015 Retrolink SNES Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0F300107 USB Controller
+ 0F30010B GGE909 Recoil
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b11,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0E8F1009 Sony DualShock 2
+ 12BDE002 Dual Vibration Joystick
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 1DD8000F iBuffalo BSGP1204 Series
+ 1DD80010 iBuffalo BSGP1204P Series
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a4,righty:a2
+ 08100003 PS2 Controller
+ 11FF3341 USB Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0F30010A 3 In 1 Conversion Box
+ 19FA8D91 3 In 1 Conversion Box
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 05B81004 Elecom Gamepad
+ 05B81006 Elecom Gamepad
+a:a2,b:b13,x:a3,y:b12,lefttrigger:a4,righttrigger:b11,start:b3,dpup:b4,dpdown:b6,dpleft:b7,dpright:b5,leftx:a1
+ 03EB0000 NeGcon Adapter
+a:b0,b:b1,back:b2,start:b3,leftx:a0,lefty:a1
+ 040B6533 Competition Pro
+a:b0,b:b1,back:b4,start:b3,guide:b2,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 32501001 Atari VCS Classic Controller
+a:b0,b:b1,back:b7,start:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 2DC802E0 8BitDo N30
+a:b0,b:b1,leftshoulder:b2,rightshoulder:b3,back:b4,start:b5,leftx:a0,lefty:a1
+ 2E24386A Hyperkin Trooper 2
+a:b0,b:b1,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC83019 8BitDo 64
+a:b0,b:b1,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,start:b11,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC82869 8BitDo N64
+a:b0,b:b1,righttrigger:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 16C00A99 Mega Drive Controller
+a:b0,b:b1,x:b2,y:b3,back:b4,start:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 0D280202 Miller Lite Cantroller
+a:b0,b:b1,x:b2,y:b3,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a1,lefty:a2
+ 289B001E Raphnet Vectrex Adapter
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b10,rightshoulder:b11,lefttrigger:b5,righttrigger:b4,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 045E0289 Xbox Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b12,rightshoulder:b4,lefttrigger:b13,righttrigger:b5,back:b14,start:b6,guide:b16,leftstick:b15,rightstick:b7,dpup:b11,dpdown:b8,dpleft:b10,dpright:b9,leftx:a0,lefty:a1~,rightx:a2,righty:a3~,misc1:b17,misc2:b20,paddle1:b18,paddle2:b19
+ 057E2069 Nintendo Switch 2 Pro Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b33,rightshoulder:b5,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 00791804 Super Famicom Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b10,start:b9,guide:b8,leftstick:b6,rightstick:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 32501002 Atari VCS Modern Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b12,start:b7,guide:b10,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,rightx:a3,righty:a4,+lefty:+a2,-lefty:-a1
+ 15320900 Razer Serval
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b12,start:b9,leftstick:b11,+leftx:h0.2,+lefty:h0.4,-leftx:h0.8,-lefty:h0.1
+ 057E2007 Nintendo Joy-Con (R)
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b13,start:b8,leftstick:b10,+leftx:h0.2,+lefty:h0.4,-leftx:h0.8,-lefty:h0.1
+ 057E2006 Nintendo Joy-Con (L)
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 03141809 SNES Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,dpup:-a4,dpdown:+a4,dpleft:-a0,dpright:+a0
+ 1D570020 Tomee SNES Adapter
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 00FF01CB Sony PlayStation Portable
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftx:a0,lefty:a4
+ 1C590024 THEC64 Joystick
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b8,start:b9,leftstick:b8,rightstick:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 1A340801 EXEQ RF Gamepad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:+a2,righttrigger:+a5,back:b6,start:b7,leftstick:b9,rightstick:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 00E0410E Technosaurus Magic Gamepad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:+a2,righttrigger:-a2,back:b6,start:b7,guide:b10,leftstick:b8,rightstick:b9,dpup:b11,dpdown:b14,dpleft:b12,dpright:b13,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 153202A6 Razer Huntsman V3 Pro
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:+a2,righttrigger:-a2,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 0F0D0164 Hori Fighting Commander Octa
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:-a4,righttrigger:a4,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 1A340802 Speedlink 6555
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0E6F0164 BF One
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a2,back:b6,start:b7,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0738CB02 Cyborg
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a3,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 1689FD01 Onza CE
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,back:b6,start:b7,guide:b8,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 24C6FAFE Rock Candy Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 0F300202 Bigben
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2~,righttrigger:a5~,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0C128810 Xbox Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b18,start:b9,guide:b19,leftstick:b10,rightstick:b11,dpup:b12,dpdown:b13,dpleft:b14,dpright:b15,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 10381418 SteelSeries Stratus XL
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b6,start:b7,guide:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,misc1:b9
+ 19490419 Amazon Luna Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,guide:b10,leftstick:b6,rightstick:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 146BA101 Orange Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a6,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 1BADF023 MLG
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a5,righttrigger:a2,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 1BADFD01 Xbox 360 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a5,righttrigger:a4,back:b9,start:b10,leftstick:b7,rightstick:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0B054500 Nexus
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 162EBEEF Xbox 360 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b6,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 07384738 Street Fighter Fightstick TE
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a7,righty:a5
+ 07384736 Xbox 360 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b6,start:b8,leftstick:b7,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 07384426 Xbox 360 Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b7,start:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 1BADF502 Hori Real Arcade Pro VX
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b10,righttrigger:b11,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a4
+ 0C12880A Xbox Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b12,righttrigger:b11,back:b8,start:b9,guide:b10,leftstick:b6,rightstick:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 18D19400 Google Stadia Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b4,righttrigger:b5,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 2F24B700 ESM 9110
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b15,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 057E2017 NSO SNES Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 05832050 PSX
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 1BADF02E Fightpad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b10,leftstick:b11,rightstick:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 124B4D01 Nyko Airflo EX
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 062A2410 Matricom
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0583A000 Rockfire MaxFire G08XU
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,guide:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 28880503 V5 Game Pad
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,righttrigger:a2,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 15320300 Razer Hydra
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F301012 Qanba Joystick Plus
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b10,guide:b9,leftstick:b12,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 050D0803 Belkin Nostromo N45
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 050D0802 Belkin Nostromo N40
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0E8F0012 Acme GA02
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,leftstick:b10,rightstick:b11,dpup:b12,dpdown:b14,dpleft:b15,dpright:b13,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 14FE232A Sony PlayStation Adapter
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b9,righttrigger:b7,back:b12,start:b10,guide:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 044FB10A T16000M
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b8,lefttrigger:b5,righttrigger:b9,back:b6,start:b7,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 05832060 Retro Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b5,rightshoulder:b4,lefttrigger:b10,righttrigger:b7,back:b7,start:b6,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 045E0287 Xbox Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b5,rightshoulder:b4,lefttrigger:b6,righttrigger:b7,back:b13,start:b12,leftstick:b14,rightstick:b15,dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 062A0020 Xbox Controller
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b5,rightshoulder:b4,lefttrigger:b7,righttrigger:b6,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 07388818 Mad Catz SFIV PS3 Fightstick
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b6,rightshoulder:b4,lefttrigger:b7,righttrigger:b5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 1A5C3033 Genius MaxFire Grandias 12V
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 20060118 EMS TrioLinker Plus II
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b12,rightstick:b13,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b14,paddle1:b4,paddle2:b5,paddle3:b16,paddle4:b17
+ 04B42411 Flydigi Vader 2
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b9,rightshoulder:b10,lefttrigger:a4,righttrigger:a5,back:b4,start:b6,leftstick:b7,rightstick:b8,dpup:b11,dpdown:b12,dpleft:b13,dpright:b14,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0F0D00D8 Hori Real Arcade Pro S
+a:b0,b:b1,x:b2,y:b3,leftshoulder:b9,rightshoulder:b10,lefttrigger:b11,righttrigger:b12,back:b15,start:b4,guide:b16,leftstick:b13,rightstick:b14,dpup:b5,dpdown:b6,dpleft:b7,dpright:b8,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 1234BEAD vJoy Device
+a:b0,b:b1,x:b2,y:b3,lefttrigger:a4,righttrigger:a5,start:b7,guide:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 09262526 GameCube Controller
+a:b0,b:b1,x:b2,y:b3,lefttrigger:b4,righttrigger:b5,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 045E0027 Microsoft SideWinder Plug and Play
+a:b0,b:b1,x:b2,y:b3,rightshoulder:b6,lefttrigger:a5,righttrigger:a4,start:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3~
+ 09268888 Cyber Gadget GameCube Controller
+a:b0,b:b1,x:b3,y:b2,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 12924E47 NeoGeo X Arcade Stick
+a:b0,b:b1,x:b3,y:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 146B0301 Bigben PS3 Controller
+a:b0,b:b1,x:b3,y:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0E8F310F EXEQ
+a:b0,b:b1,x:b3,y:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 22BA0107 Technology Innovation PS2 Adapter
+a:b0,b:b1,x:b3,y:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 22BA1020 PS3 Controller
+a:b0,b:b1,x:b3,y:b2,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 057E0330 Wii U Pro
+a:b0,b:b1,x:b3,y:b4,leftshoulder:-a4,rightshoulder:b5,lefttrigger:+a4,righttrigger:b2,back:b10,start:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a5,paddle1:b7,paddle2:b6
+ 047D4003 Xterminator Digital Gamepad
+a:b0,b:b1,x:b3,y:b4,leftshoulder:a2,rightshoulder:b5,lefttrigger:a3,righttrigger:b2,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 04D8E686 Sega Multi Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b5,rightshoulder:b2,lefttrigger:b6,righttrigger:b7,start:b8,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 12BDD013 Retrolink Sega Saturn Classic Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b5,rightshoulder:b6,lefttrigger:b7,righttrigger:b2,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0E8F3010 Mayflash Saturn Adapter
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b5,back:b9,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 045E000E Microsoft SideWinder Freestyle Pro
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b5,start:b8,leftx:a0,lefty:a1
+ 00090000 Elecom JC-U609
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b2,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 00791824 Mega Drive Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,back:b10,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 046DC209 Logitech WingMan
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,back:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 046DC20A Logitech WingMan RumblePad
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,back:b8,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 05833051 InterAct ActionPad
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,back:b8,start:b9,guide:b10,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,misc1:b11
+ 05835200 Rockfire CosmoVoyager
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,back:b9,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 045E0003 Microsoft SideWinder
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,start:b8,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 04B4010A Sega Saturn Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,start:b8,dpup:b12,dpdown:b13,dpleft:b14,dpright:b15,leftx:a0,lefty:a1
+ 289B0043 Raphnet Saturn
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 07730106 Sega Saturn Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,dpup:-a2,dpdown:+a2,dpleft:-a0,dpright:+a0
+ 05A03232 8BitDo Zero
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 04E8A000 Samsung EIGP20
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC89025 8BitDo NEOGEO
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 27175033 Xiaomi XMGP01YM
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 25630676 BSP Y04
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,leftx:a0,lefty:a1
+ 2DC82810 8BitDo F30 Arcade Joystick
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,back:b12,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 10381412 SteelSeries Free
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:a4,righttrigger:a3,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 18D12C40 ADT1
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:a5,righttrigger:a4,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b26,paddle1:b23,paddle2:b19
+ 2DC83013 8BitDo Ultimate
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:a5~,righttrigger:a2~,back:b2,start:b8,leftstick:b8,rightstick:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 046DC20B Logitech WingMan Action Pad
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:a7,back:b10,start:b11,guide:b20,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 27173144 Xiaomi Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:-a2,rightstick:+a5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 03F0048D HyperX Clutch
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b26,paddle1:b24,paddle2:b25
+ 2DC83011 8BitDo Ultimate
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc2:b2,paddle1:b5,paddle2:b15,paddle3:b18,paddle4:b19
+ 0F0D0196 Horipad Steam
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,paddle1:b17,paddle2:b16,paddle3:b2,paddle4:b5
+ 2DC86012 8BitDo Ultimate 2
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a5
+ 05021309 Anbernic RG P01
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a5,paddle1:b5,paddle2:b2
+ 2DC8301D 8BitDo Ultimate 2C
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,rightx:a3,+lefty:+a2,+righty:+a5,-lefty:-a1,-righty:-a4
+ 20BC6050 Xiaomi XMGP01YM
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b15,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,paddle1:b5,paddle2:b2
+ 10381441 SteelSeries Nimbus Cloud
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b12,rightstick:b13,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b2,paddle1:b16,paddle2:b17,paddle3:b14,paddle4:b15
+ 04B42412 Flydigi Vader 2
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,+lefty:+a2,-lefty:-a1
+ 25630527 ShanWan Gamepad
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 25630623 Sony PlayStation Controller
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,+righty:+a5,-righty:-a4
+ 19490403 Ipega PG9087
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b15
+ 19490409 Mobapad Chitu HD
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b2,start:b15,guide:b11,leftstick:b13,rightstick:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 20BC5052 Beitong G3
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b5,start:b2,leftx:a0,lefty:a1
+ 0458100A Trust Sight Fighter
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 11C60010 Tencent Xianyou Gamepad
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b8,lefttrigger:b7,righttrigger:b9,back:b12,start:b14,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 11C05044 Sanwa Online Grip
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b6,rightshoulder:b9,lefttrigger:b7,righttrigger:b8,back:b5,start:b2,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 05833070 Rockfire Space Ranger
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b7,rightshoulder:b2,lefttrigger:b6,righttrigger:b5,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 001200E5 Elecom JC-U909Z
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b8,rightshoulder:b6,lefttrigger:b9,righttrigger:b7,back:b10,start:b11,guide:b2,dpup:-a2,dpdown:+a2,dpleft:-a0,dpright:+a0
+ 2DC80651 8BitDo M30
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b8,rightshoulder:b6,lefttrigger:b9,righttrigger:b7,back:b10,start:b11,guide:b2,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC85006 8BitDo M30
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b8,rightshoulder:b6,lefttrigger:b9,righttrigger:b7,start:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a2,rightx:a3,righty:a5
+ 2DC86728 8BitDo S30
+a:b0,b:b1,x:b3,y:b4,leftshoulder:b8,rightshoulder:b9,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 05AC022C Ipega Controller
+a:b0,b:b1,x:b3,y:b4,lefttrigger:-a2,righttrigger:-a5,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 12092F07 OrangeFox86 DreamPicoPort
+a:b0,b:b1,x:b3,y:b4,lefttrigger:b6,righttrigger:b7,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 01111419 SteelSeries
+a:b0,b:b1,x:b3,y:b4,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,start:b6,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 12924745 Retro Bit Sega Genesis Adapter
+a:b0,b:b1,x:b3,y:b4,rightshoulder:b6,righttrigger:b2,back:b7,start:b9,dpup:b2,dpdown:b14,dpleft:b15,dpright:b13
+ 007918AE Mega Drive Controller
+a:b0,b:b1,x:b3,y:b4,rightshoulder:b6,righttrigger:b7,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a2,rightx:a3,righty:a5
+ 2DC85101 8BitDo M30
+a:b0,b:b1,x:b4,leftshoulder:b9,rightshoulder:b10,lefttrigger:b6,righttrigger:b7,back:b8,leftstick:b5,rightstick:b2,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 046DC211 Logitech WingMan Cordless
+a:b0,b:b1,x:b4,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 1235AB20 8BitDo SN30
+a:b0,b:b1,x:b4,y:b4,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b3,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 05836001 Arcade
+a:b0,b:b1,x:b4,y:b5,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b3,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 1DD8000E iBuffalo AC02 Arcade Joystick
+a:b0,b:b1,x:b4,y:b5,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b3,leftx:a0,lefty:a1
+ 05836009 Revenger
+a:b0,b:b1,x:b4,y:b6,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0A5C8502 iDroidCon
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b10,rightshoulder:b11,lefttrigger:a3,righttrigger:a4,back:b17,start:b16,guide:b18,leftstick:b8,rightstick:b9,dpup:b4,dpdown:b5,dpleft:b6,dpright:b7,leftx:a0,lefty:a1,rightx:a2,righty:a5,misc1:b19,misc2:b24,paddle1:b13,paddle2:b12
+ 2E8A10DD Hand Held Legend GC Ultimate
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 05832061 Sanwa Smart Grip II
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a1,righty:a2
+ 12415045 Sanwa Micro Grip Pro
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b9,start:b10,guide:b8,leftstick:b11,rightstick:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 044FB300 Thrustmaster Firestorm Dual Power
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,leftx:a0,lefty:a1
+ 07B50213 Firestorm D3
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b6,rightshoulder:b9,lefttrigger:b4,righttrigger:b5,back:b7,start:b8,leftx:a0,lefty:a1
+ 073BA104 SFX
+a:b0,b:b2,x:b1,y:b3,leftshoulder:b8,rightshoulder:b9,lefttrigger:b10,righttrigger:b11,back:b4,start:b5,leftstick:b6,rightstick:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 12098844 MUSIA PlayStation 2 Input Display
+a:b0,b:b2,x:b1,y:b3,rightshoulder:b6,lefttrigger:a4,righttrigger:a3,start:b7,dpup:b11,dpdown:b10,dpleft:b8,dpright:b9,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 0B430005 GameCube Controller
+a:b0,b:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b9,start:b8,dpup:b10,dpdown:b11,dpleft:b12,dpright:b13,leftx:a0,lefty:a1,+rightx:b2,+righty:b1,-rightx:b4,-righty:b5
+ 06F70001 N64 Adaptoid
+a:b0,b:b3,x:b1,y:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,guide:b14,leftstick:b6,rightstick:b7,dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 28360001 OUYA Controller
+a:b0,b:b3,x:b1,y:b4,rightshoulder:b10,lefttrigger:a5,righttrigger:a4,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,paddle1:b9,paddle2:b8
+ 2DC8286A 8BitDo GameCube
+a:b0,b:b4,x:b2,y:b1,leftshoulder:b3,rightshoulder:b6,back:b11,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F0D00AD RX Gamepad
+a:b0,b:b7,x:b1,y:b8,rightshoulder:b2,lefttrigger:b4,righttrigger:b5,start:b3,dpup:b10,dpdown:b11,dpleft:b12,dpright:b13,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 289B0062 Raphnet GameCube Adapter
+a:b0,leftx:a0,lefty:a1
+ 0E6A4011 Atari CX Controller
+a:b0,x:b1,leftshoulder:b3,rightshoulder:b4,lefttrigger:b2,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,+rightx:b8,+righty:b6,-rightx:b7,-righty:b5
+ 374E0111 M64 Pro Controller
+a:b1,b:b0,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 1292464B NES Adapter
+a:b1,b:b0,back:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0F000001 NES Controller
+a:b1,b:b0,back:b2,start:b3,dpup:-a4,dpdown:+a4,dpleft:-a0,dpright:+a0
+ 1D570021 Tomee NES Adapter
+a:b1,b:b0,back:b3,start:b2,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0E191001 Aquaplus Piece
+a:b1,b:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b14,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,+rightx:b11,+righty:b13,-rightx:b8,-righty:b12
+ 2E24200B Hyperkin Admiral N64 Controller
+a:b1,b:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b10,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,+rightx:b8,+righty:b2,-rightx:b3,-righty:b7,misc1:b13
+ 057E2019 NSO N64 Controller
+a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b13
+ 0E6F0185 PDP Fightpad Pro GameCube Controller
+a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0F301102 Qanba 2P
+a:b1,b:b0,x:b2,y:b3,rightshoulder:b7,lefttrigger:a3,righttrigger:a4,start:b9,dpup:b12,dpdown:b14,dpleft:b15,dpright:b13,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 00791847 GameCube Controller
+a:b1,b:b0,x:b3,y:b2,leftshoulder:a4,rightshoulder:a5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 092503E8 Mayflash Wii Classic Adapter
+a:b1,b:b0,x:b3,y:b2,leftshoulder:b10,rightshoulder:b11,lefttrigger:a3,righttrigger:a4,back:b17,start:b16,guide:b18,leftstick:b8,rightstick:b9,dpup:b4,dpdown:b5,dpleft:b6,dpright:b7,leftx:a0,lefty:a1,rightx:a2,righty:a5,misc1:b19,paddle1:b13,paddle2:b12
+ 2E8A10DF Hand Held Legend ProGCC
+a:b1,b:b0,x:b3,y:b2,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0F0D0137 Hori Fightstick Mini
+a:b1,b:b0,x:b3,y:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b13,misc2:b14
+ 0F0D0202 Horipad O Nintendo Switch 2 Controller
+a:b1,b:b0,x:b3,y:b2,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 11C05043 Sanwa Micro Grip P3
+a:b1,b:b0,x:b3,y:b2,leftshoulder:b5,rightshoulder:b4,back:b10,start:b6,guide:b11,leftstick:b8,rightstick:b7,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b9
+ 01710419 Amazon Luna Controller
+a:b1,b:b0,x:b3,y:b4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a4
+ 100801E5 Anbernic Game Pad
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b5,lefttrigger:b7,righttrigger:b2,start:b8,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0E8F0041 PlaySega
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 2DC83230 8BitDo Zero 2
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a2,rightx:a3,righty:a5
+ 2DC85103 8BitDo SN30
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,back:b10,start:b11,leftx:a0,lefty:a1
+ 2DC8AB12 8BitDo NES30
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2DC89020 8BitDo Micro
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,paddle1:b17,paddle2:b16,paddle3:b2,paddle4:b5
+ 2DC86009 8BitDo Pro 3
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,paddle1:b2,paddle2:b5
+ 2DC86003 8BitDo Pro 2
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 2DC86000 8BitDo SF30 Pro
+a:b1,b:b0,x:b4,y:b3,leftshoulder:b8,rightshoulder:b9,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,leftstick:b13,rightstick:b14,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 10029000 FC30 Pro
+a:b1,b:b0,x:b4,y:b3,rightshoulder:b6,righttrigger:b7,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a5
+ 2DC85001 8BitDo M30
+a:b1,b:b0,x:b5,y:b4,lefttrigger:+a5,righttrigger:+a2,start:b3,dpup:b12,dpdown:b13,dpleft:b14,dpright:b15,leftx:a0,lefty:a1
+ 289B00D0 Raphnet Dreamcast Adapter
+a:b1,b:b2,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F0D0138 Hori PC Engine Mini Controller
+a:b1,b:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 2E240BFF Hyperkin N64 Adapter
+a:b1,b:b2,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 2F2400F4 Mayflash N64 Adapter
+a:b1,b:b2,leftshoulder:b6,lefttrigger:b9,righttrigger:b7,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 00791879 Mayflash N64 Adapter
+a:b1,b:b2,leftshoulder:b7,rightshoulder:b5,lefttrigger:b4,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 0079954E Hyperkin N64 Adapter
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b10,rightshoulder:b5,lefttrigger:b11,righttrigger:b7,back:b8,start:b9,leftstick:b4,rightstick:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0F0D003D Hori Real Arcade Pro N3
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b13,rightshoulder:b5,lefttrigger:b14,righttrigger:b7,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 08388918 AtGames Legends Gamer Pro
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b33,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b7,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 22220060 Macally
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,back:b8,start:b9,dpup:b12,dpdown:b13,dpleft:b15,dpright:b14,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 054C1337 Sony PlayStation Vita
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,+leftx:h0.2,+lefty:h0.4,-leftx:h0.8,-lefty:h0.1
+ 047D4008 Gravis Destroyer Tilt
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:+a3,righttrigger:-a3,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a4
+ 06A3F622 Cyborg V.3 Rumble
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:-a3,righttrigger:-a4,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,paddle1:b6,paddle2:b7
+ 044FD003 Thrustmaster Run N Drive PlayStation Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a2,righttrigger:a5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 0F0D00AF Hori Real Arcade Pro VHS
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b13,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,touchpad:b13
+ 2C222300 Qanba Obsidian Arcade Stick PS4 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b13,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0C120EF1 Brook PS2 Adapter
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b13,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0F0D00A0 Hori Grip TAC4
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 2C222000 Qanba Drone Arcade Stick
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0F0D006F Hori Real Arcade Pro 4 VLX
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3~,righttrigger:a4~,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,paddle1:b7,paddle2:b6
+ 044FD008 Thrustmaster Run N Drive PlayStation Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b10,start:b8,guide:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F301116 Qanba Arcade Stick 4018
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b12,start:b9,guide:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 06A3040C Saitek P2900
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 0F301100 Qanba Arcade Stick 1008
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:-a4,dpdown:+a1,dpleft:-a0,dpright:+a3
+ 04284001 Gravis GamePad Pro
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:-a4,dpdown:+a4,dpleft:-a3,dpright:+a3
+ 00790016 Retro Fighters D6
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F0D0092 Hori Pokken Tournament DX Pro
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 1C1A0100 Datel Arcade Joystick
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,touchpad:b13
+ 07388180 Mad Catz SFV Arcade Alpha PS4 Fightstick
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,touchpad:b13
+ 0E6F0207 Victrix PS4 Pro Fightstick
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b13,misc2:b16
+ 20D6A720 PowerA Advantage Nintendo Switch 2 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 06A3040B Saitek P990
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 0F0D0162 Hori Fighting Commander Octa
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 187C0600 Alienware Dual Compatible PlayStation Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b9,start:b8,dpup:-a3,dpdown:+a3,dpleft:-a5,dpright:+a5,leftx:a0,lefty:a1,rightx:a4,righty:a2
+ 047D4006 Eliminator AfterShock
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b9,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 06A35F0D Saitek P2600
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b9,start:b8,guide:b12,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0F0D0088 Hori Fighting Stick mini 4 PS3 Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 06A3FF0D Saitek P2600
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b7,lefttrigger:a3,righttrigger:a4,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 00791843 Mayflash GameCube Adapter
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b5,rightshoulder:b4,lefttrigger:a4,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5,touchpad:b13
+ 07388481 Mad Catz TE2 PS4 Fightstick
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b5,rightshoulder:b4,lefttrigger:b7,righttrigger:b6,back:b12,start:b9,guide:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 0C120EF6 P4 Gamepad
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b6,rightshoulder:b4,lefttrigger:b7,righttrigger:b5,back:b8,start:b9,dpup:-a4,dpdown:+a4,dpleft:-a3,dpright:+a3
+ 00790011 Retro Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ ACC4801C KidzPlay Adventure PlayStation Controller
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,back:b8,start:b9,dpup:h0.4,dpdown:h0.8,dpleft:h0.2,dpright:h0.1,leftx:a0,lefty:a1,rightx:a3~,righty:a2
+ 0E8F3013 Mayflash N64 Adapter
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b5,start:b4,leftstick:b10,rightstick:b11,dpup:b12,dpdown:b13,dpleft:b14,dpright:b15,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 289B0044 Raphnet PlayStation Adapter
+a:b1,b:b2,x:b0,y:b3,leftshoulder:b7,rightshoulder:b5,lefttrigger:b6,righttrigger:b4,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 07383481 Mad Catz TE2 PS3 Fightstick
+a:b1,b:b2,x:b0,y:b3,rightshoulder:b7,lefttrigger:a3,righttrigger:a4,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 00791844 Mayflash GameCube Controller
+a:b1,b:b2,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b9,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 009FBBAD MaxJoypad Virtual Gamepad
+a:b1,b:b2,x:b4,y:b5,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b3,start:b0,guide:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 00125010 Elecom JC-U911
+a:b1,b:b2,x:b5,y:b6,leftshoulder:b0,rightshoulder:b3,lefttrigger:b4,righttrigger:b7,back:b8,start:b9,leftx:a0,lefty:a1
+ 09252801 Mayflash Arcade Stick
+a:b1,b:b2,x:b5,y:b6,rightshoulder:b7,righttrigger:b3,start:b0,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ F0000008 Sega Saturn Controller
+a:b1,b:b3,x:b0,y:b2,leftshoulder:b13,rightshoulder:b5,lefttrigger:b12,righttrigger:b4,start:b6,guide:b16,dpup:b11,dpdown:b8,dpleft:b10,dpright:b9,leftx:a0,lefty:a1~,rightx:a2,righty:a3~
+ 057E2073 NSO GameCube Controller
+a:b1,b:b4,x:b0,y:b3,leftshoulder:b8,rightshoulder:b9,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 2F24006E USB Controller
+a:b11,b:b10,x:b9,y:b8,leftshoulder:b7,rightshoulder:b6,lefttrigger:a4,righttrigger:a5,back:b13,start:b3,guide:b12,leftstick:b5,rightstick:b4,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a6
+ 09557214 NVIDIA Controller
+a:b11,b:b10,x:b9,y:b8,leftshoulder:b7,rightshoulder:b6,lefttrigger:b5,righttrigger:b4,back:b3,start:b2,leftstick:b1,rightstick:b0,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc1:b15,misc2:b21,misc3:b20,paddle1:b19,paddle2:b18,paddle3:b16,paddle4:b17
+ 37D72816 Flydigi Vader 5S Pro
+a:b14,b:b13,x:b15,y:b12,leftshoulder:b10,rightshoulder:b11,lefttrigger:b8,righttrigger:b9,back:b0,start:b3,guide:b16,leftstick:b1,rightstick:b2,dpup:b4,dpdown:b6,dpleft:b7,dpright:b5,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 88880408 PS3 Controller
+a:b15,b:b14,x:b13,y:b12,leftshoulder:b11,rightshoulder:b10,lefttrigger:a2,righttrigger:a5,back:b7,start:b6,guide:b5,leftstick:b9,rightstick:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 2378100A Onlive Controller
+a:b16,b:b19,x:b17,y:b18,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,guide:b12,leftstick:b13,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,misc2:b20,misc3:b21,misc4:b22,misc5:b23,paddle1:b25,paddle2:b24,paddle3:b27,paddle4:b26
+ 05AC057A Gamesir G5
+a:b2,b:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 2F2400F5 Mayflash N64 Adapter
+a:b2,b:b1,righttrigger:b5,start:b9,dpup:-a4,dpdown:+a4,dpleft:-a3,dpright:+a3
+ 0CA30025 Sega Genesis Mini 3B Controller
+a:b2,b:b1,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 066270D5 PowerA PS3 Controller
+a:b2,b:b1,x:b0,y:b3,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.8,dpleft:h0.4,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 09250005 PS3 Controller
+a:b2,b:b1,x:b10,y:b9,lefttrigger:a2,righttrigger:a3,start:b3,dpup:b4,dpdown:b5,dpleft:b6,dpright:b7,leftx:a0,righty:a1
+ 289B0008 Raphnet Dreamcast Adapter
+a:b2,b:b1,x:b11,y:b12,leftshoulder:b13,rightshoulder:b0,lefttrigger:b8,righttrigger:b10,back:b4,start:b3,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 289B0018 Raphnet Jaguar Adapter
+a:b2,b:b1,x:b3,y:b0,back:b6,start:b7,leftx:a0,lefty:a1
+ 1C590026 THEGamepad
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 1235AB12 8BitDo NES30
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:a3,righttrigger:a4,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 0079188F Rapoo Gamepad
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b4,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a1,lefty:a0,rightx:a3,righty:a2
+ 1C101C18 Essential
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b11,guide:b12,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 88880308 PS3 Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b15,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a2
+ 11FF3340 JPD FFB
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0810E101 Havit HV G60
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0E8F0013 Logic3
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3,misc1:b10
+ 25630578 Retro Fighters D6
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 11FF3347 Ramox FPS Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 20158201 NGDS
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 12BDC001 Nebular
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b4,rightshoulder:b5,righttrigger:b6,back:b8,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0810E501 NEXT SNES Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b5,rightshoulder:b7,lefttrigger:b4,righttrigger:b6,back:b9,start:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 09258868 PS2 Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b5,rightshoulder:b7,lefttrigger:b4,righttrigger:b6,back:b9,start:b8,leftx:a0,lefty:a1
+ 09251700 Joypad Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b4,lefttrigger:b7,righttrigger:b5,back:b8,start:b9,dpup:-a4,dpdown:+a4,dpleft:-a3,dpright:+a3
+ 0CA30024 Sega Mega Drive Mini 6B Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:a3~,righttrigger:a4~,back:b9,start:b8,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 054C0268 PS3 Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b11,start:b8,leftstick:b9,rightstick:b0,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0C120005 Zeroplus Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b11,leftstick:b9,rightstick:b10,dpup:b12,dpdown:b14,dpleft:b15,dpright:b13,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 66660667 Sony PlayStation Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b11,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 12415004 Twin Shock
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b11,leftstick:b9,rightstick:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 0E8F1006 GreenAsia
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 054C0CDA Sony PlayStation Classic Controller
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 0C120C31 Brook Super Converter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,guide:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 1D790301 Dual Box Wii
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:b12,dpdown:b14,dpleft:b15,dpright:b13,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0B430003 EMS Production PS2 Adapter
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 0E6F0003 XGear
+a:b2,b:b1,x:b3,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b4,righttrigger:b5,back:b9,start:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 21F80019 Shogun Bros Chameleon X1
+a:b2,b:b1,x:b3,y:b0,rightshoulder:b4,righttrigger:b5,back:b8,start:b9,dpup:-a4,dpdown:+a4,dpleft:-a3,dpright:+a3
+ 0CA30027 Astro City Mini
+a:b2,b:b1,x:b3,y:b0,rightshoulder:b4,righttrigger:b5,back:b8,start:b9,leftx:a3,lefty:a4
+ 0CA30028 Astro City Mini
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b10,start:b11,guide:b12,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 056E2003 Elecom U3613M
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b11,start:b10,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 06A3FF0C Saitek P2500 Force Rumble
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 056E2007 Elecom W01U
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 00791803 Mayflash Wii DolphinBar
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a4
+ 11FF3331 DualForce
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a2,lefty:a3,rightx:a0,righty:a1
+ 018B0123 Joytech JS-112
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,+leftx:h0.2,+lefty:h0.4,-leftx:h0.8,-lefty:h0.1
+ 06630102 Sanwa Virtua Grip
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 07B50315 USB Controller
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 07B50314 Impact Black
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b4,rightshoulder:b6,lefttrigger:b5,righttrigger:b7,start:b9,guide:b8,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 0F300111 Saitek Rumble
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b5,rightshoulder:b4,lefttrigger:b6,righttrigger:b7,back:b8,leftx:a0,lefty:a1
+ 12340013 Super Racer
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b6,rightshoulder:b4,lefttrigger:b7,righttrigger:b5,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 06A30107 Saitek P220
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b6,rightshoulder:b4,lefttrigger:b7,righttrigger:b5,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a2
+ 06A30109 Saitek P880
+a:b2,b:b3,x:b0,y:b1,leftshoulder:b8,rightshoulder:b11,lefttrigger:b12,righttrigger:b13,back:b17,start:b20,leftstick:b14,rightstick:b15,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 056E200A Elecom DUX60 MMO
+a:b2,b:b3,x:b1,y:b0,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0E6F1113 Saffun Controller
+a:b2,b:b3,x:b1,y:b0,rightshoulder:b7,lefttrigger:a3,righttrigger:a4,start:b9,dpup:b12,dpdown:b14,dpleft:b15,dpright:b13,leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 1A34F705 GameCube Controller
+a:b2,b:b4,x:b3,y:b5,leftshoulder:b6,rightshoulder:b8,lefttrigger:b7,righttrigger:b9,back:b10,start:b11,leftx:a0,lefty:a1
+ 07B59903 Firestorm 2
+a:b27,b:b26,x:b25,y:b24,leftshoulder:b23,rightshoulder:b22,lefttrigger:b21,righttrigger:b20,back:b19,start:b18,guide:b6,leftstick:b17,rightstick:b16,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 19150040 Flydigi Vader 2
+a:b3,b:b0,x:b1,y:b2,leftshoulder:b4,rightshoulder:b5,start:b7,dpup:b11,dpdown:b10,dpleft:b9,dpright:b8
+ 25B60001 Gametel GT004 01
+a:b3,b:b1,x:b4,y:b0,back:b7,start:b6,leftx:a0,lefty:a1
+ 248A8266 R1 Mobile Controller
+a:b3,b:b2,x:b1,y:b0,leftshoulder:b11,rightshoulder:b10,lefttrigger:b5,righttrigger:b4,back:b9,start:b8,leftstick:b7,rightstick:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ FFFF0000 Mocute M053
+a:b3,b:b2,x:b1,y:b0,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,back:b4,start:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,rightx:a0,righty:a1~
+ 045E0028 Microsoft Dual Strike
+a:b3,b:b4,x:b0,y:b1,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 05FD0253 InterAct ProPad
+a:b3,b:b4,x:b0,y:b1,leftshoulder:b6,rightshoulder:b2,lefttrigger:b7,righttrigger:b5,leftx:a0,lefty:a1
+ 05FD3000 Interact GoPad
+a:b3,b:b4,x:b0,y:b1,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 05FD262A InterAct Hammerhead FX
+a:b3,b:b4,x:b0,y:b1,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,start:b10,leftstick:b2,rightstick:b5,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2
+ 05FD0239 InterAct Hammerhead
+a:b3,b:b7,x:b2,y:b6,leftshoulder:b0,rightshoulder:b1,back:b5,start:b4,dpup:-a4,dpdown:+a4,dpleft:-a0,dpright:+a0
+ 2E24486A Hyperkin RetroN Sq
+a:b4,b:b0,x:b5,y:b1,leftshoulder:b6,rightshoulder:b7,back:b2,start:b3,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 17810A96 SNES Controller
+a:b4,b:b2,x:b8,y:b3,rightshoulder:b0,righttrigger:b1,back:b6,start:b7,guide:b9,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0
+ 0AE40702 Taito Egret II Mini Controller
+a:b4,b:b2,x:b8,y:b3,rightshoulder:b0,righttrigger:b1,back:b6,start:b7,guide:b9,leftx:a0,lefty:a1
+ 0AE40703 Taito Egret II Mini Control Panel
+a:b4,b:b5,x:b0,y:b1,leftshoulder:b2,rightshoulder:b6,lefttrigger:b3,righttrigger:b7,back:b8,start:b9,leftx:a0,lefty:a1
+ 82828001 Keio
+a:b4,b:b5,x:b1,y:b2,leftshoulder:b10,rightshoulder:b8,lefttrigger:-a4,righttrigger:+a4,back:b6,start:b3,leftstick:b0,rightstick:b9,dpup:b13,dpdown:b15,dpleft:b14,dpright:b16,leftx:a0,lefty:a1,+rightx:h0.2,+righty:h0.4,-rightx:h0.8,-righty:h0.1,paddle1:b11,paddle2:b12
+ 362C0001 Yawman Arrow
+a:b4,b:b5,x:b1,y:b2,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,back:b10,start:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 05FD262F InterAct Hammerhead FX
+a:b5,b:b3,x:b4,y:b2,leftshoulder:b8,rightshoulder:b9,lefttrigger:b6,righttrigger:b7,back:b12,start:b13,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 1DD8000B Buffalo BSGP1601 Series
+a:b5,b:b6,x:b1,y:b2,leftshoulder:b0,rightshoulder:b3,lefttrigger:b4,righttrigger:b7,back:b8,start:b9,guide:b10,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 1A340401 Qanba Joystick Q4RAF
+a:b6,b:b7,x:b4,y:b5,leftshoulder:b0,rightshoulder:b1,back:b2,start:b3,leftx:a0,lefty:a1
+ 11C05213 Battalife Joystick
+a:b6,b:b7,x:b9,y:b10,leftshoulder:b12,rightshoulder:b13,lefttrigger:b14,righttrigger:b15,back:b16,start:b17,guide:b18,leftstick:b19,rightstick:b20,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4
+ 27F80BBF Razer Kishi
+a:b7,b:b6,back:b5,start:b4,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 289B0002 Raphnet NES Adapter
+a:b7,b:b6,leftshoulder:b13,rightshoulder:b12,lefttrigger:b5,start:b4,dpup:b3,dpdown:b2,dpleft:b1,dpright:b0,leftx:a0,lefty:a1,+rightx:b8,+righty:b10,-rightx:b9,-righty:b11
+ 12340004 RetroUSB N64 RetroPort
+a:b7,b:b6,x:b4,y:b5,leftshoulder:b0,rightshoulder:b2,lefttrigger:b1,righttrigger:b3,back:b10,start:b12,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 06F8A300 DA Leader
+a:b8,b:b9,x:b10,y:b11,leftshoulder:b13,rightshoulder:b12,lefttrigger:b14,righttrigger:b15,back:b4,start:b5,leftstick:b6,rightstick:b7,dpup:b0,dpdown:b1,dpleft:b2,dpright:b3,leftx:a0,lefty:a1
+ 044F0F07 Dual Power
+a:b9,b:b7,x:b8,y:b4,leftshoulder:b0,rightshoulder:b2,lefttrigger:b1,righttrigger:b3,start:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 06F8A301 Firestorm
+a:b9,b:b8,x:b7,y:b6,leftshoulder:b5,rightshoulder:b4,lefttrigger:a3,righttrigger:a4,back:b11,start:b0,leftstick:b3,rightstick:b2,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a5
+ 09557210 NVIDIA Shield
+b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b1,back:b8,start:b9,guide:b12,leftstick:b10,rightstick:b11,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a2,righty:a3
+ 0E8F3075 PS1 Controller
+leftshoulder:b1,rightshoulder:b0,lefttrigger:b3,righttrigger:b2,leftstick:b4,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1
+ 1D513002 iGUGU Gamecore
+leftshoulder:b5,lefttrigger:b7,back:b0,dpup:b8,dpdown:b11,dpleft:b9,dpright:b10,leftx:a0,lefty:a1
+ FFE00102 Xiaomi Black Shark (L)
+lefttrigger:-a5,righttrigger:+a5,leftstick:b5,dpup:b6,dpdown:b8,dpleft:b9,dpright:b7,leftx:a0,lefty:a1
+ 044FB687 TWCS Throttle
+leftx:a0,lefty:a1,rightx:a5,righty:a2
+ 2DFA0001 3dRudder Foot Motion Controller

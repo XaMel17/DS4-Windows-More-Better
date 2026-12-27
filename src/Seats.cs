@@ -21,6 +21,8 @@ namespace MoreBetter
         public Dictionary<string, string> Rear = new Dictionary<string, string>();
         // Whether the user felt the motors of its triggers, empty when it was never tried. See Motors.cs.
         public string Triggers = "";
+        // The user was told that the tool guessed its buttons.
+        public bool GuessTold;
     }
 
     // A controller plugged in, and the engine that makes the one seen by games.
@@ -91,7 +93,7 @@ namespace MoreBetter
         {
             var found = config.Pads.FirstOrDefault(p => p.Id == pad.Model);
             if (found != null) return found;
-            var setup = new PadSetup { Id = pad.IsVague ? "" : pad.Model, Profile = config.Profile.Name, PlayStation = config.PlayStation, DualSense = config.DualSense };
+            var setup = new PadSetup { Id = pad.IsVague ? "" : pad.Model, Profile = config.Profile.Name, PlayStation = config.PlayStation, DualSense = config.DualSense, Off = pad.IsGeneric && pad.Guessed && pad.IsJoystick };
             if (!pad.IsVague) config.Pads.Add(setup);
             return setup;
         }
@@ -144,6 +146,8 @@ namespace MoreBetter
             FollowKeys();
             FollowSound();
             FollowMotors();
+            FollowHomeKeys();
+            TellGuess();
             Gather();
             raw.Follow(seats.Where(s => s.Slot >= 0 && !s.Pad.IsUnseen).Select(s => s.Pad).ToArray());
             var moving = GyroSeat;
@@ -188,7 +192,7 @@ namespace MoreBetter
         bool IsWanted(Seat s) { var id = config.Controller.Length > 0 ? config.Controller : keep; return id.Length > 0 && (s.Setup.Id == id || s.Pad.Id == id); }
 
         // The gyroscope outside XInput comes from one GameSir controller at a time.
-        Seat GyroSeat { get { return seats.FirstOrDefault(s => s.Slot >= 0 && DirectGyro.Fits(s.Pad)) ?? seats.FirstOrDefault(s => s.Slot >= 0 && s.Pad.IsGameSir); } }
+        Seat GyroSeat { get { return seats.FirstOrDefault(s => s.Slot >= 0 && DirectGyro.Fits(s.Pad)) ?? seats.FirstOrDefault(s => s.Slot >= 0 && s.Pad.IsGameSir && !s.Pad.IsGeneric); } }
 
         void Welcome(PadInfo pad, double now)
         {
@@ -230,6 +234,7 @@ namespace MoreBetter
             if (EditorOpen) editor.Leave();
             if (DriftOpen) { if (byHand) LeaveDrift(); else DriftLost(); }
             LeaveTest();
+            LeaveTeach();
             StopLearning();
             chosen = s;
             if (s != null) Open(s);
@@ -355,7 +360,7 @@ namespace MoreBetter
         // The strip under the title, and the list of the Options page.
         void ShowPads()
         {
-            var now = string.Join("|", seats.Select(s => s.Slot + NameOf(s) + s.Setup.Profile + s.Setup.Off + s.Battery + s.Charging + (s.Host != null) + s.Gone + s.Pad.Wireless)) + "/" + seats.IndexOf(chosen) + L.Language + config.Keys.On + AsOne + string.Join("", seats.Select(s => seats.IndexOf(LeadOf(s)))) + config.Theme + config.Accent + Busy;
+            var now = string.Join("|", seats.Select(s => s.Slot + NameOf(s) + s.Setup.Profile + s.Setup.Off + s.Battery + s.Charging + (s.Host != null) + s.Gone + s.Pad.Wireless + s.Pad.Guessed)) + "/" + seats.IndexOf(chosen) + L.Language + config.Keys.On + AsOne + string.Join("", seats.Select(s => seats.IndexOf(LeadOf(s)))) + config.Theme + config.Accent + Busy;
             if (now == shownPads) return;
             shownPads = now;
             Get<FrameworkElement>("PadStrip").Visibility = Several ? Visibility.Visible : Visibility.Collapsed;
@@ -396,6 +401,7 @@ namespace MoreBetter
             texts.Children.Add(name);
             var about = new List<string> { s.Gone ? L.T("unplugged") : s.Pad.IsPhone ? "Wi-Fi" : s.Pad.Wireless ? "Bluetooth" : "USB" };
             if (s.Battery >= 0) about.Add(L.T("battery {0}%", s.Battery));
+            if (s.Pad.IsGeneric && s.Pad.Guessed) about.Add(L.T("buttons guessed"));
             about.Add(s.Setup.Off ? L.T("left alone") : L.T("profile “{0}”", s.Setup.Profile));
             var lead = LeadOf(s);
             if (lead != s) about.Add(L.T("plays with {0}", NameOf(lead)));
@@ -410,6 +416,14 @@ namespace MoreBetter
             var row = new DockPanel();
             DockPanel.SetDock(leave, Dock.Right);
             row.Children.Add(leave);
+            if (s.Pad.IsGeneric)
+            {
+                var teach = new Button { Style = Ui.Res<Style>("Quiet"), Tag = "\uE7FC", Content = L.T("Show its buttons"), IsEnabled = s.Slot >= 0, ToolTip = L.T("If a button is not the right one: press each of them once, and the tool remembers this controller."), VerticalAlignment = VerticalAlignment.Center };
+                AutomationProperties.SetName(teach, L.T("Show the buttons of {0}", NameOf(s)));
+                teach.Click += (o, e) => OpenTeach(s);
+                DockPanel.SetDock(teach, Dock.Right);
+                row.Children.Add(teach);
+            }
             row.Children.Add(used);
             return row;
         }

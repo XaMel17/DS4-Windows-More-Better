@@ -18,7 +18,7 @@ namespace MoreBetter
         // Installed, but Windows must restart before they work.
         readonly HashSet<string> waitingRestart = new HashSet<string>();
         string driverNote = "", closedNote = ""; // what it is about, whatever the language
-        readonly Dictionary<string, TextBlock> driverTexts = new Dictionary<string, TextBlock>();
+        readonly Dictionary<string, Hint> driverTexts = new Dictionary<string, Hint>();
         readonly Dictionary<string, RadioButton> themeTiles = new Dictionary<string, RadioButton>(), accentTiles = new Dictionary<string, RadioButton>(), backTiles = new Dictionary<string, RadioButton>();
         // Hue, strength and light of the background: black and white would forget the first two.
         double[] tint = { 0, 0, 0 };
@@ -60,6 +60,7 @@ namespace MoreBetter
             Labels.Given = () => config.Profile.Names;
             Labels.Kept = signal => links.Kept(signal);
             Labels.Seen = Kind;
+            pads.Learn(config.Layouts);
             L.Use(config.Language);
             Palette.Apply(config.Theme, config.Accent, config.Background);
             DressOver();
@@ -203,7 +204,7 @@ namespace MoreBetter
             row.Children.Add(icon);
             var texts = new StackPanel();
             texts.Children.Add(new TextBlock { Text = restart ? L.T("{0}: restart Windows to finish", driver.Name) : there ? L.T("{0}: installed", driver.Name) : L.T("{0}: missing", driver.Name) });
-            var help = driverTexts[driver.Name] = new TextBlock { Text = installing == driver ? installText : use, Style = Ui.Res<Style>("Help") };
+            var help = driverTexts[driver.Name] = new Hint { Text = installing == driver ? installText : use, Stays = installing == driver, Style = Ui.Res<Style>("Help") };
             texts.Children.Add(help);
             row.Children.Add(texts);
             list.Children.Add(row);
@@ -215,8 +216,8 @@ namespace MoreBetter
             var text = step == InstallStep.Download ? L.T("Downloading {0}: {1}%", driver.Name, Math.Floor(part * 100)) : step == InstallStep.Check ? L.T("Checking {0}…", driver.Name) : L.T("Installing {0}. Accept the Windows prompt, then wait a moment.", driver.Name);
             if (text == installText) return;
             installText = text;
-            TextBlock row;
-            if (driverTexts.TryGetValue(driver.Name, out row)) row.Text = text;
+            Hint row;
+            if (driverTexts.TryGetValue(driver.Name, out row)) { row.Text = text; row.Stays = true; }
             ShowDriverNote();
             ShowPs5();
         }
@@ -491,6 +492,13 @@ namespace MoreBetter
             if (await Board.Put(text)) Toast(L.T("Report copied. Paste it where you ask for help.")); else Toast(Board.Busy, isProblem: true);
         }
 
+        // What a controller has, and which part was taken for which button.
+        string AboutLayout(PadInfo p)
+        {
+            var parts = pads.PartsOf(p.Slot);
+            return (config.Layouts.ContainsKey(p.Id) ? "taught" : p.Guessed ? "guessed" : "known") + ": " + pads.LayoutOf(p.Slot) + (parts == null ? "" : "; axes " + string.Join(" ", parts.Axes.Select(a => a.ToString("X"))) + ", buttons " + parts.Buttons.Length + ", hats " + parts.Hats);
+        }
+
         // For someone who helps: no name, no serial number, no path.
         internal string Report()
         {
@@ -500,7 +508,7 @@ namespace MoreBetter
             var used = Seen;
             var list = pads.List();
             if (list.Count == 0) lines.Add("No controller");
-            foreach (var p in list) lines.Add("Slot " + p.Slot + ": " + p.Id + " " + p.Name + (pads.IsOwn(p.Slot) ? " (virtual, made by the tool)" : used != null && p.Slot == used.Slot ? " (shown)" : ""));
+            foreach (var p in list) lines.Add("Slot " + p.Slot + ": " + p.Id + " " + p.Name + (pads.IsOwn(p.Slot) ? " (virtual, made by the tool)" : used != null && p.Slot == used.Slot ? " (shown)" : "") + (p.IsGeneric ? ", " + AboutLayout(p) : ""));
             lines.Add("Mode: " + (Simple ? "simple" : "hidden") + ", state: " + state);
             foreach (var s in seats)
             {

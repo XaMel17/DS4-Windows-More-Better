@@ -92,7 +92,7 @@ namespace MoreBetter
 
         internal bool Complete { get { return wanted.All(pressed.Contains) && wantedRear.All(pressedRear.Contains); } }
 
-        public void Open(string name, PadShape shape, ICollection<string> rear, bool withTriggers, bool canMend)
+        public void Open(string name, PadShape shape, ICollection<string> rear, bool withTriggers, bool canMend, bool shakes)
         {
             Get<TextBlock>("PadName").Text = name;
             view.Kind = shape;
@@ -101,6 +101,8 @@ namespace MoreBetter
             wanted = GamepadView.ButtonsOf(shape);
             wantedRear = rear.OrderBy(r => r).ToList();
             mends = canMend;
+            Get<FrameworkElement>("Shakes").Visibility = shakes ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("NoShake").Visibility = shakes ? Visibility.Collapsed : Visibility.Visible;
             Get<FrameworkElement>("LeftMotor").Visibility = Get<FrameworkElement>("RightMotor").Visibility = withTriggers ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("RightStick").Visibility = wanted.Contains(Btn.R3) ? Visibility.Visible : Visibility.Collapsed;
             Clear();
@@ -213,7 +215,7 @@ namespace MoreBetter
             LeaveDrift();
             StopLearning();
             HideToast();
-            testPage.Open(NameOf(chosen), Labels.HeldShape, StandardMode ? new string[0] : RearOwned, TriggerMotors.MayFit(Seen) && chosen.Setup.Triggers != TriggerMotors.None, !Seen.IsUnseen);
+            testPage.Open(NameOf(chosen), Labels.HeldShape, StandardMode ? new string[0] : RearOwned, TriggerMotors.MayFit(Seen) && chosen.Setup.Triggers != TriggerMotors.None, !Seen.IsUnseen, !Seen.IsGeneric);
             testHost.Visibility = Visibility.Visible;
             pagesBox.Visibility = side.Visibility = Visibility.Collapsed;
             Motion.Enter(testHost, 28, 0);
@@ -237,7 +239,7 @@ namespace MoreBetter
         void TickTest(double now)
         {
             if (Slot < 0) { LeaveTest(); Toast(L.T("The controller left: the test is closed."), isProblem: true); return; }
-            testPage.Tick(ReadRaw(), RearDown(raw.DownAt(Slot)), now, state == RunState.Running && !Simple);
+            testPage.Tick(ReadRaw(), RearDown(raw.DownAt(Slot)), now, state == RunState.Running && !AddsOnly);
         }
 
         // One motor alone, or a short effect.

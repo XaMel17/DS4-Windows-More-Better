@@ -481,6 +481,8 @@ namespace MoreBetter
         // The controller shown by the window when there are several, empty for the first one.
         public string Controller = "";
         public List<PadSetup> Pads = new List<PadSetup>();
+        // Which button is which, for the controllers that the user taught: "0079:0006" => "a:b0,b:b1". See PadLayout.
+        public Dictionary<string, string> Layouts = new Dictionary<string, string>();
         // Corrections of worn sticks, one for each stick of each controller.
         public List<StickWear> Worn = new List<StickWear>();
         // Background is empty for the one of the theme.
@@ -561,6 +563,7 @@ namespace MoreBetter
             }
             Names = null;
             Rear = Clean(Rear);
+            Layouts = (Layouts ?? new Dictionary<string, string>()).Where(l => Regex.IsMatch(l.Key, "^[0-9A-F]{4}:[0-9A-F]{4}$") && PadLayout.Read(l.Value, null) != null).ToDictionary(l => l.Key, l => l.Value);
             Pads = (Pads ?? new List<PadSetup>()).Where(p => p != null && !string.IsNullOrEmpty(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
             foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; if (p.Triggers != TriggerMotors.Felt && p.Triggers != TriggerMotors.None) p.Triggers = ""; }
             Worn = (Worn ?? new List<StickWear>()).Where(w => w != null && w.IsValid()).ToList();

@@ -1,6 +1,6 @@
 # DS4 Windows More Better
 
-Turbo, macros, remaps, gyroscope and vibration for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, PS4 and PS5 ones, and the Joy-Con and Pro Controller of the Switch.
+Turbo, macros, remaps, gyroscope and vibration for controllers on Windows: the Xbox version of the GameSir G7 Pro with its rear buttons, other Xbox controllers, PS4 and PS5 ones, the Joy-Con and Pro Controller of the Switch, and controllers of any other brand.
 
 This tool listens to the controller, applies your rules and sends the result to games through a virtual Xbox 360, PS4 or PS5 controller. It is a single file, free, in six languages.
 
@@ -15,7 +15,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 - Buttons: [Macros](#macros), [Recoil](#recoil), [Radial menu](#radial-menu), [Rear buttons and paddles](#rear-buttons-and-paddles)
 - Sticks and triggers: [Ready-made settings](#ready-made-settings), [Stick drift](#stick-drift), [Flick stick](#flick-stick)
 - Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
-- Controllers: [All of them](#controllers), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
+- Controllers: [All of them](#controllers), [Any other brand](#controllers-of-any-brand), [G7 Pro over Bluetooth](#g7-pro-over-bluetooth), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
 - The rest: [Profiles](#profiles), [Library of profiles](#library-of-profiles), [Over the game](#over-the-game), [Search](#search), [When it doesn't work](#when-it-doesnt-work), [Good to know](#good-to-know)
 
 ## What it does
@@ -65,6 +65,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 ### Your controllers
 
 - Several controllers at the same time, each with its own profile and its own virtual controller. A small icon next to each name tells an Xbox one, a PlayStation one, a Switch one and a phone apart
+- Controllers of any brand, by cable, with a receiver or over Bluetooth, even those that Windows doesn't treat as Xbox ones. More than 870 are known, and any other one shows its buttons once
 - Two controllers that play as one: a friend helps you, or you hold one in each hand
 - Keyboard and mouse as a controller, with the keys ready to use: the mouse aims with the right stick. Alone, together with your controller, or as another player next to it
 - A phone as a controller: it opens a page with a QR code, nothing to install. For a friend without a controller, or as eight more buttons next to yours. Its buttons can be moved and resized, and its gyroscope aims or steers
@@ -99,6 +100,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 ### The tool
 
+- Pages without long texts: only the name of each function. Rest the mouse on one, its explanation shows up
 - Finds why it doesn't work: every step from the controller to the game is checked, with a button to repair what can be. If that is not enough, a ticket already filled in opens on GitHub
 - A search in all the settings, with Ctrl + F
 - Can start with Windows, start your rules by itself, and keep running next to the clock when its window is closed
@@ -109,6 +111,10 @@ This is a separate project, written from scratch. It is not made by the authors 
 - English, French, Spanish, German, Italian and Portuguese
 
 ![The page of the tool](app.png)
+
+The explanations are under the mouse. What needs you, like a warning or a step to do, always stays written in the page.
+
+![The explanation of a function, with the mouse on it](hover.png)
 
 ## Setup
 
@@ -131,11 +137,37 @@ They come from their official pages, with the same SHA-256 check. For everything
 
 ## Controllers
 
-Any controller that Windows treats as an Xbox controller should work, on any USB port: plug it in and it is detected.
+Any controller that Windows treats as an Xbox controller should work, on any USB port: plug it in and it is detected. The others are read too, see [Controllers of any brand](#controllers-of-any-brand).
 
 With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. The Controllers tab has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
 ![The page of the controllers, with a PS5 one](options.png)
+
+### Controllers of any brand
+
+![Showing the buttons of a new controller](teach.png)
+
+Many controllers don't talk like an Xbox one: most of them over Bluetooth, those made for phones, old ones, arcade sticks, adapters. Windows sees them, but most games don't. The tool reads them directly, and games get the Xbox 360, PS4 or PS5 controller it makes from them, with your rules and every setting. This also works in simple mode.
+
+- **Known ones**: a list of more than 870 models tells which button is which. There is nothing to do.
+- **The others**: the tool guesses from what the controller says about itself. If a button is not the right one, click "Show its buttons" under the drawing or on its line in the Controllers tab, then press each button when it lights up. Skip those it doesn't have. It takes about a minute, and the tool remembers this model.
+- **Flight sticks and wheels** say the same things as a controller. An unknown one is left alone until you show its buttons.
+
+Paddles that such a controller sends as ordinary buttons, like those of several 8BitDo and Flydigi ones, are there without giving them a key first. When the list doesn't know them, Detect finds them.
+
+The middle button of some controllers opens the browser, because it sends the Home key of a keyboard. While the tool is started, it keeps that key for itself when it comes from the controller, and it becomes the Xbox or PS button. The same key on your keyboard still works.
+
+The tool only listens to these controllers and never sends them anything. That is why it can't make them vibrate.
+
+### G7 Pro over Bluetooth
+
+The G7 Pro is read over Bluetooth like the ones above, with its sticks, its triggers and its front buttons. Three things need its cable or its receiver:
+
+- **Rear buttons.** Over Bluetooth the controller says nothing about them by itself: only the function they were given in GameSir Nexus arrives, such as another button. A keyboard key, as in step 3 of [Setup](#setup), has not been tried this way yet: click Detect to know. With the cable or the receiver, the tool can read them without Nexus, see [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro).
+- **Gyroscope.** It doesn't send its movements.
+- **Vibration.** Windows refuses to send it anything.
+
+It sends about 260 messages per second this way, against up to 1000 with the cable.
 
 ### Disconnect a controller
 
@@ -227,6 +259,8 @@ The wired G7 Pro (USB ID 3537:6700) has been tested on real hardware. PS4 suppor
 
 PS5 output has only been tested with a simulated VIIPER, not in a game yet.
 
+The controllers of other brands have been tested with simulated ones: nearly every layout of the list, and a whole guided setup. A real G7 Pro has been read over Bluetooth: its sticks, its triggers and its front buttons, except View, still to be checked. Its wireless receiver has not been tried. If yours is not read well, tell me its name.
+
 Vibration in the triggers works on a real wired G7 Pro. No other controller has been tried yet.
 
 Several real phones have connected at the same time, and the gyroscope works on a real Android phone. The page opened from the website reads the gyroscope of a real phone in Brave. The vibration, the places of the buttons, the mouse and the keyboard have only been tested in Edge on a PC, with simulated fingers and a simulated game. The page for iPhones has not been opened on a real one yet, so tell me what is wrong with yours.
@@ -257,7 +291,7 @@ The colour of the Xbox button on the G7 Pro cannot be changed: no known command 
 
 With several controllers, each one is hidden on its own. If one is slow to appear or changes mode, the others keep playing. "Do it for me" unplugs and plugs back in the wired ones through Windows, which asks for an administrator. The virtual controller then takes the first place, because many games only listen to that one.
 
-**Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once. PlayStation and Switch controllers over Bluetooth work better in the hidden mode: once the tool reads their movements, some games no longer understand them directly.
+**Simple** leaves the real controller alone and only adds what your rules send. Nothing to unplug, but stick, trigger and vibration settings do nothing, and a front button with a rule still sends itself. The game has to accept two controllers at once. With a phone, the keyboard and mouse, or a [controller of any other brand](#controllers-of-any-brand), every setting works in this mode too, because the game gets a whole controller from the tool. PlayStation and Switch controllers over Bluetooth work better in the hidden mode: once the tool reads their movements, some games no longer understand them directly.
 
 ## Macros
 
@@ -595,6 +629,8 @@ The draggable curve, the backup file and the report were inspired by [deadband](
 PS5 output talks to [VIIPER](https://github.com/Alia5/VIIPER) (GPL-3.0) as a separate program, following its public documentation. None of its code is included.
 
 The messages of the Switch controllers were understood thanks to the notes of [dekuNukem](https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering), and by reading [SDL](https://github.com/libsdl-org/SDL), [BetterJoy](https://github.com/Davidobot/BetterJoy) and [JoyShockLibrary](https://github.com/JibbSmart/JoyShockLibrary). The Joy-Con in 3D were made for this tool.
+
+The list of controllers comes from [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), under the zlib license. `src/controllers.txt` is an altered version: only the lines for Windows, grouped by layout. What the G7 Pro sends over Bluetooth, and what it doesn't, was checked on a real one and compared with [PadRelay](https://github.com/Kevi33/PadRelay), [g7motion](https://github.com/Quicksoapy/g7motion) and [gamesir-g7-pro-bluetooth-for-macos](https://github.com/arcataroger/gamesir-g7-pro-bluetooth-for-macos). No code was taken from them.
 
 Reading the G7 Pro without Nexus is possible thanks to what [G7Bridge](https://github.com/link007113/G7Bridge) and [G7InputBridge](https://github.com/Rayekkk/G7InputBridge) found out about its messages.
 

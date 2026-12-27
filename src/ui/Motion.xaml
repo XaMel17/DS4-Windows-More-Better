@@ -1,5 +1,5 @@
 <StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:MoreBetter;assembly=MoreBetter">
   <Border x:Name="NoMotion" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="16,10">
     <DockPanel>
       <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Amber}" Margin="0,0,12,0"/>
@@ -12,7 +12,7 @@
       <ContentControl x:Name="ModelHost" Focusable="False"/>
       <StackPanel Margin="18,14,18,0" VerticalAlignment="Top" HorizontalAlignment="Left" IsHitTestVisible="False">
         <TextBlock Style="{StaticResource H2}" Text="Movements"/>
-        <TextBlock Style="{StaticResource Help}" Text="The model follows the controller in your hands." Margin="0,2,0,0"/>
+        <g:Hint Style="{StaticResource Help}" Text="The model follows the controller in your hands." Margin="0,2,0,0" About="{Binding ElementName=ModelCard}"/>
       </StackPanel>
       <Button x:Name="Recenter" Style="{StaticResource Quiet}" Tag="&#xE72C;" Content="Recenter" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" ToolTip="Hold the controller in front of you, then click."/>
     </Grid>
@@ -27,7 +27,7 @@
             <TextBlock x:Name="DirectDone" Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="{StaticResource Accent}" Margin="0,0,10,0"/>
             <TextBlock x:Name="DirectTitle" Style="{StaticResource H2}" TextWrapping="Wrap"/>
           </DockPanel>
-          <TextBlock x:Name="DirectText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
+          <g:Hint x:Name="DirectText" Style="{StaticResource Help}" Margin="0,4,0,0"/>
         </StackPanel>
       </DockPanel>
       <WrapPanel x:Name="DirectLinks" Margin="-14,8,0,-6">
@@ -44,7 +44,7 @@
         <TextBlock x:Name="NexusTitle" Style="{StaticResource H2}" TextWrapping="Wrap"/>
       </DockPanel>
       <StackPanel x:Name="NexusSteps">
-        <TextBlock Style="{StaticResource Help}" Text="The controller sends its movements once they are turned on in the application of GameSir." Margin="0,6,0,4"/>
+        <g:Hint Style="{StaticResource Help}" Text="The controller sends its movements once they are turned on in the application of GameSir." Margin="0,6,0,4" About="{Binding ElementName=NexusTitle}"/>
         <DockPanel Margin="0,8,0,0"><TextBlock Text="1" Width="22" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/><TextBlock Text="In GameSir Nexus, open Motion, then Aim." TextWrapping="Wrap"/></DockPanel>
         <DockPanel Margin="0,8,0,0"><TextBlock Text="2" Width="22" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/><TextBlock Text="Activate method: Always On. Output: Mouse." TextWrapping="Wrap"/></DockPanel>
         <DockPanel Margin="0,8,0,0"><TextBlock Text="3" Width="22" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/><TextBlock Text="Close Nexus, then turn the controller: this page tells when it works." TextWrapping="Wrap"/></DockPanel>
@@ -52,11 +52,11 @@
       </StackPanel>
       <DockPanel x:Name="KeepRow" Margin="0,14,0,0">
         <Button x:Name="Keep" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0"/>
-        <StackPanel VerticalAlignment="Center"><TextBlock x:Name="KeepTitle" TextWrapping="Wrap"/><TextBlock x:Name="KeepText" Style="{StaticResource Help}"/></StackPanel>
+        <StackPanel VerticalAlignment="Center"><TextBlock x:Name="KeepTitle" TextWrapping="Wrap"/><g:Hint x:Name="KeepText" Style="{StaticResource Help}"/></StackPanel>
       </DockPanel>
       <DockPanel x:Name="MeasureRow" Margin="0,14,0,0">
         <Button x:Name="Measure" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0"/>
-        <StackPanel VerticalAlignment="Center"><TextBlock Text="Speed of the controller"/><TextBlock x:Name="MeasureText" Style="{StaticResource Help}"/></StackPanel>
+        <StackPanel VerticalAlignment="Center"><TextBlock Text="Speed of the controller"/><g:Hint x:Name="MeasureText" Style="{StaticResource Help}"/></StackPanel>
       </DockPanel>
     </StackPanel>
   </Border>
@@ -75,8 +75,8 @@
           <RadioButton x:Name="GyroWheel" GroupName="GyroUse" Style="{StaticResource Segment}" Content="Steering wheel"/>
         </WrapPanel>
       </Border>
-      <TextBlock x:Name="GyroHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
-      <TextBlock x:Name="GyroLive" Style="{StaticResource Help}" Foreground="{StaticResource Text}" Margin="0,4,0,0"/>
+      <g:Hint x:Name="GyroHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+      <TextBlock x:Name="GyroLive" Style="{StaticResource Help}" Foreground="{StaticResource Text}" Margin="0,10,0,0"/>
       <StackPanel x:Name="GyroRow">
         <WrapPanel Margin="0,14,0,-8">
           <Border Style="{StaticResource SegmentBox}" Margin="0,0,10,8">
@@ -117,7 +117,7 @@
         <Slider x:Name="Angle" Minimum="20" Maximum="900" SmallChange="5" LargeChange="45" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Tilt for a full turn of the wheel"/>
         <DockPanel Margin="0,8,0,0">
           <Button x:Name="Straight" DockPanel.Dock="Right" Style="{StaticResource Button}" Padding="12,6" Margin="12,0,0,0" Content="Straight ahead" ToolTip="Hold the controller straight, then click. A rule can do it too, with a special action."/>
-          <TextBlock x:Name="AngleHelp" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+          <g:Hint x:Name="AngleHelp" Style="{StaticResource Help}" VerticalAlignment="Center" About="{Binding ElementName=AngleText, Path=Parent}"/>
         </DockPanel>
         </StackPanel>
         <Button x:Name="More" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-14,8,0,-6"/>
@@ -154,7 +154,7 @@
             </StackPanel>
           </Border>
           <CheckBox x:Name="Lean" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-            <StackPanel><TextBlock Text="Turn by leaning the controller"/><TextBlock Style="{StaticResource Help}" Text="Instead of turning it like a door."/></StackPanel>
+            <StackPanel><TextBlock Text="Turn by leaning the controller"/><g:Hint Style="{StaticResource Help}" Text="Instead of turning it like a door."/></StackPanel>
           </CheckBox>
           </StackPanel>
           <StackPanel x:Name="MiddleRow">
@@ -170,7 +170,7 @@
           </DockPanel>
           <Slider x:Name="Smooth" Minimum="0" Maximum="100" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Smoothing"/>
     <CheckBox x:Name="Quick" Style="{StaticResource Switch}" Padding="0,8,12,8">
-      <StackPanel><TextBlock Text="Only smooth slow movements"/><TextBlock Style="{StaticResource Help}" Text="Steady when you aim, without any delay when you turn quickly."/></StackPanel>
+      <StackPanel><TextBlock Text="Only smooth slow movements"/><g:Hint Style="{StaticResource Help}" Text="Steady when you aim, without any delay when you turn quickly."/></StackPanel>
     </CheckBox>
           <CheckBox x:Name="InvertX" Style="{StaticResource Switch}" Content="Invert left and right" Padding="0,8,12,8"/>
           <CheckBox x:Name="InvertY" Style="{StaticResource Switch}" Content="Invert up and down" Padding="0,8,12,8"/>
@@ -190,7 +190,7 @@
           <RadioButton x:Name="TouchPoint" GroupName="TouchUse" Style="{StaticResource Segment}" Content="Screen" ToolTip="The whole touchpad is the whole screen: the pointer jumps under your finger."/>
         </WrapPanel>
       </Border>
-      <TextBlock x:Name="TouchHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
+      <g:Hint x:Name="TouchHelp" Style="{StaticResource Help}" Margin="0,8,0,0"/>
       <StackPanel x:Name="TouchRow">
       <Border x:Name="TouchSide" Style="{StaticResource SegmentBox}" Margin="0,14,0,0">
         <StackPanel Orientation="Horizontal">
@@ -207,16 +207,16 @@
       </StackPanel>
         <StackPanel x:Name="TouchMouseRow">
         <CheckBox x:Name="Tap" Style="{StaticResource Switch}" Padding="0,8,12,8" Margin="0,8,0,0">
-          <StackPanel><TextBlock Text="Tap to click"/><TextBlock Style="{StaticResource Help}" Text="One finger for a left click, two for a right click."/></StackPanel>
+          <StackPanel><TextBlock Text="Tap to click"/><g:Hint Style="{StaticResource Help}" Text="One finger for a left click, two for a right click."/></StackPanel>
         </CheckBox>
         <CheckBox x:Name="Scroll" Style="{StaticResource Switch}" Content="Scroll with two fingers" Padding="0,8,12,8"/>
     <CheckBox x:Name="Corner" Style="{StaticResource Switch}" Padding="0,8,12,8">
-      <StackPanel><TextBlock Text="Right click in the corner"/><TextBlock Style="{StaticResource Help}" Text="When you press at the bottom right of the touchpad."/></StackPanel>
+      <StackPanel><TextBlock Text="Right click in the corner"/><g:Hint Style="{StaticResource Help}" Text="When you press at the bottom right of the touchpad."/></StackPanel>
     </CheckBox>
         </StackPanel>
         <StackPanel x:Name="GlideRow">
     <CheckBox x:Name="Drag" Style="{StaticResource Switch}" Padding="0,8,12,8">
-      <StackPanel><TextBlock Text="Tap twice to drag"/><TextBlock Style="{StaticResource Help}" Text="Tap, then put the finger back at once: the click is held until you lift it."/></StackPanel>
+      <StackPanel><TextBlock Text="Tap twice to drag"/><g:Hint Style="{StaticResource Help}" Text="Tap, then put the finger back at once: the click is held until you lift it."/></StackPanel>
     </CheckBox>
     <DockPanel Margin="0,10,0,0">
       <TextBlock x:Name="GlideText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
@@ -239,7 +239,7 @@
 
   <Border x:Name="ServerCard" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="18,6">
     <CheckBox x:Name="Server" Style="{StaticResource Switch}" Padding="0,10,12,10">
-      <StackPanel><TextBlock Text="Give the movements to emulators"/><TextBlock Style="{StaticResource Help}" Text="For Cemu, Dolphin and others that can read a motion server (Cemuhook). Address 127.0.0.1, port 26760."/></StackPanel>
+      <StackPanel><TextBlock Text="Give the movements to emulators"/><g:Hint Style="{StaticResource Help}" Text="For Cemu, Dolphin and others that can read a motion server (Cemuhook). Address 127.0.0.1, port 26760."/></StackPanel>
     </CheckBox>
   </Border>
 </StackPanel>

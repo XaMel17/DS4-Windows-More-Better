@@ -175,7 +175,7 @@ namespace MoreBetter
             Func<List<string>> groups = () => page.Get<StackPanel>("List").Children.OfType<TextBlock>().Select(t => t.Text).ToList();
             int before = shelf.Asked, count = rows().Count;
             w.BooksAt = -1e9;
-            w.Activate();
+            w.LookedAt = true;
             Check(WaitFor(() => shelf.Asked > before) && rows().Count == count && text("ShownName") == "Steering wheel", "asked again while the page is open: nothing new, nothing moves");
             var original = shelf.Answer;
             shelf.Answer = original.Substring(0, original.LastIndexOf(']')) + "," + Entry("9000007", "Zebra Run", "Main", "Older one.", gyro) + "," + Entry("9000012", "Test game", "Main", "A few macros.", gyro) + "]}";

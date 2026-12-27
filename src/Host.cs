@@ -26,8 +26,8 @@ namespace MoreBetter
         bool padChanged;
         readonly Thread thread;
         readonly bool addOnly;
-        // No real controller that the game could read: the virtual one does everything.
-        bool Adds { get { return addOnly && slot < KeyPad.Slot; } }
+        // No real controller that the game could read, or one that most games don't understand: the virtual one does everything.
+        bool Adds { get { var now = current; return addOnly && slot < KeyPad.Slot && (now == null || !now.IsGeneric); } }
         readonly Hands hands;
         readonly Senses senses = new Senses();
         readonly Aim aim = new Aim();

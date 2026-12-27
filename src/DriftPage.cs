@@ -390,7 +390,7 @@ namespace MoreBetter
             OpenProfile();
             ShowDrift();
             var zones = new[] { config.Profile.LeftStick, config.Profile.RightStick }.Where((z, i) => found[i] != null && z.DeadZone > 0).ToList();
-            if (Simple) Toast(L.T("Correction kept, but in simple mode games read the real controller."), L.T("Hide it completely"), () => Get<Button>("LeaveSimple").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)));
+            if (AddsOnly) Toast(L.T("Correction kept, but in simple mode games read the real controller."), L.T("Hide it completely"), () => Get<Button>("LeaveSimple").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)));
             else if (state == RunState.Stopped) Toast(L.T("Correction kept. Games get it once the tool is started."), L.T("Start"), ToggleRun);
             else if (zones.Count > 0) Toast(L.T("Correction kept. Your dead zone of {0}% is no longer needed.", zones.Max(z => z.DeadZone)), L.T("Remove it"), () => { foreach (var z in zones) z.DeadZone = 0; OpenProfile(); Tuned(); });
             else Toast(L.T("Correction kept. It comes back by itself each time this controller is connected."));
@@ -423,7 +423,8 @@ namespace MoreBetter
                 if (DateTime.TryParseExact(known[0].On, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day)) text += L.T("Measured on {0}.", day.ToString("d", L.Culture)) + " ";
                 text += twin ? L.T("Nothing tells your two identical controllers apart: both get this correction.") : L.T("It comes back by itself each time this controller is connected.");
             }
-            Get<TextBlock>("DriftText").Text = text;
+            Get<Hint>("DriftText").Text = text;
+            Get<Hint>("DriftText").Stays = unsure;
         }
 
         // A stick that nobody touches and that still moves something: the tool offers to look at it, once.
@@ -436,7 +437,7 @@ namespace MoreBetter
             {
                 var at = i == 0 ? new Point(p.LX / 327.67, p.LY / 327.67) : new Point(p.RX / 327.67, p.RY / 327.67);
                 double tilt = new Vector(at.X, at.Y).Length;
-                bool corrected = s.Wear[i] != null && !s.Wear[i].Off && !Simple;
+                bool corrected = s.Wear[i] != null && !s.Wear[i].Off && !AddsOnly;
                 if (!quiet || tilt < (corrected ? DriftLeft : DriftFrom) || tilt > DriftMost || stillSince[i] < 0 || (at - stillAt[i]).Length > DriftStill) { stillSince[i] = now; stillAt[i] = at; continue; }
                 if (now - stillSince[i] < DriftMs || toast.Visibility == Visibility.Visible) continue;
                 s.DriftTold = true;

@@ -14,7 +14,8 @@ namespace MoreBetter
             var pad = new PadInfo { Slot = 0, Vid = Models.Microsoft, Pid = 0x02FD, Wireless = true, Unit = OldRadio };
             Check(DeviceTree.Radio(OldRadio) == 0x0011223344AA && DeviceTree.Radio(NewRadio) == 0 && DeviceTree.Radio(@"USB\VID_3537&PID_6700\1") == 0 && DeviceTree.Radio(null) == 0, "address of a controller over Bluetooth");
             Check(pad.CanLeave && !new PadInfo { Slot = 0, Wireless = true, Unit = NewRadio }.CanLeave && !new PadInfo { Slot = 0, Unit = "USB" }.CanLeave
-                && new PadInfo { Slot = HidPads.FirstSlot, Wireless = true }.CanLeave && !new PadInfo { Slot = HidPads.FirstSlot }.CanLeave, "which ones can be sent away");
+                && new PadInfo { Slot = HidPads.FirstSlot, Vid = Models.Sony, Pid = Models.DualShock4, Wireless = true }.CanLeave && !new PadInfo { Slot = HidPads.FirstSlot, Vid = Models.Sony, Pid = Models.DualShock4 }.CanLeave
+                && new PadInfo { Slot = HidPads.FirstSlot, Vid = 0x1234, Wireless = true, Unit = OldRadio }.CanLeave && !new PadInfo { Slot = HidPads.FirstSlot, Vid = 0x1234, Wireless = true, Unit = NewRadio }.CanLeave, "which ones can be sent away");
 
             var work = Path.Combine(folder, "leave");
             if (Directory.Exists(work)) Directory.Delete(work, true);
@@ -28,13 +29,14 @@ namespace MoreBetter
             var root = (FrameworkElement)w.Content;
             var rows = Find<StackPanel>(root, "PadRows");
             var here = Find<Button>(root, "LeaveHere");
-            System.Func<int, Button> leave = i => All<Button>((DependencyObject)rows.Children[i]).Single();
+            System.Func<int, Button> leave = i => All<Button>((DependencyObject)rows.Children[i]).Single(b => (string)b.Content == "Disconnect");
             Click(Find<RadioButton>(root, "TabControllers"));
             Pump(500);
             Check(!here.IsVisible && !leave(0).IsEnabled && ((string)leave(0).ToolTip).StartsWith("On a cable") && ToolTipService.GetShowOnDisabled(leave(0)), "on a cable: can't be done, and why is said");
 
             var other = Other(HidPads.FirstSlot, Models.GameSir, Models.TarantulaPro);
             other.Wireless = true;
+            other.Unit = OldRadio;
             Plug(pads, other);
             Check(WaitFor(() => rows.Children.Count == 2 && leave(1).IsEnabled) && !leave(0).IsEnabled, "over Bluetooth: a button on its line");
             Shoot(w, Path.Combine(folder, "1-rows.png"));

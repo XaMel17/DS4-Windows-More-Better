@@ -156,7 +156,7 @@ namespace MoreBetter
         {
             if (s == null) return config.Rear;
             if (s.Pad.IsKeys) return new Dictionary<string, string>();
-            var known = s.Setup.Rear.Count > 0 ? s.Setup.Rear : Models.IsG7Pro(s.Pad.Pid) || !s.Pad.IsGameSir ? config.Rear : new Dictionary<string, string>();
+            var known = s.Setup.Rear.Count > 0 ? s.Setup.Rear : (s.Pad.IsGameSir ? Models.IsG7Pro(s.Pad.Pid) : !s.Pad.IsGeneric) ? config.Rear : new Dictionary<string, string>();
             var own = Models.OwnRear(s.Pad).Where(r => !known.ContainsKey(r.Key) && !known.ContainsValue(r.Value)).ToList();
             return own.Count == 0 ? known : known.Concat(own).ToDictionary(r => r.Key, r => r.Value);
         }
@@ -335,7 +335,7 @@ namespace MoreBetter
         }
 
         // Rear buttons that this controller has, as far as the tool knows.
-        ICollection<string> RearOwned { get { return Seen != null && Seen.IsGameSir && Models.IsG7Pro(Seen.Pid) ? GamepadView.RearNames : rear.Keys.ToArray(); } }
+        ICollection<string> RearOwned { get { return Seen != null && Seen.IsGameSir && !Seen.IsGeneric && Models.IsG7Pro(Seen.Pid) ? GamepadView.RearNames : rear.Keys.ToArray(); } }
 
         ICollection<string> RearDown(ICollection<string> signals) { return signals.Count == 0 ? None : rear.Where(r => signals.Contains(r.Value)).Select(r => r.Key).ToArray(); }
         static readonly string[] None = new string[0];

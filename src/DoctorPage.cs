@@ -177,7 +177,7 @@ namespace MoreBetter
             return new Facts
             {
                 Bus = services.HasBus(), HidHide = services.CanHide(), BusWaits = waitingRestart.Contains(Driver.ViGEmBus.Name), HideWaits = waitingRestart.Contains(Driver.HidHide.Name),
-                Found = seen != null, Off = seen != null && chosen.Setup.Off, Keys = seen != null && seen.IsKeys, Phone = seen != null && seen.IsPhone, Wireless = seen != null && seen.Wireless, Unseen = seen != null && seen.IsUnseen, Several = Several,
+                Found = seen != null, Off = seen != null && chosen.Setup.Off, Keys = seen != null && seen.IsKeys, Phone = seen != null && seen.IsPhone, Wireless = seen != null && seen.Wireless, Unseen = seen != null && seen.IsUnseen, Whole = seen != null && (seen.IsUnseen || seen.IsGeneric), Several = Several,
                 Name = seen != null ? NameOf(chosen) : "", Special = WhyNoRear(),
                 Running = running, Busy = state == RunState.Busy, Problem = lastProblem,
                 Made = host != null && host.Failure == null, WantsSimple = !config.HideRealController, NoPad = profile.NoPad, Kind = Kind,
@@ -221,7 +221,7 @@ namespace MoreBetter
         {
             pressed.Running = state == RunState.Running;
             pressed.Late = now - pressedAt > LateMs;
-            pressed.Simple = Simple;
+            pressed.Simple = AddsOnly;
             pressed.Special = WhyNoRear();
             doctorPage.Show(Seen != null ? NameOf(chosen) : "", Doctor.Look(ReadFacts()), Doctor.Press(pressed));
         }

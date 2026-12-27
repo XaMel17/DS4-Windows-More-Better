@@ -128,7 +128,7 @@ namespace MoreBetter
         internal static bool IsController(string device)
         {
             int vid, pid;
-            var pads = Places.Now().Values.Concat(Hid.Paths().Select(Hid.DeviceOf).Where(d => DeviceTree.TryId(d, out vid, out pid) && Models.IsReadHere(vid, pid)));
+            var pads = Places.Now().Values.Concat(Hid.Paths().Where(p => DeviceTree.TryId(p, out vid, out pid) && (Models.IsReadHere(vid, pid) || HidShape.SideOf(p) == HidShape.Side.Pad)).Select(Hid.DeviceOf));
             return pads.Where(DeviceTree.IsReal).Any(d => string.Equals(DeviceTree.Unit(d), device, StringComparison.OrdinalIgnoreCase));
         }
     }

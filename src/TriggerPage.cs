@@ -61,9 +61,10 @@ namespace MoreBetter
             var find = Get<Button>("TriggerFind");
             find.Visibility = fits && !found && !trying ? Visibility.Visible : Visibility.Collapsed;
             find.Content = L.T("Try it");
-            var text = Get<TextBlock>("TriggerState");
+            var text = Get<Hint>("TriggerState");
             int error = s != null && s.Motors != null ? s.Motors.Error : 0;
             text.Visibility = trying ? Visibility.Collapsed : Visibility.Visible;
+            text.Stays = s == null || !found;
             text.Text = s == null ? L.T("Plug in the controller first.")
                 : !fits ? L.T("This controller has no motor in its triggers.")
                 : never ? L.T("Nothing was felt in the triggers of this controller: everything stays in the grips.")

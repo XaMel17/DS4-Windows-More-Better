@@ -44,9 +44,10 @@ FAMILIES = {
         'told': 'Plug in a controller and press a button: it lights up here too.',
         'which': 'Xbox and GameSir controllers',
         'rows': [('Xbox 360, One, Series', 'Yes', 'Yes', 'Vibration in the triggers when they have motors. The same goes for any controller that Windows takes for an Xbox one'),
-                 ('GameSir G7 Pro (Xbox)', 'Yes', 'Not tried', 'Four rear buttons, gyroscope, vibration in the triggers'),
-                 ('GameSir Tarantula Pro', 'Yes', 'Yes', 'Paddles, by cable')],
-        'tested': 'The tool was made with a real G7 Pro by cable, not all the others have been tried yet.',
+                 ('GameSir G7 Pro (Xbox)', 'Yes', 'Yes', 'Four rear buttons, gyroscope and vibration in the triggers, by cable'),
+                 ('GameSir Tarantula Pro', 'Yes', 'Yes', 'Paddles, by cable'),
+                 ('Any other brand', 'Yes', 'Yes', 'More than 870 are known. The others show their buttons to the tool once')],
+        'tested': 'The tool was made with a real G7 Pro, by cable then over Bluetooth. Not all the others have been tried yet.',
         'second': 'Plug in the controller',
         'how': 'It is detected on any USB port, or over Bluetooth. Click one of its buttons in the window and choose what it does.',
         'functions': [

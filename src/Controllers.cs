@@ -23,8 +23,18 @@ namespace MoreBetter
         // Made by a program. Null when it is not known.
         public bool? Made;
 
+        // What the device or the list calls it, for one that this tool doesn't know by heart.
+        public string Called = "";
+        // Nobody knows which of its buttons is which: the tool did as with most controllers.
+        public bool Guessed;
+        public bool IsJoystick;
+        // Its Home button opens the browser of Windows.
+        public bool SendsKeys;
+        // L4 => the signal of its button, when the list says it.
+        public Dictionary<string, string> Paddles = new Dictionary<string, string>();
+
         public string Id { get { return Vid.ToString("X4") + ":" + Pid.ToString("X4"); } }
-        public string Name { get { return IsKeys ? L.T("Keyboard and mouse") : IsPhone ? L.T("Phone") : Models.Name(Vid, Pid); } }
+        public string Name { get { return IsKeys ? L.T("Keyboard and mouse") : IsPhone ? L.T("Phone") : IsGeneric ? Models.Knows(Vid, Pid) ? Models.Name(Vid, Pid) : Called.Length > 0 ? Called : Models.MakerOf(Vid) : Models.Name(Vid, Pid); } }
         // The keyboard and the mouse, which play as one.
         public bool IsKeys { get { return Slot == KeyPad.Slot; } }
         // A phone that opened the page of this tool. See Phones.cs.
@@ -40,9 +50,14 @@ namespace MoreBetter
         public bool IsNintendo { get { return Models.IsNintendo(Vid, Pid); } }
         // The tool reads it by itself, movements included.
         public bool IsReadHere { get { return Models.IsReadHere(Vid, Pid); } }
+        // Neither in XInput nor known by heart: read with a layout. See Generic.cs.
+        public bool IsGeneric { get { return Slot >= HidPads.FirstSlot && Slot < KeyPad.Slot && !IsReadHere; } }
+        // Drawn and named like a PlayStation one.
+        public bool LooksSony { get { return IsPlayStation || IsGeneric && SonyName.IsMatch(Name); } }
+        static readonly Regex SonyName = new Regex(@"\bPS ?[1-5]\b|PlayStation|DualShock|DualSense|Sony", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         public bool IsJoyCon { get { return IsNintendo && Pid != Models.SwitchPro; } }
         // One Joy-Con on its own, held sideways.
-        internal PadShape Shape { get { return IsJoyCon ? Pid == Models.LeftJoyCon ? PadShape.LeftJoyCon : Pid == Models.RightJoyCon ? PadShape.RightJoyCon : PadShape.JoyCons : IsPlayStation ? PadShape.PlayStation : PadShape.Xbox; } }
+        internal PadShape Shape { get { return IsJoyCon ? Pid == Models.LeftJoyCon ? PadShape.LeftJoyCon : Pid == Models.RightJoyCon ? PadShape.RightJoyCon : PadShape.JoyCons : LooksSony ? PadShape.PlayStation : PadShape.Xbox; } }
         public bool IsHalf { get { return IsNintendo && (Pid == Models.LeftJoyCon || Pid == Models.RightJoyCon); } }
         public bool IsDualSense { get { return Vid == Models.Sony && Models.IsDualSense(Pid); } }
         public bool IsElite2 { get { return Vid == Models.Microsoft && (Pid == 0x0B00 || Pid == 0x0B05 || Pid == 0x0B22); } }
@@ -55,11 +70,11 @@ namespace MoreBetter
         // What the settings remember it by.
         public string Model { get { return IsKeys ? "KEYBOARD" : IsPhone ? "PHONE" : IsGameSir && Models.IsG7Pro(Pid) ? "3537:G7PRO" : Id; } }
         // Its link can be cut from the PC. Windows only does that for the older kind of Bluetooth, not for the newest Xbox controllers.
-        public bool CanLeave { get { return Wireless && (!UsesSlot || DeviceTree.Radio(Unit) != 0); } }
+        public bool CanLeave { get { return Wireless && (!UsesSlot && !IsGeneric || DeviceTree.Radio(Unit) != 0); } }
         // Goes through XInput, which has four places for the real and the virtual Xbox controllers together.
         public bool UsesSlot { get { return Slot < HidPads.FirstSlot; } }
         // The G7 Pro only shows its rear buttons to the PC in advanced mode.
-        public bool InStandardMode { get { return IsGameSir && !Models.Advanced.Contains(Pid) && (Models.IsG7Pro(Pid) || !Models.Knows(Vid, Pid)); } }
+        public bool InStandardMode { get { return IsGameSir && !IsGeneric && !Models.Advanced.Contains(Pid) && (Models.IsG7Pro(Pid) || !Models.Knows(Vid, Pid)); } }
     }
 
     static class Models
@@ -153,7 +168,7 @@ namespace MoreBetter
         static readonly Dictionary<string, string> Paddles = new Dictionary<string, string> { { "L4", "BIT:MI_01&COL04:6:13:0" }, { "R4", "BIT:MI_01&COL04:6:13:1" } }, None = new Dictionary<string, string>();
         static readonly Dictionary<string, string> PhoneButtons = Enumerable.Range(1, Phones.Extras).ToDictionary(i => "B" + i, i => Phones.Signal + i), Known = Paddles.Concat(PhoneButtons).ToDictionary(r => r.Key, r => r.Value);
         // Rear buttons that need no search, because this controller tells about them.
-        public static Dictionary<string, string> OwnRear(PadInfo p) { return p.IsPhone ? PhoneButtons : p.IsGameSir && p.Pid == TarantulaPro ? Paddles : None; }
+        public static Dictionary<string, string> OwnRear(PadInfo p) { return p.IsPhone ? PhoneButtons : p.IsGeneric ? p.Paddles : p.IsGameSir && p.Pid == TarantulaPro ? Paddles : None; }
         public static Dictionary<string, string> KnownRear { get { return Known; } }
         // Said even when that controller is away.
         public static string OwnRearName(string signal) { return Known.Where(r => r.Value == signal).Select(r => r.Key).FirstOrDefault(); }
@@ -173,6 +188,8 @@ namespace MoreBetter
             if (PlayStationLike.TryGetValue(vid << 16 | pid, out name)) return name.StartsWith("PS4") ? L.T(name) : name;
             return Makers.TryGetValue(vid, out name) ? L.T("{0} controller", name) : L.T("Xbox compatible controller");
         }
+        // For one that says nothing about itself.
+        public static string MakerOf(int vid) { string name; return Makers.TryGetValue(vid, out name) ? L.T("{0} controller", name) : L.T("Controller"); }
     }
 
     public class Pads : IDisposable
@@ -220,6 +237,13 @@ namespace MoreBetter
         // Light bar of a PS4 or PS5 controller. Null leaves it as it is.
         public virtual void SetLight(int slot, Color? color) { if (slot >= HidPads.FirstSlot) sony.SetLight(slot, color); }
 
+        // The controllers read with a layout: their buttons that a usual one doesn't have, and what they send before any layout.
+        public event Action<int, ICollection<string>> Touched { add { sony.Touched += value; } remove { sony.Touched -= value; } }
+        public virtual RawState RawOf(int slot) { return sony.RawOf(slot); }
+        public virtual PadParts PartsOf(int slot) { return sony.PartsOf(slot); }
+        public virtual string LayoutOf(int slot) { return sony.LayoutOf(slot); }
+        public virtual void Learn(Dictionary<string, string> layouts) { PadLayouts.Taught = new Dictionary<string, string>(layouts); sony.Learn(); }
+
         public virtual List<PadInfo> List() { return XInput.List().Concat(sony.List()).Concat(Phones.List()).ToList(); }
         public virtual bool TryRead(int slot, out Pad pad) { return slot < HidPads.FirstSlot ? XInput.TryRead(slot, out pad) : slot >= Phones.FirstSlot ? Phones.TryRead(slot, out pad) : sony.TryRead(slot, out pad); }
         // The messages of a controller that the tool reads by itself, null for the others.
@@ -260,7 +284,7 @@ namespace MoreBetter
         }
 
         // GameSir first, then the others, in the order of their slots.
-        public static IEnumerable<PadInfo> Sort(IEnumerable<PadInfo> from) { return from.OrderBy(p => p.IsGameSir ? 0 : p.MayBeVirtual ? 2 : 1).ThenBy(p => p.Slot); }
+        public static IEnumerable<PadInfo> Sort(IEnumerable<PadInfo> from) { return from.OrderBy(p => p.IsGameSir ? 0 : p.MayBeVirtual ? 3 : p.IsGeneric ? 2 : 1).ThenBy(p => p.Slot); }
 
         public PadInfo Choose(IEnumerable<PadInfo> from, object who = null) { return Sort(Real(from).Where(p => !IsTaken(p.Slot, who))).FirstOrDefault(); }
     }

@@ -36,7 +36,7 @@ namespace MoreBetter
             public readonly List<string> Launched = new List<string>();
             public bool Opens;
             public string Program = "", Copied = "", Shown = "";
-            public volatile int Guarded;
+            public volatile int Guarded, HomeFilters;
 
             public readonly List<FakeEars> Ears = new List<FakeEars>();
             public readonly List<FakeMotors> Motors = new List<FakeMotors>();
@@ -47,6 +47,7 @@ namespace MoreBetter
                 NewEars = (pad, unit, sides) => { var e = new FakeEars { Pad = pad, Sides = sides }; Ears.Add(e); return e; };
                 NewHands = () => Hands;
                 NewKeyEars = (keys, raw) => new SilentKeys();
+                NewHomeKeys = () => { HomeFilters++; return new SilentKeys(); };
                 NewSound = () => new FakeSound();
                 Rivals = () => new List<string>();
                 Browse = address => Shown = address;

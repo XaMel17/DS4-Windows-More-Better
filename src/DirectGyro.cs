@@ -85,9 +85,9 @@ namespace MoreBetter
         public DirectGyro() { var watch = Stopwatch.StartNew(); clock = () => watch.Elapsed.TotalMilliseconds; }
         internal DirectGyro(Func<double> clock) { this.clock = clock; }
 
-        public static bool Fits(PadInfo pad) { return pad != null && pad.IsGameSir && (Asleep.Contains(pad.Pid) || Awake.Contains(pad.Pid)); }
+        public static bool Fits(PadInfo pad) { return pad != null && pad.IsGameSir && pad.UsesSlot && (Asleep.Contains(pad.Pid) || Awake.Contains(pad.Pid)); }
 
-        public static bool InXboxMode(PadInfo pad) { return pad != null && pad.IsGameSir && Awake.Contains(pad.Pid); }
+        public static bool InXboxMode(PadInfo pad) { return pad != null && pad.IsGameSir && pad.UsesSlot && Awake.Contains(pad.Pid); }
 
         public virtual bool Installed { get { return GyroSetup.Installed; } }
         // Adds or removes the service. Windows asks for an administrator.

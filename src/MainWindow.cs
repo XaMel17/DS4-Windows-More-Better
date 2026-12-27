@@ -57,6 +57,7 @@ namespace MoreBetter
         public Nearby Nearby = new Nearby();
         public Func<GameSound> NewSound = () => new GameSound();
         public Func<IMotors> NewMotors = () => new TriggerMotors();
+        public Func<IDisposable> NewHomeKeys = () => new HomeKeys();
         public Func<KeyPad, RawInput, IDisposable> NewKeyEars = (keys, raw) => new KeyEars(keys, raw);
         // Whether the firewall lets phones in, the question asked to change that (0 when it is done), and where to wait for them.
         public Func<bool> PhonesMayEnter = Door.IsOpen;
@@ -198,7 +199,7 @@ namespace MoreBetter
             modeHidden = Get<RadioButton>("ModeHidden"); modeSimple = Get<RadioButton>("ModeSimple"); autoStart = Get<CheckBox>("AutoStart"); toTray = Get<CheckBox>("ToTray"); stayOpen = Get<CheckBox>("StayOpen");
             toast = Get<Border>("Toast"); toastText = Get<TextBlock>("ToastText"); toastIcon = Get<TextBlock>("ToastIcon"); toastAction = Get<Button>("ToastAction");
 
-            editor = new Editor(ReadPad, ReadSent, KnownRear, () => raw.DownAt(Slot), x => Rules.Any(r => r != editing && r.Enabled && r.Gesture == x.Gesture && links.Mine(r).Start == links.Mine(x).Start), () => Simple, Toast);
+            editor = new Editor(ReadPad, ReadSent, KnownRear, () => raw.DownAt(Slot), x => Rules.Any(r => r != editing && r.Enabled && r.Gesture == x.Gesture && links.Mine(r).Start == links.Mine(x).Start), () => AddsOnly, Toast);
             editorHost.Content = editor.Root;
             editor.SticksChosen += () => { config.RecordSticks = editor.RecordSticks; SaveConfig(); };
             editor.Saved += Save;
@@ -254,6 +255,7 @@ namespace MoreBetter
             BuildExtras();
             BuildOptions();
             BuildDrift();
+            BuildTeach();
             BuildHealth();
             BuildKeys();
             BuildPhone();
@@ -325,6 +327,7 @@ namespace MoreBetter
             L.Refresh(motion.Root);
             L.Refresh(driftPage.Root);
             L.Refresh(keyPage.Root);
+            L.Refresh(teachPage.Root);
             L.Refresh(testPage.Root);
             if (TestOpen) testPage.Clear();
             L.Refresh(doctorPage.Root);
@@ -343,6 +346,8 @@ namespace MoreBetter
         }
 
         bool Simple { get { return !config.HideRealController || !CanHide; } }
+        // The game keeps the real controller and only gets the rules on top. Not for those that it couldn't read anyway.
+        bool AddsOnly { get { return Simple && (chosen == null || !chosen.Pad.IsUnseen && !chosen.Pad.IsGeneric); } }
 
         internal async Task SetMode(bool hidden)
         {
@@ -358,12 +363,14 @@ namespace MoreBetter
         {
             modeHidden.IsChecked = !Simple;
             modeSimple.IsChecked = Simple;
-            Get<TextBlock>("ModeHelp").Text = !CanHide ? L.T("HidHide must be installed to hide the controller. Without it, only simple mode is available.")
+            Get<Hint>("ModeHelp").Stays = !CanHide;
+            Get<Hint>("ModeHelp").Text = !CanHide ? L.T("HidHide must be installed to hide the controller. Without it, only simple mode is available.")
+                : Simple && chosen != null && chosen.Pad.IsGeneric ? L.T("Nothing to unplug: your game gets a controller made from yours, with every setting. If it also reads the real one and each press counts twice, hide it completely.")
                 : Simple ? L.T("Nothing to unplug: your game keeps the real controller and the tool only adds what your rules send. Best for rear buttons. Stick, trigger and vibration settings do nothing here, and a front button with a rule still sends itself.")
                 : L.T("Every setting works. If your game is already running when you click Start, unplug the controller and plug it back in once.");
             ShowKind();
             ShowDriverNote();
-            Get<FrameworkElement>("SimpleNote").Visibility = Simple && (tabs[1].IsChecked == true || tabs[2].IsChecked == true || tabs[3].IsChecked == true) ? Visibility.Visible : Visibility.Collapsed;
+            Get<FrameworkElement>("SimpleNote").Visibility = AddsOnly && (tabs[1].IsChecked == true || tabs[2].IsChecked == true || tabs[3].IsChecked == true) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         void RestorePlace()
@@ -482,6 +489,7 @@ namespace MoreBetter
             EndFinder();
             foreach (var s in seats) { Close(s.Ears); if (s.Motors != null) s.Motors.Dispose(); }
             StopTrial();
+            if (homeKeys != null) homeKeys.Dispose();
             foreach (var s in seats.Where(x => x.Host != null && !x.Pad.IsUnseen)) Collect(s);
             SaveHealth();
             keys.Stop();
@@ -518,6 +526,7 @@ namespace MoreBetter
             else if (e.Key == Key.Escape && CodeOpen) CloseCode();
             else if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
             else if (e.Key == Key.Escape && TestOpen) LeaveTest();
+            else if (e.Key == Key.Escape && TeachOpen) LeaveTeach();
             else if (e.Key == Key.Escape && DoctorOpen) LeaveDoctor();
             else if (e.Key == Key.Escape && LibraryOpen) { if (libraryPage.Offering) libraryPage.HideOffer(); else LeaveLibrary(); }
             else if (e.Key == Key.Escape && KeysOpen) { if (keyPage.Asking) keyPage.Cancel(); else LeaveKeys(); }
@@ -738,7 +747,7 @@ namespace MoreBetter
         Pad ReadPad()
         {
             var p = ReadRaw();
-            if (chosen != null && !Simple) mender.Fix(chosen.Wear, ref p);
+            if (chosen != null && !AddsOnly) mender.Fix(chosen.Wear, ref p);
             return p;
         }
         readonly Mender mender = new Mender();
@@ -747,7 +756,7 @@ namespace MoreBetter
         Pad ReadSent()
         {
             var p = ReadPad();
-            if (Simple) return p;
+            if (AddsOnly) return p;
             var s = config.Profile;
             s.LeftStick.Apply(ref p.LX, ref p.LY);
             s.RightStick.Apply(ref p.RX, ref p.RY);
@@ -793,10 +802,11 @@ namespace MoreBetter
             ShowLightNow(now);
             WatchSwitches(now);
             WatchTurn(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || (KeysOpen || TestOpen || DoctorOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
-            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen || TestOpen);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || TeachOpen || (KeysOpen || TestOpen || DoctorOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
+            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen || TestOpen || TeachOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
+            if (TeachOpen) TickTeach(now);
             if (KeysOpen && visible) TickKeys(now);
             if (TestOpen && (visible || Slot < 0)) TickTest(now);
             if (!PadOverWanted && padOver != null && padOver.Shown) padOver.Leave();
@@ -871,6 +881,7 @@ namespace MoreBetter
             int s = Slot;
             if (s < 0) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             byte power = (byte)Math.Min(255, 255 * config.Profile.Vibration / 100);
+            if (chosen.Pad.IsGeneric) { Toast(L.T("The tool can't make this controller vibrate: it only listens to it.")); return; }
             await TestTriggers();
             if (pads.Phones.Shakes(s) == false) Toast(L.T("This phone can't vibrate: the edges of its screen light up instead."));
             pads.Rumble(s, power, power);
@@ -914,10 +925,10 @@ namespace MoreBetter
             if (state == RunState.Busy || hiding) { icon = "\uE895"; color = "Muted"; title = L.T("One moment"); text = hiding ? L.T("Hiding the real controller from games.") : busyText; }
             else if (found && chosen.Setup.Off) { icon = "\uE71A"; color = "Muted"; title = L.T("Controller not used"); text = L.T("The tool leaves it alone. Turn it on in the Controllers tab."); }
             else if (running && chosen != null && chosen.Pad.IsKeys) { icon = keys.On ? "\uE7FC" : "\uE73E"; color = "Accent"; title = L.T("Active"); text = keys.On ? L.T("The keyboard and the mouse are a controller. {0} gives them back.", KeyNames.Name(config.Keys.Start)) : L.T("In your game, press {0}: the keyboard and the mouse become a controller.", KeyNames.Name(config.Keys.Start)); }
-            else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, on any USB port. PlayStation and Switch ones also work over Bluetooth."); }
+            else if (!found) { icon = "\uE88E"; color = "Red"; title = L.T("Controller not found"); text = running ? L.T("Plug the controller back in: everything will resume on its own.") : L.T("Plug in your controller, whatever its brand, or connect it over Bluetooth."); }
             else if (!running && lastProblem != null) { icon = "\uE7BA"; color = "Amber"; title = L.T("Stopped because of a problem"); text = lastProblem; }
             else if (!running) { icon = "\uE71A"; color = "Muted"; title = L.T("Stopped"); text = L.T("Your settings do nothing until the tool is started."); }
-            else if (!wantHidden) { icon = "\uE73E"; color = "Accent"; title = L.T("Active, simple mode"); text = L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
+            else if (!wantHidden) { icon = "\uE73E"; color = "Accent"; title = L.T("Active, simple mode"); text = seenPad.IsGeneric ? L.T("Profile “{0}”. Your game sees a controller made from yours: {1}.", config.Profile.Name, Labels.NameOf(LeadOf(chosen).Setup.Kind())) : L.T("Profile “{0}”. Your game keeps its controller and receives your rules on top.", config.Profile.Name); }
             else if (waiting.Count > 0) { icon = "\uE88E"; color = "Amber"; title = HowToReplug(waiting); text = (waiting.Count > 1 ? string.Join(", ", waiting.Select(NameOf)) + ". " : "") + L.T("So that nothing is doubled in your game. To avoid this step, choose simple mode in the Controllers tab."); }
             else if (AsOne && Partners.Count(x => x.Host != null) > 1) { icon = "\uE73E"; color = "Accent"; title = L.T("Active"); text = L.T("{0} play as one controller.", string.Join(" + ", Partners.Where(x => x.Host != null).Select(NameOf))); }
             else { icon = "\uE73E"; color = "Accent"; title = L.T("Active"); text = L.T("Profile “{0}”. You can play, keep the tool open.", (h != null && h.Layer != null ? h.Layer : config.Profile).Name); }
@@ -947,11 +958,13 @@ namespace MoreBetter
             bool poses = seen != null && seen.Poses;
             Get<FrameworkElement>("RearBox").Visibility = seen != null && (seen.IsReadHere && !poses || seen.IsKeys) ? Visibility.Collapsed : Visibility.Visible;
             bool phone = seen != null && seen.IsPhone;
+            Get<FrameworkElement>("TeachHere").Visibility = seen != null && seen.IsGeneric && seen.Guessed ? Visibility.Visible : Visibility.Collapsed;
             Get<Button>("DetectRear").Visibility = Get<Button>("AddRear").Visibility = poses || phone ? Visibility.Collapsed : Visibility.Visible;
             Get<FrameworkElement>("RearTitle").Visibility = phone ? Visibility.Collapsed : Visibility.Visible;
             Get<FrameworkElement>("PhoneTitle").Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
             rearHelp.Text = poses ? L.T("Over Bluetooth, this controller passes itself off as a PS4 one and doesn't send its paddles. Connect it with its cable, in PC mode, to use them.")
                 : standard && pads.Direct.Settling ? L.T("The controller is changing mode, one moment.") : standard ? L.T("The controller is in standard mode: the PC can't see its rear buttons. Close GameSir Nexus if it is open, or hold View + X for 3 seconds.")
+                : rearChips.Count == 0 && seen != null && seen.IsGeneric && !other ? L.T("Over Bluetooth, this controller only sends its rear buttons once they have a function in GameSir Nexus. With its cable or its receiver, the tool reads them directly.")
                 : rearChips.Count == 0 && other ? L.T("Paddles or other extra buttons? Click Detect, even if the tool doesn't know this controller.")
                 : rearChips.Count == 0 ? L.T("Press a rear button: it will show up here. If not, assign it a key in GameSir Nexus.") : "";
             rearHelp.Foreground = Ui.Brush(standard || poses ? "Amber" : "Muted");
@@ -1139,7 +1152,7 @@ namespace MoreBetter
             texts.Children.Add(new TextBlock { Text = problem ?? Labels.Detail(rule), Style = Ui.Res<Style>("Help"), Foreground = Ui.Brush(problem != null ? "Amber" : "Muted"), Margin = new Thickness(0, 3, 0, 0) });
             var absent = Rule.Parts(rule.Source).Concat(Rule.Parts(rule.While)).Where(p => rearMap.Here(p) == null).Select(rearMap.NameAway).FirstOrDefault(n => n != null);
             if (absent != null && Seen != null) texts.Children.Add(new TextBlock { Text = L.T("This controller has no {0}.", absent), Style = Ui.Res<Style>("Help"), Margin = new Thickness(0, 3, 0, 0) });
-            var limit = Simple && problem == null ? Labels.SimpleLimit(rule) : null;
+            var limit = AddsOnly && problem == null ? Labels.SimpleLimit(rule) : null;
             if (limit != null) texts.Children.Add(new TextBlock { Text = limit, Style = Ui.Res<Style>("Help"), Foreground = Ui.Brush("Amber"), Margin = new Thickness(0, 3, 0, 0) });
 
             var tools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };

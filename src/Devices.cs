@@ -599,8 +599,10 @@ namespace MoreBetter
             // Buttons 1-10 are the standard ones, already read through XInput.
             var buttons = s.IsPad ? Usages(s, ButtonPage, report).ToList() : new List<ushort>();
             Tell(s, buttons.Count > 0);
-            if (s.Vid == Models.GameSir) foreach (var u in buttons) if (u > 10) s.Down.Add("HID:" + u);
-            foreach (var u in Usages(s, MediaPage, report)) if (u > 0) s.Down.Add("MEDIA:" + u);
+            // A controller read with a layout tells its extra buttons by itself. Its Home and Back keys are buttons too.
+            bool generic = s.Owner >= HidPads.FirstSlot && s.Owner < KeyPad.Slot;
+            if (s.Vid == Models.GameSir && !generic) foreach (var u in buttons) if (u > 10) s.Down.Add("HID:" + u);
+            foreach (var u in Usages(s, MediaPage, report)) if (u > 0 && !(generic && (u == PadLayout.HomeKey || u == PadLayout.BackKey))) s.Down.Add("MEDIA:" + u);
         }
 
         static IEnumerable<ushort> Usages(Source s, ushort page, byte[] report)

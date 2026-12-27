@@ -29,7 +29,7 @@ namespace MoreBetter
             if (p.IsKeys) return "Keys";
             if (p.IsPhone) return "Phone";
             if (p.IsJoyCon) return p.Shape == PadShape.LeftJoyCon ? "Left" : p.Shape == PadShape.RightJoyCon ? "Right" : "Pair";
-            return p.IsNintendo ? "Pair" : p.IsPlayStation ? "PlayStation" : "Xbox";
+            return p.IsNintendo ? "Pair" : p.LooksSony ? "PlayStation" : "Xbox";
         }
 
         string kind = "Xbox";

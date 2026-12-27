@@ -165,6 +165,7 @@ namespace MoreBetter
         string booksText, booksIn;
         // When the list was asked for, even without an answer.
         internal double BooksAt;
+        internal bool? LookedAt; // said by the tests, whose window is never in front
         bool fetching;
         // Added since the tool was opened.
         readonly Dictionary<string, Profile> taken = new Dictionary<string, Profile>();
@@ -224,7 +225,7 @@ namespace MoreBetter
         // A profile accepted meanwhile appears without leaving the page.
         void WatchLibrary(double now)
         {
-            if (LibraryOpen && IsActive && now > BooksAt + FreshMs) { var ignored = FetchBooks(); }
+            if (LibraryOpen && (LookedAt ?? IsActive) && now > BooksAt + FreshMs) { var ignored = FetchBooks(); }
         }
 
         // Asked only while this page is open.

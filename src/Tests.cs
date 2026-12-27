@@ -20,6 +20,9 @@ namespace MoreBetter
     // --look report.txt       controller view, rear button detection, sliders, animations (same as above for popups)
     // --fine report.txt       fine settings, Nintendo and PS3 controllers, updates, with simulated ones
     // --joycon report.txt     Joy-Con: search, one or both, drawings, with simulated ones
+    // --generic report.txt    controllers of any brand: the list, the guesses, the guided setup
+    // --teach report.txt      the same in the window, with a simulated one
+    // --genericlive report.txt [seconds]  what the controllers of this PC say, for those read with a layout
     // --nearby report.txt     listens to Bluetooth for a few seconds, connects nothing
     // --new report.txt        every page used with a simulated PS5 controller, in all the languages
     // --menus report.txt      profile menus (popups go on the visible screen)
@@ -50,6 +53,7 @@ namespace MoreBetter
     // --library report.txt    the library of profiles
     // --smooth report.txt     how a message over the game comes, changes and leaves
     // --edges report.txt      sticks pushed all the way to each side
+    // --hint report.txt       explanations that show when the mouse is over a title
     // --away report.txt       the two pages of options, and closing to the background
     // --sticks report.txt     macros that move the sticks, recorded, edited and played
     // --drift report.txt      worn sticks measured and corrected, with simulated ones
@@ -83,6 +87,7 @@ namespace MoreBetter
                     case "--hide": Hide(); break;
                     case "--start": StartUp(); break;
                     case "--start-again": return Program.Run("MoreBetter-test", () => { throw new InvalidOperationException("only one window expected"); });
+                    case "--hint": Hints(Path.GetDirectoryName(args[1])); break;
                     case "--away": Away(Path.GetDirectoryName(args[1])); break;
                     case "--copy": Copies(Path.GetDirectoryName(args[1])); break;
                     case "--over": Over(Path.GetDirectoryName(args[1])); break;
@@ -129,6 +134,9 @@ namespace MoreBetter
                     case "--drift": Drift(Path.GetDirectoryName(args[1])); break;
                     case "--driftwords": DriftWords(Path.GetDirectoryName(args[1])); break;
                     case "--nearby": RealNearby(); break;
+                    case "--generic": Generics(Path.GetDirectoryName(args[1])); break;
+                    case "--teach": TeachWindow(Path.GetDirectoryName(args[1])); break;
+                    case "--genericlive": GenericLive(args.Length > 2 ? int.Parse(args[2]) : 3); break;
                     case "--menus": Menus(Path.GetDirectoryName(args[1])); break;
                     case "--options": Options(Path.GetDirectoryName(args[1])); break;
                     case "--ps4": RealPlayStation(); break;
@@ -599,6 +607,13 @@ namespace MoreBetter
                 pad = Present ? Now : new Pad();
                 return Present;
             }
+            public readonly Dictionary<int, GenericFake> Generic = new Dictionary<int, GenericFake>();
+            GenericFake GenericAt(int slot) { GenericFake g; lock (Generic) return Generic.TryGetValue(slot, out g) ? g : null; }
+            public override RawState RawOf(int slot) { var g = GenericAt(slot); return g == null ? null : g.Raw; }
+            public override PadParts PartsOf(int slot) { var g = GenericAt(slot); return g == null ? null : g.Parts; }
+            public override string LayoutOf(int slot) { var g = GenericAt(slot); return g == null ? "" : g.Layout; }
+            public volatile int Lessons;
+            public override void Learn(Dictionary<string, string> layouts) { base.Learn(layouts); Lessons++; }
             public bool Wireless;
             public string Unit = "";
             public Beat Heart;
