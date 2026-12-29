@@ -269,7 +269,7 @@ namespace MoreBetter
         }
 
         // Back to the tabs, whatever page is open above them.
-        void Home() { LeaveDrift(); LeaveKeys(); LeaveTest(); LeaveTeach(); LeaveDoctor(); LeaveLibrary(); }
+        void Home() { LeaveGuides(); LeaveKeys(); LeaveTest(); LeaveTeach(); LeaveDoctor(); LeaveLibrary(); }
 
         void ShowPlace(int page, FrameworkElement x)
         {

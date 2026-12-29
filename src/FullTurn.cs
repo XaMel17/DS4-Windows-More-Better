@@ -86,20 +86,22 @@ namespace MoreBetter
     {
         FullTurn turning;
         Host turnedOn;
-        StickSettings turnedFor;
-        string turnSaid;
+        Action<int> turnFound;
+        string turnSaid, turnDone;
         double turnAgain;
 
         internal FullTurn Turning { get { return turning; } }
 
-        void AskTurn(StickSettings of)
+        // Done: what to say at the end instead of the distance, or null.
+        void AskTurn(Action<int> found, string done)
         {
             if (turning != null) { EndTurn(L.T("The full turn stays as it was."), false); return; }
             if (Slot < 0) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             if (host == null || state != RunState.Running) { Toast(L.T("Start the tool first: it turns the view of your game."), L.T("Start"), ToggleRun, isProblem: true); return; }
             if (Simple) { Toast(L.T("In simple mode the game reads the real controller: hide it completely first."), isProblem: true); return; }
             if (placing != null) return;
-            turnedFor = of;
+            turnFound = found;
+            turnDone = done;
             turnedOn = host;
             turnSaid = "";
             turnedOn.Turning = turning = new FullTurn();
@@ -107,7 +109,7 @@ namespace MoreBetter
             Toast(L.T("Go to your game: the next steps are written over it."));
         }
 
-        void ShowTurning() { foreach (var c in cards) c.Turning = turning != null; }
+        void ShowTurning() { motion.Turning = turning != null; foreach (var c in cards) c.Turning = turning != null; }
 
         string TurnText()
         {
@@ -128,8 +130,8 @@ namespace MoreBetter
                 case FullTurn.Step.Left: EndTurn(L.T("The full turn stays as it was."), false); return;
                 case FullTurn.Step.Slow: EndTurn(L.T("Your game turns too slowly for this. Raise the speed of the mouse in its settings, then start again."), false); return;
                 case FullTurn.Step.Saved:
-                    turnedFor.FlickTurn = turning.Distance;
-                    EndTurn(L.T("Full turn set: {0} pixels", turning.Distance), true);
+                    turnFound(turning.Distance);
+                    EndTurn(turnDone ?? L.T("Full turn set: {0} pixels", turning.Distance), true);
                     OpenProfile();
                     Tuned();
                     return;

@@ -90,6 +90,9 @@ namespace MoreBetter
         internal volatile FullTurn Turning;
         // Corrections of the two sticks, or null.
         public volatile StickWear[] Wear;
+        // The same for its gyroscope.
+        public volatile Calibration Tuned;
+        readonly Calibrator calibrator = new Calibrator();
         // The sound of the game, for the profiles that make it felt.
         public volatile GameSound Sound;
         // The motors of the triggers with those of the grips, when they are wanted. See Motors.cs.
@@ -505,9 +508,10 @@ namespace MoreBetter
                     // The settings of the sticks and triggers are made for a controller: the mouse has its own.
                     if (typing != null) { input.LX = held.LX; input.LY = held.LY; input.RX = held.RX; input.RY = held.RY; input.LT = held.LT; input.RT = held.RT; rules.Hold(ref typed); }
                     if (!adds) rules.Hold(ref input);
-                    var motion = slot >= 0 ? pads.Motion(slot) : null;
+                    var tuned = pads.Corrected(slot) ? null : Tuned;
+                    var motion = slot >= 0 ? calibrator.Fix(tuned, pads.Motion(slot)) : null;
                     input.Buttons = steady.Tick(now, used.Debounce, input.Buttons);
-                    senses.Read(now, ref input, motion, pads.Corrected(slot));
+                    senses.Read(now, ref input, motion, pads.Corrected(slot), tuned);
                     if (centre) { centre = false; senses.Centre(); }
                     aim.MouseMoves = pads.MovesPointer(slot);
                     var shaped = adds ? input : shaper.Shape(input, used, now, rules);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,9 +30,9 @@ namespace MoreBetter
             InvalidateVisual();
         }
 
-        static Point On(Point c, double r, double angle) { return new Point(c.X + Math.Cos(angle) * r, c.Y - Math.Sin(angle) * r); }
+        internal static Point On(Point c, double r, double angle) { return new Point(c.X + Math.Cos(angle) * r, c.Y - Math.Sin(angle) * r); }
 
-        static void Arc(DrawingContext dc, Pen pen, Point c, double r, double from, double to)
+        internal static void Arc(DrawingContext dc, Pen pen, Point c, double r, double from, double to)
         {
             if (to - from >= 2 * Math.PI - .01) { dc.DrawEllipse(null, pen, c, r, r); return; }
             var g = new StreamGeometry();
@@ -250,17 +249,18 @@ namespace MoreBetter
             Get<TextBlock>("Why").Text = Why(t);
             var names = new[] { L.T("At rest"), L.T("Let go from every side"), L.T("All the way around") };
             steps.Children.Clear();
-            for (int i = 0; i < names.Length; i++)
-            {
-                bool past = i < (int)t.Now, current = i == (int)t.Now;
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 5, 0, 5) };
-                var icon = Ui.Icon(past ? "\uE73E" : "\uEA3A", past ? "Accent" : current ? "Text" : "LineStrong", 13);
-                icon.Width = 24;
-                icon.HorizontalAlignment = HorizontalAlignment.Left;
-                row.Children.Add(icon);
-                row.Children.Add(new TextBlock { Text = names[i], Foreground = Ui.Brush(current ? "Text" : "Muted"), FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal });
-                steps.Children.Add(row);
-            }
+            for (int i = 0; i < names.Length; i++) steps.Children.Add(StepRow(names[i], i < (int)t.Now, i == (int)t.Now));
+        }
+
+        internal static UIElement StepRow(string name, bool past, bool current)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 5, 0, 5) };
+            var icon = Ui.Icon(past ? "\uE73E" : "\uEA3A", past ? "Accent" : current ? "Text" : "LineStrong", 13);
+            icon.Width = 24;
+            icon.HorizontalAlignment = HorizontalAlignment.Left;
+            row.Children.Add(icon);
+            row.Children.Add(new TextBlock { Text = name, Foreground = Ui.Brush(current ? "Text" : "Muted"), FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal });
+            return row;
         }
 
         static string Percent(double v) { return L.T("{0}%", Math.Round(v)); }
@@ -342,7 +342,8 @@ namespace MoreBetter
             else if (s.Units.Any(u => u == null)) s.Units = pads.UnitsOf(s.Pad, told);
             var wear = new[] { StickWear.For(config.Worn, s.Pad, s.Units[0], false), StickWear.For(config.Worn, s.Pad, s.Units[1], true) };
             if (!wear.SequenceEqual(s.Wear)) s.Wear = wear;
-            if (s.Host != null) s.Host.Wear = s.Wear;
+            s.Tuned = PerController.Find(config.Calibrations, s.Pad, s.Units[1]);
+            if (s.Host != null) { s.Host.Wear = s.Wear; s.Host.Tuned = s.Tuned; }
         }
 
         internal void FindDrift()
@@ -376,8 +377,8 @@ namespace MoreBetter
             {
                 var w = found[i];
                 if (w == null) continue;
-                w.Model = s.Pad.Model; w.Id = s.Pad.Id; w.Unit = s.Units[i] ?? ""; w.Right = i == 1;
-                w.On = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                w.Belongs(s.Pad, s.Units[i]);
+                w.Right = i == 1;
                 config.Worn.Remove(s.Wear[i]);
                 config.Worn.RemoveAll(o => o.Right == w.Right && o.Model == w.Model && o.Unit == w.Unit);
                 config.Worn.Add(w);
@@ -418,9 +419,8 @@ namespace MoreBetter
             else if (!on) text = L.T("The correction of this controller is off.");
             else
             {
-                DateTime day;
                 text = string.Concat(known.Select(w => L.T(w.Right ? "Right stick" : "Left stick") + L.T(": {0}% → 0%.", Math.Round(w.Found)) + " "));
-                if (DateTime.TryParseExact(known[0].On, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day)) text += L.T("Measured on {0}.", day.ToString("d", L.Culture)) + " ";
+                if (known[0].Day().Length > 0) text += known[0].Day() + " ";
                 text += twin ? L.T("Nothing tells your two identical controllers apart: both get this correction.") : L.T("It comes back by itself each time this controller is connected.");
             }
             Get<Hint>("DriftText").Text = text;
@@ -431,7 +431,7 @@ namespace MoreBetter
         void WatchDrift(double now, Pad p)
         {
             var s = chosen;
-            if (s == null || s.DriftTold || s.Setup.Off || s.Slot < 0 || DriftOpen || TestOpen || EditorOpen || Busy || s.Units.Any(u => u == null)) return;
+            if (s == null || s.DriftTold || s.Setup.Off || s.Slot < 0 || GuideOpen || TestOpen || EditorOpen || Busy || s.Units.Any(u => u == null)) return;
             bool quiet = p.Held().Count == 0;
             for (int i = 0; i < 2; i++)
             {

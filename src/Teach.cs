@@ -376,7 +376,7 @@ namespace MoreBetter
         void TellGuess()
         {
             var s = chosen;
-            if (s == null || s.Slot < 0 || !s.Pad.IsGeneric || !s.Pad.Guessed || s.Setup.GuessTold || Busy || loading || EditorOpen || TeachOpen || TestOpen || DriftOpen || toast.Visibility == Visibility.Visible) return;
+            if (s == null || s.Slot < 0 || !s.Pad.IsGeneric || !s.Pad.Guessed || s.Setup.GuessTold || Busy || loading || EditorOpen || TeachOpen || TestOpen || GuideOpen || toast.Visibility == Visibility.Visible) return;
             s.Setup.GuessTold = true;
             SaveConfig();
             Toast(s.Setup.Off ? L.T("New controller: show the tool its buttons once, and it can be used.") : L.T("New controller. If a button is not the right one, show the tool which is which."), L.T("Show its buttons"), () => OpenTeach(s));

@@ -485,6 +485,7 @@ namespace MoreBetter
         public Dictionary<string, string> Layouts = new Dictionary<string, string>();
         // Corrections of worn sticks, one for each stick of each controller.
         public List<StickWear> Worn = new List<StickWear>();
+        public List<Calibration> Calibrations = new List<Calibration>();
         // Background is empty for the one of the theme.
         public string Theme = "", Accent = "", Background = "";
         // Light bar of PS4 and PS5 controllers, empty to leave it alone. See LightShow.
@@ -567,7 +568,9 @@ namespace MoreBetter
             Pads = (Pads ?? new List<PadSetup>()).Where(p => p != null && !string.IsNullOrEmpty(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).ToList();
             foreach (var p in Pads) { p.Rear = Clean(p.Rear); p.Profile = p.Profile ?? ""; if (p.Triggers != TriggerMotors.Felt && p.Triggers != TriggerMotors.None) p.Triggers = ""; }
             Worn = (Worn ?? new List<StickWear>()).Where(w => w != null && w.IsValid()).ToList();
-            foreach (var w in Worn) { w.Id = w.Id ?? ""; w.Unit = w.Unit ?? ""; w.On = w.On ?? ""; }
+            foreach (var w in Worn) w.Clean();
+            Calibrations = (Calibrations ?? new List<Calibration>()).Where(c => c != null && c.IsValid()).ToList();
+            foreach (var c in Calibrations) c.Clean();
             Window = Window ?? new double[0];
             Controller = Controller ?? "";
             AskedOn = AskedOn ?? "";

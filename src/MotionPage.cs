@@ -11,8 +11,8 @@ namespace MoreBetter
     {
         public readonly FrameworkElement Root = (FrameworkElement)Ui.Load("Motion.xaml");
         public event Action Changed;
-        public event Action RemoveAsked, CentreAsked;
-        public event Action<bool> ServerAsked, KeepAsked, DirectAsked;
+        public event Action RemoveAsked, CentreAsked, CalibrateAsked, TurnAsked;
+        public event Action<bool> ServerAsked, KeepAsked, DirectAsked, TunedAsked;
         public event Action<double> Measured;
 
         enum From { Nobody, Sony, GameSir, Phone, Other }
@@ -76,6 +76,11 @@ namespace MoreBetter
             Get<Button>("UseNexus").Click += (s, e) => { nexus = !nexus; Fill(); };
             Get<Button>("RemoveService").Click += (s, e) => { waiting = true; Fill(); if (RemoveAsked != null) RemoveAsked(); };
             Get<Button>("ResetGyro").Click += (s, e) => Reset();
+            Get<Button>("Calibrate").Click += (s, e) => { if (CalibrateAsked != null) CalibrateAsked(); };
+            var tuned = Get<CheckBox>("UseCalibration");
+            tuned.Click += (s, e) => { if (TunedAsked != null) TunedAsked(tuned.IsChecked == true); };
+            Get<Button>("FindTurn").Click += (s, e) => { if (TurnAsked != null) TurnAsked(); };
+            Get<Button>("ForgetTurn").Click += (s, e) => { gyro.GameTurn = 0; Touched(); };
             var server = Get<CheckBox>("Server");
             server.Click += (s, e) => { if (ServerAsked != null) ServerAsked(server.IsChecked == true); };
         }
@@ -179,6 +184,12 @@ namespace MoreBetter
             Get<TextBlock>("AngleHelp").Text = full ? L.T("Hold it upright, like a steering wheel. {0}° from one end to the other.", 2 * gyro.Angle) : L.T("Hold it flat. Above {0}°, hold it upright: it turns like a real wheel.", GyroSettings.Upright);
             Shown(Get<FrameworkElement>("GyroRow"), gyro.Use != GyroUse.Game && !alone);
             Shown(Get<FrameworkElement>("GyroSpeedRow"), !wheel);
+            bool same = gyro.GameTurn > 0;
+            Shown(Get<FrameworkElement>("TurnRow"), gyro.Use == GyroUse.Mouse);
+            Shown(Get<FrameworkElement>("TurnDone"), same);
+            Shown(Get<FrameworkElement>("ForgetTurn"), same);
+            Get<Hint>("TurnText").Text = same ? L.T("Measured in the game. At 100%, the view turns as much as your hands. Do it again if you change the speed of the mouse in the game.")
+                : L.T("No guessing: you make one full turn in your game, the tool repeats it and you put it right. At 100%, the view then turns as much as your hands.");
             Shown(Get<FrameworkElement>("AngleRow"), wheel);
             Shown(Get<FrameworkElement>("AimRow"), !wheel);
             Shown(Get<FrameworkElement>("FirstRow"), stick);
@@ -286,6 +297,23 @@ namespace MoreBetter
                 : mute == Phones.NoGyro ? L.T("This phone has no gyroscope. Everything else works.")
                 : L.T("On the phone, touch Settings, then turn on its gyroscope. The page then explains what to do.");
         }
+
+        // The line that opens the calibration, with what is known of this controller.
+        public void ShowCalibration(bool there, Calibration known, bool unsure, string text)
+        {
+            Shown(Get<FrameworkElement>("CalibrationCard"), there);
+            var use = Get<CheckBox>("UseCalibration");
+            Shown(use, known != null);
+            use.IsChecked = known != null && !known.Off;
+            var ask = Get<Button>("Calibrate");
+            ask.Content = known != null ? L.T("Measure again") : L.T("Calibrate");
+            ask.IsEnabled = !unsure;
+            var help = Get<Hint>("CalibrationText");
+            help.Text = text;
+            help.Stays = unsure;
+        }
+
+        public bool Turning { set { var b = Get<Button>("FindTurn"); b.Content = value ? L.T("Cancel") : L.T("Set it in the game"); b.Tag = value ? "\uE711" : "\uE7AD"; } }
 
         public void ShowServer(bool on) { Get<CheckBox>("Server").IsChecked = on; }
     }

@@ -57,6 +57,8 @@ namespace MoreBetter
         public string UnitsKey;
         public int UnitTries;
         public StickWear[] Wear = new StickWear[2];
+        // What its gyroscope gets wrong, or null.
+        public Calibration Tuned;
         public bool DriftTold;
         public IMotors Motors;
         public int Slot { get { return Host != null ? Host.Slot : Gone ? -1 : Pad.Slot; } }
@@ -233,6 +235,7 @@ namespace MoreBetter
             if (s == chosen) return;
             if (EditorOpen) editor.Leave();
             if (DriftOpen) { if (byHand) LeaveDrift(); else DriftLost(); }
+            if (CalibrationOpen) { if (byHand) LeaveCalibration(); else CalibrationLost(); }
             LeaveTest();
             LeaveTeach();
             StopLearning();
@@ -272,6 +275,7 @@ namespace MoreBetter
             made.Turned += (r, n) => Dispatcher.BeginInvoke(new Action(() => TurnWheel(made, r, n)));
             made.Server = server;
             made.Wear = s.Wear;
+            made.Tuned = s.Tuned;
             made.Sound = sound;
             if (s == TypedSeat) made.Typing = keys;
             made.SetProfile(ProfileOf(s), config.Profiles, RearOf(s));

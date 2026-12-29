@@ -622,6 +622,7 @@
     </Grid>
     <ContentControl x:Name="EditorHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="DriftHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
+    <ContentControl x:Name="CalibrationHost" Grid.Column="1" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="KeysHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="TeachHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>
     <ContentControl x:Name="TestHost" Grid.ColumnSpan="2" Visibility="Collapsed" Focusable="False"/>

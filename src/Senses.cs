@@ -10,6 +10,7 @@ namespace MoreBetter
         const double DegreesPerUnit = 2000.0 / 32768, UnitsPerG = 8192;
         const double Full = 250, Ring = .92, LeanAt = 25, LeanBack = 20;
         const double RestMs = 1000, Shaking = 1.6, MostDrift = 8, AskedShaking = 6, AskedDrift = 20, AskedMs = 3000;
+        const double KnownDrift = 1; // what heat can add to a calibration
         const double Quick = 320, Calm = 90, TurnPulseMs = 80, CalmMs = 120, Upright = .35;
         const double SwipeMs = 500, SwipePulseMs = 80, SwipeX = 420, SwipeY = 260;
 
@@ -40,13 +41,22 @@ namespace MoreBetter
         Btn turned;
         bool asked, armed = true;
 
+        // Slower movements than this are only trembling: known once the controller was calibrated.
+        public double Trembling { get { return known == null ? 0 : known.Shake; } }
+        Calibration known;
+
         // The way the controller is held now becomes straight ahead, and its mistakes at rest are measured again.
         public void Centre() { straight = wheel; asked = true; askedAt = restFrom = -1; }
 
         static short Word(byte[] m, int at) { return BitConverter.ToInt16(m, at); }
+        internal static double[] TurningOf(byte[] m) { return new[] { Word(m, 12) * DegreesPerUnit, Word(m, 14) * DegreesPerUnit, Word(m, 16) * DegreesPerUnit }; }
+        internal static double[] GravityOf(byte[] m) { return new[] { Word(m, 18) / UnitsPerG, Word(m, 20) / UnitsPerG, Word(m, 22) / UnitsPerG }; }
 
-        public void Read(double now, ref Pad pad, byte[] motion, bool corrected = false)
+        // Tuned: the calibration that was already used on these movements.
+        public void Read(double now, ref Pad pad, byte[] motion, bool corrected = false, Calibration tuned = null)
         {
+            if (tuned != null && tuned.Off) tuned = null;
+            if (tuned != known) { known = tuned; Array.Clear(drift, 0, 3); restFrom = -1; }
             if (pad.LT >= Full) pad.Set(Btn.LTFull, true);
             if (pad.RT >= Full) pad.Set(Btn.RTFull, true);
             if (StickSettings.Tilt(pad.LX, pad.LY) >= Ring) pad.Set(Btn.LRing, true);
@@ -74,9 +84,9 @@ namespace MoreBetter
 
         void Decode(double now, byte[] m, bool corrected)
         {
-            for (int i = 0; i < 3; i++) G[i] = Word(m, 18 + 2 * i) / UnitsPerG;
+            GravityOf(m).CopyTo(G, 0);
             HasMotion = G[0] != 0 || G[1] != 0 || G[2] != 0;
-            if (HasMotion) Turn(now, Word(m, 12) * DegreesPerUnit, Word(m, 14) * DegreesPerUnit, Word(m, 16) * DegreesPerUnit, corrected);
+            if (HasMotion) { var v = TurningOf(m); Turn(now, v[0], v[1], v[2], corrected); }
             for (int i = 0; i < 2; i++)
             {
                 int at = 34 + 4 * i;
@@ -142,12 +152,13 @@ namespace MoreBetter
             if (restFrom < 0) { restFrom = now; samples = 0; for (int i = 0; i < 3; i++) { low[i] = high[i] = v[i]; sum[i] = 0; } }
             samples++;
             bool still = true;
+            double shaking = asked ? AskedShaking : Math.Max(Shaking, 3 * Trembling), most = asked ? AskedDrift : known != null ? KnownDrift : MostDrift;
             for (int i = 0; i < 3; i++)
             {
                 low[i] = Math.Min(low[i], v[i]);
                 high[i] = Math.Max(high[i], v[i]);
                 sum[i] += v[i];
-                if (high[i] - low[i] > (asked ? AskedShaking : Shaking) || Math.Abs(v[i]) > (asked ? AskedDrift : MostDrift)) still = false;
+                if (high[i] - low[i] > shaking || Math.Abs(v[i]) > most) still = false;
             }
             if (!still) { restFrom = -1; return; }
             if (now - restFrom < RestMs) return;
@@ -201,6 +212,8 @@ namespace MoreBetter
         public bool Left, Quick;
         public GyroWay Way;
         public WheelOn Wheel;
+        // Mouse distance of a full turn in the game, in pixels, once it was measured: 100% then turns the view as much as the hands.
+        public int GameTurn;
 
         public List<Btn> Held() { return string.IsNullOrEmpty(Buttons) ? new List<Btn> { Button } : MacroText.ParseButtons(Buttons); }
 
@@ -231,6 +244,7 @@ namespace MoreBetter
             Middle = Math.Max(0, Math.Min(20, Middle));
             if (!Enum.IsDefined(typeof(GyroWay), Way)) Way = GyroWay.Both;
             if (!Enum.IsDefined(typeof(WheelOn), Wheel)) Wheel = WheelOn.LeftStick;
+            GameTurn = GameTurn <= 0 ? 0 : Math.Max(StickSettings.LeastTurn, Math.Min(StickSettings.MostTurn, GameTurn));
             Buttons = Buttons ?? "";
             try { Held(); } catch (FormatException) { Buttons = ""; }
         }
@@ -330,9 +344,14 @@ namespace MoreBetter
             }
             side = side * keep + -(g.Lean ? s.Roll : s.Yaw) * (1 - keep);
             lift = lift * keep + s.Pitch * (1 - keep);
-            double speed = Math.Sqrt(side * side + lift * lift), k = speed <= g.Still ? 0 : (speed - g.Still) / speed * g.Speed / 100;
+            double speed = Math.Sqrt(side * side + lift * lift), still = Math.Max(g.Still, s.Trembling), k = speed <= still ? 0 : (speed - still) / speed;
+            // Nothing is taken from a real movement when the view has to turn as much as the hands.
+            bool same = g.Use == GyroUse.Mouse && g.GameTurn > 0;
+            if (same) k = Math.Min(1, k * 1.5);
+            k *= g.Speed / 100.0;
             double right = g.Way == GyroWay.Up ? 0 : side * k * (g.InvertX ? -1 : 1), up = g.Way == GyroWay.Side ? 0 : lift * k * g.Vertical / 100 * (g.InvertY ? -1 : 1);
-            if (g.Use == GyroUse.Mouse) { X += right * PixelsPerDegree * ms / 1000; Y -= up * PixelsPerDegree * ms / 1000; }
+            double far = (same ? g.GameTurn / 360.0 : PixelsPerDegree) * ms / 1000;
+            if (g.Use == GyroUse.Mouse) { X += right * far; Y -= up * far; }
             else Push(ref pad, right / FullTurn, up / FullTurn, g.First / 100.0, g.Max / 100.0, g.Left);
         }
 

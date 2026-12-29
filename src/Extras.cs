@@ -50,6 +50,7 @@ namespace MoreBetter
         int motions;
         double motionsFrom, motionRate;
         readonly Senses senses = new Senses();
+        readonly Calibrator calibrator = new Calibrator();
         MotionPage motion;
         MotionServer server;
         CheckBox withWindows, notices, noticeShake, offOnStop, lightPerProfile, batteryAlert, swapMotors, endVibration;
@@ -167,6 +168,7 @@ namespace MoreBetter
         void ShowMotion(bool connected, double now, Pad input, ICollection<string> rearDown)
         {
             var h = host;
+            ShowCalibration();
             motion.Show(connected ? Seen : null, services.MouseSide.Found, services.MouseSide.Kept, senses, h != null && h.GyroOff, now, input, rearDown, RearOwned, shownLight, pads.Phones.MuteOf(Slot), pads.Phones.BrowserOf(Slot));
         }
 
@@ -204,11 +206,12 @@ namespace MoreBetter
         // Numbers only, for someone who wants to check the controller itself.
         void ShowReadings(bool connected, double now, Pad p)
         {
-            var motion = connected ? pads.Motion(Slot) : null;
+            var tuned = TunedNow;
+            var motion = connected ? calibrator.Fix(tuned, pads.Motion(Slot)) : null;
             if (!ReferenceEquals(motion, countedMotion)) { countedMotion = motion; motions++; }
             if (now - motionsFrom >= 1000) { motionRate = motions * 1000 / (now - motionsFrom); motions = 0; motionsFrom = now; }
             var copy = p;
-            senses.Read(now, ref copy, motion, pads.Corrected(Slot));
+            senses.Read(now, ref copy, motion, pads.Corrected(Slot), tuned);
             Func<short, string> axis = v => (v / 327.67).ToString("0.0", L.Culture).PadLeft(7) + " %";
             var lines = new List<string> { L.T("Left stick").PadRight(16) + axis(p.LX) + axis(p.LY), L.T("Right stick").PadRight(16) + axis(p.RX) + axis(p.RY), L.T("Triggers").PadRight(16) + p.LT.ToString().PadLeft(7) + "  " + p.RT.ToString().PadLeft(7) };
             if (senses.HasMotion)

@@ -522,7 +522,7 @@ namespace MoreBetter
                 lines.Add(line);
             }
             lines.Add("Rules: " + string.Join(", ", config.Profile.Rules.GroupBy(r => r.Mode).Select(g => g.Count() + " " + g.Key)) + ". Rear keys: " + string.Join(", ", rear.Select(r => r.Key + "=" + r.Value)));
-            lines.Add("Gyroscope: " + config.Profile.Gyro.Use + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
+            lines.Add("Gyroscope: " + config.Profile.Gyro.Use + (chosen == null || chosen.Tuned == null ? "" : ", calibrated") + ", touchpad: " + config.Profile.Touch.Use + ", motion server: " + (server == null ? "off" : server.Listeners + " listening"));
             lines.Add("Mouse of the controller: " + (services.MouseSide.Kept ? "kept for the tool" : services.MouseSide.Found ? "used by Windows" : "none") + ", movements: " + (pads.FromMouse.Received ? "received" : "none") + ", read from the controller: " + (config.DirectGyro ? pads.Direct.Now.ToString() : "off") + (pads.Direct.Installed ? "" : ", no service") + ", scale: " + Math.Round(pads.FromMouse.Scale, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             foreach (var problem in new[] { lastProblem, lastError }) if (!string.IsNullOrEmpty(problem)) lines.Add("Last problem: " + problem.Replace("\\" + Environment.UserName + "\\", "\\...\\"));
             return string.Join("\r\n", lines);

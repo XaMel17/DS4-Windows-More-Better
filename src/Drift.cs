@@ -1,18 +1,51 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace MoreBetter
 {
+    // Something measured on one controller, that comes back each time it is connected.
+    public class PerController
+    {
+        // The controller: what the settings call it, its product, and a code made from its own number when it has one.
+        public string Model = "", Id = "", Unit = "", On = "";
+        public bool Off;
+
+        public void Belongs(PadInfo pad, string unit)
+        {
+            Model = pad.Model; Id = pad.Id; Unit = unit ?? "";
+            On = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        public void Clean() { Id = Id ?? ""; Unit = Unit ?? ""; On = On ?? ""; }
+
+        public string Day()
+        {
+            DateTime day;
+            return DateTime.TryParseExact(On, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day) ? L.T("Measured on {0}.", day.ToString("d", L.Culture)) : "";
+        }
+
+        // This very controller, or the only one of its model that was measured, unless their numbers say that they are two.
+        // No code (null): there are two alike, and nothing says yet which one this is.
+        public static T Find<T>(IEnumerable<T> all, PadInfo pad, string unit) where T : PerController
+        {
+            if (unit == null) return null;
+            var same = all.Where(w => w.Model == pad.Model).ToList();
+            var itself = same.LastOrDefault(w => w.Unit.Length > 0 && w.Unit == unit);
+            if (itself != null) return itself;
+            same.RemoveAll(w => w.Unit.Length > 0 && unit.Length > 0 && w.Id == pad.Id);
+            return same.Select(w => w.Unit).Distinct().Count() == 1 ? same.Last() : null;
+        }
+    }
+
     // How one stick of one controller is worn, and what to do about it. In percent.
-    public class StickWear
+    public class StickWear : PerController
     {
         public const int Sides = 24;
         public const double MostShift = 45, MostRest = 30, LeastTravel = 15, FollowFrom = 1;
 
-        // The controller: what the settings call it, its product, and a code made from its own number when it has one.
-        public string Model = "", Id = "", Unit = "", On = "";
-        public bool Right, Off;
+        public bool Right;
         // Where the stick really rests, how far around it may stop, and its trembling.
         public double X, Y, Rest, Shiver;
         // How far it goes from there, all around, from the right and counterclockwise.
@@ -58,17 +91,7 @@ namespace MoreBetter
             y = (short)Math.Max(-32767, Math.Min(32767, Math.Round(b * k)));
         }
 
-        // This very controller, or the only one of its model that was measured, unless their numbers say that they are two.
-        // No code (null): there are two alike, and nothing says yet which one this is.
-        public static StickWear For(IEnumerable<StickWear> all, PadInfo pad, string unit, bool right)
-        {
-            if (unit == null) return null;
-            var same = all.Where(w => w.Right == right && w.Model == pad.Model).ToList();
-            var itself = same.LastOrDefault(w => w.Unit.Length > 0 && w.Unit == unit);
-            if (itself != null) return itself;
-            same.RemoveAll(w => w.Unit.Length > 0 && unit.Length > 0 && w.Id == pad.Id);
-            return same.Select(w => w.Unit).Distinct().Count() == 1 ? same.Last() : null;
-        }
+        public static StickWear For(IEnumerable<StickWear> all, PadInfo pad, string unit, bool right) { return Find(all.Where(w => w.Right == right), pad, unit); }
     }
 
     // Corrects both sticks. One for each reader, since it remembers where the sticks were.

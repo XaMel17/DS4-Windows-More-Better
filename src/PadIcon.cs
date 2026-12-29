@@ -23,6 +23,8 @@ namespace MoreBetter
         const double Size = 1.15;
         static Geometry Make(string path) { var g = Geometry.Parse("F0 " + path).Clone(); g.Transform = new ScaleTransform(Size, Size); g.Freeze(); return g; }
 
+        internal static Geometry Outline(string kind) { return Shapes[kind]; }
+
         internal static string KindOf(PadInfo p)
         {
             if (p == null) return "Xbox";

@@ -61,6 +61,17 @@
     </StackPanel>
   </Border>
 
+  <Border x:Name="CalibrationCard" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="18,14" Visibility="Collapsed">
+    <DockPanel>
+      <Button x:Name="Calibrate" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+      <CheckBox x:Name="UseCalibration" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip="Correct the gyroscope" AutomationProperties.Name="Correct the gyroscope"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Style="{StaticResource H2}" Text="Calibration"/>
+        <g:Hint x:Name="CalibrationText" Style="{StaticResource Help}" Margin="0,3,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+
   <Border x:Name="GyroCard" Style="{StaticResource Card}">
     <StackPanel>
       <DockPanel Height="34" Margin="0,-6,-8,0">
@@ -102,6 +113,12 @@
         </DockPanel>
         <Slider x:Name="GyroSpeed" Minimum="10" Maximum="400" SmallChange="5" LargeChange="20" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Speed"/>
         </StackPanel>
+        <DockPanel x:Name="TurnRow" Margin="0,12,0,0">
+          <Button x:Name="FindTurn" DockPanel.Dock="Right" Style="{StaticResource Button}" VerticalAlignment="Center" Margin="12,0,0,0" Tag="&#xE7AD;" Content="Set it in the game"/>
+          <Button x:Name="ForgetTurn" DockPanel.Dock="Right" Style="{StaticResource IconButton}" VerticalAlignment="Center" Margin="12,0,-6,0" Tag="&#xE711;" ToolTip="Forget this measure"/>
+          <TextBlock x:Name="TurnDone" Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="{StaticResource Accent}" Margin="0,0,10,0"/>
+          <StackPanel VerticalAlignment="Center"><TextBlock Text="Turn exactly like your hands" TextWrapping="Wrap"/><g:Hint x:Name="TurnText" Style="{StaticResource Help}"/></StackPanel>
+        </DockPanel>
         <StackPanel x:Name="AngleRow">
         <Border Style="{StaticResource SegmentBox}" Margin="0,14,0,0">
           <StackPanel Orientation="Horizontal">

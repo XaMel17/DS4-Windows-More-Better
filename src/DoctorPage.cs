@@ -143,7 +143,7 @@ namespace MoreBetter
         internal void OpenDoctor()
         {
             if (EditorOpen || DoctorOpen) return;
-            LeaveDrift();
+            LeaveGuides();
             LeaveKeys();
             LeaveTest();
             LeaveLibrary();

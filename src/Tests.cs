@@ -132,6 +132,10 @@ namespace MoreBetter
                     case "--listen": ListenLive(Path.GetDirectoryName(args[1])); break;
                     case "--edges": Edges(Path.GetDirectoryName(args[1])); break;
                     case "--drift": Drift(Path.GetDirectoryName(args[1])); break;
+                    case "--calibrate": Calibrate(Path.GetDirectoryName(args[1]), false); break;
+                    case "--calibrateagain": Calibrate(Path.GetDirectoryName(args[1]), true); break;
+                    case "--calibratemath": CalibrationMath(); break;
+                    case "--calibratewords": CalibrationWords(); break;
                     case "--driftwords": DriftWords(Path.GetDirectoryName(args[1])); break;
                     case "--nearby": RealNearby(); break;
                     case "--generic": Generics(Path.GetDirectoryName(args[1])); break;
@@ -592,18 +596,18 @@ namespace MoreBetter
         {
             public Pad Now;
             public volatile bool Present = true;
-            public int Product = 0x6700;
+            public int Product = 0x6700, Place;
             public bool Real360;
             protected override bool HasRealXbox360() { return Real360; }
             public int Vid = Models.GameSir;
             public List<PadInfo> Others = new List<PadInfo>();
-            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = 0, Vid = Vid, Pid = Product, Unit = Unit, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).Concat(Phones.List()).ToList(); }
+            public override List<PadInfo> List() { return (Present ? new[] { new PadInfo { Slot = Place, Vid = Vid, Pid = Product, Unit = Unit, Wireless = Wireless, Battery = Power, Charging = Cable } } : new PadInfo[0]).Concat(OthersNow()).Concat(Phones.List()).ToList(); }
             List<PadInfo> OthersNow() { lock (Others) return Others.ToList(); }
             public readonly Dictionary<int, Pad> Held = new Dictionary<int, Pad>(); // what the others press
             public override bool TryRead(int slot, out Pad pad)
             {
                 if (slot >= Phones.FirstSlot) return Phones.TryRead(slot, out pad);
-                if (slot != 0) { lock (Held) if (!Held.TryGetValue(slot, out pad)) pad = new Pad(); lock (Others) return Others.Any(o => o.Slot == slot); }
+                if (slot != Place) { lock (Held) if (!Held.TryGetValue(slot, out pad)) pad = new Pad(); lock (Others) return Others.Any(o => o.Slot == slot); }
                 pad = Present ? Now : new Pad();
                 return Present;
             }

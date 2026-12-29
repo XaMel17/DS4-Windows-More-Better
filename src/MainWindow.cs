@@ -227,7 +227,7 @@ namespace MoreBetter
                 triggerCards[i].FullAction = () => ActionOn(full);
                 triggerCards[i].FullAsked += () => OpenFor(full);
             }
-            foreach (var c in cards) c.TurnAsked += AskTurn;
+            foreach (var c in cards) c.TurnAsked += of => AskTurn(found => of.FlickTurn = found, null);
             cards[0].CopyAsked += () => cards[1].Take(config.Profile.LeftStick, L.T("Settings copied to the right stick"));
             cards[1].CopyAsked += () => cards[0].Take(config.Profile.RightStick, L.T("Settings copied to the left stick"));
             triggerCards[0].CopyAsked += () => triggerCards[1].Take(config.Profile.LeftTrigger, L.T("Settings copied to the right trigger"));
@@ -255,6 +255,7 @@ namespace MoreBetter
             BuildExtras();
             BuildOptions();
             BuildDrift();
+            BuildCalibration();
             BuildTeach();
             BuildHealth();
             BuildKeys();
@@ -325,7 +326,9 @@ namespace MoreBetter
             Get<Button>("LanguageChoice").Content = Ui.WithArrow(L.NameOf(L.Language));
             foreach (var c in cards.Cast<Card>().Concat(triggerCards)) c.Localize();
             L.Refresh(motion.Root);
+            ShowTurning();
             L.Refresh(driftPage.Root);
+            L.Refresh(calibrationPage.Root);
             L.Refresh(keyPage.Root);
             L.Refresh(teachPage.Root);
             L.Refresh(testPage.Root);
@@ -333,7 +336,7 @@ namespace MoreBetter
             L.Refresh(doctorPage.Root);
             ShowKeys();
             if (KeysOpen) FillKeys();
-            shownDrift = shownHealth = "";
+            shownDrift = shownCalibration = shownHealth = "";
             ShowExtras();
             Get<TextBlock>("FolderText").Text = services.Folder + "\n" + L.T("The program is a single file: move it wherever you like, your settings follow.");
             BuildDrivers();
@@ -524,7 +527,7 @@ namespace MoreBetter
             if (SearchKey(e)) { }
             else if (e.Key == Key.F && ctrl && !EditorOpen) OpenSearch();
             else if (e.Key == Key.Escape && CodeOpen) CloseCode();
-            else if (e.Key == Key.Escape && DriftOpen) LeaveDrift();
+            else if (e.Key == Key.Escape && GuideOpen) LeaveGuides();
             else if (e.Key == Key.Escape && TestOpen) LeaveTest();
             else if (e.Key == Key.Escape && TeachOpen) LeaveTeach();
             else if (e.Key == Key.Escape && DoctorOpen) LeaveDoctor();
@@ -802,10 +805,11 @@ namespace MoreBetter
             ShowLightNow(now);
             WatchSwitches(now);
             WatchTurn(now);
-            timer.Interval = TimeSpan.FromMilliseconds(finder != null || DriftOpen || TeachOpen || (KeysOpen || TestOpen || DoctorOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
-            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || DriftOpen || TestOpen || TeachOpen);
+            timer.Interval = TimeSpan.FromMilliseconds(finder != null || GuideOpen || TeachOpen || (KeysOpen || TestOpen || DoctorOpen) && visible ? 16 : !visible ? PadOverWanted ? 16 : LightMoves || turning != null ? 60 : 250 : IsActive || EditorOpen || PadOverWanted ? 16 : 50);
+            foreach (var x in Hosts) x.Muted = x == h && (EditorOpen && editor.Muting || finder != null || GuideOpen || TestOpen || TeachOpen);
             WatchFinder(now);
             if (DriftOpen) driftPage.Tick(Slot >= 0, ReadRaw(), now);
+            if (CalibrationOpen) calibrationPage.Tick(tape.Take(), ReadRaw(), now);
             if (TeachOpen) TickTeach(now);
             if (KeysOpen && visible) TickKeys(now);
             if (TestOpen && (visible || Slot < 0)) TickTest(now);
@@ -828,7 +832,7 @@ namespace MoreBetter
             }
             bool connected = Slot >= 0;
             if (pages[1].IsVisible) { cards[0].Show(connected, input.LX, input.LY, now); cards[1].Show(connected, input.RX, input.RY, now); }
-            if (pages[3].IsVisible) { var copy = input; senses.Read(now, ref copy, Slot >= 0 ? pads.Motion(Slot) : null, pads.Corrected(Slot)); ShowMotion(connected, now, input, RearDown(down)); }
+            if (pages[3].IsVisible) { var copy = input; var tuned = TunedNow; senses.Read(now, ref copy, Slot >= 0 ? calibrator.Fix(tuned, pads.Motion(Slot)) : null, pads.Corrected(Slot), tuned); ShowMotion(connected, now, input, RearDown(down)); }
             if (pages[4].IsVisible && readings.IsVisible) ShowReadings(connected, now, ReadRaw());
             if (pages[4].IsVisible && now >= nextPace) { nextPace = now + 200; ShowPace(); }
             if (pages[2].IsVisible) { TickSound(); triggerCards[0].Show(connected, input.LT); triggerCards[1].Show(connected, input.RT); }

@@ -201,6 +201,6 @@ namespace MoreBetter
         }
 
         // Ctrl + V anywhere but in a text.
-        bool PastesCode(KeyEventArgs e) { return e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && !e.IsRepeat && !EditorOpen && !DriftOpen && !KeysOpen && !CodeOpen && !(Keyboard.FocusedElement is TextBoxBase); }
+        bool PastesCode(KeyEventArgs e) { return e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && !e.IsRepeat && !EditorOpen && !GuideOpen && !KeysOpen && !CodeOpen && !(Keyboard.FocusedElement is TextBoxBase); }
     }
 }

@@ -212,7 +212,7 @@ namespace MoreBetter
         {
             if (Slot < 0 || chosen.Pad.IsKeys) { Toast(L.T("Plug in the controller first."), isProblem: true); return; }
             if (EditorOpen || TestOpen) return;
-            LeaveDrift();
+            LeaveGuides();
             StopLearning();
             HideToast();
             testPage.Open(NameOf(chosen), Labels.HeldShape, StandardMode ? new string[0] : RearOwned, TriggerMotors.MayFit(Seen) && chosen.Setup.Triggers != TriggerMotors.None, !Seen.IsUnseen, !Seen.IsGeneric);

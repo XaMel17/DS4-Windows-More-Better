@@ -392,7 +392,7 @@ namespace MoreBetter
         internal void OpenKeys()
         {
             if (EditorOpen || KeysOpen) return;
-            LeaveDrift();
+            LeaveGuides();
             LeaveTest();
             LeaveDoctor();
             LeaveLibrary();

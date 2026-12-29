@@ -14,8 +14,9 @@ This is a separate project, written from scratch. It is not made by the authors 
 
 - Buttons: [Macros](#macros), [Recoil](#recoil), [Radial menu](#radial-menu), [Rear buttons and paddles](#rear-buttons-and-paddles)
 - Sticks and triggers: [Ready-made settings](#ready-made-settings), [Stick drift](#stick-drift), [Flick stick](#flick-stick)
+- Movements: [Calibrate the gyroscope](#calibrate-the-gyroscope), [Turn exactly like your hands](#turn-exactly-like-your-hands), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro)
 - Vibration: [In the triggers](#vibration-in-the-triggers), [From the sound of the game](#feel-the-sound-of-the-game)
-- Controllers: [All of them](#controllers), [Any other brand](#controllers-of-any-brand), [G7 Pro over Bluetooth](#g7-pro-over-bluetooth), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Gyroscope of the G7 Pro](#gyroscope-of-the-g7-pro), [Keyboard and mouse](#keyboard-and-mouse)
+- Controllers: [All of them](#controllers), [Any other brand](#controllers-of-any-brand), [G7 Pro over Bluetooth](#g7-pro-over-bluetooth), [Phone as a controller](#phone-as-a-controller), [Modes](#controller-modes), [Test of the controller](#test-of-the-controller), [Health](#health-of-the-controller), [Response time](#response-time), [Keyboard and mouse](#keyboard-and-mouse)
 - The rest: [Profiles](#profiles), [Library of profiles](#library-of-profiles), [Over the game](#over-the-game), [Search](#search), [When it doesn't work](#when-it-doesnt-work), [Good to know](#good-to-know)
 
 ## What it does
@@ -55,6 +56,8 @@ This is a separate project, written from scratch. It is not made by the authors 
 ### Movements
 
 - Gyroscope of the G7 Pro without GameSir Nexus, as a mouse, as the right stick, as a steering wheel, or as the gyroscope of a PS4 controller
+- Calibration of the gyroscope on a table, in about a minute: the view stops turning on its own, and turns as far as the controller does. The tool remembers it for that controller
+- One full turn made in your game, and the view turns exactly like your hands
 - Steering wheel that can turn several times, on a stick or on the triggers
 - PS4 and PS5 controllers: gyroscope as a mouse, a stick or a steering wheel, touchpad as a mouse, a stick or the whole screen, tap to click, drag, swipes and tilts as buttons
 - A controller in 3D that moves like the one in your hands: Xbox, PS5 or Joy-Con
@@ -277,6 +280,8 @@ The correction of stick drift has been tested with simulated worn sticks, not wi
 
 The full turn of the flick stick and the Disconnect button are new, and have only been tested with simulated controllers.
 
+The calibration of the gyroscope has only been tested with simulated controllers, whose errors were known. The same goes for the view that turns exactly like your hands.
+
 The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
 Xbox controllers made by Microsoft have no gyroscope.
@@ -473,6 +478,30 @@ For a DualShock 4 or a DualSense on its cable, Go to 1000 installs [hidusbf](htt
 Back to normal undoes it, and removes the driver when no controller uses it.
 
 An anti-cheat can block this driver or refuse to start a game. The controller then stays off: the tool says so and offers to go back to normal. If you play online games with an anti-cheat, use Bluetooth instead.
+
+## Calibrate the gyroscope
+
+![What the gyroscope got wrong, before and after](calibration.png)
+
+No gyroscope is perfect: lying on a table, it still says that it turns a little, and a full turn is rarely counted as 360 degrees. In the Motion tab, click Calibrate. The page guides you, and the controller has to stay flat on a table.
+
+1. Lay the controller down and let go. In three seconds, the tool sees what the gyroscope says while nothing moves, and how much it trembles.
+2. Lay it along something straight, like the edge of a book. Turn it all the way around, bring it back exactly there, and press A. If the count is wrong, the tool asks for a second turn, to know whether it comes from the controller or from your hand.
+3. The result shows the controller twice: in grey as it was, in colour once corrected. "Keep this correction" saves it.
+
+A turn is compared with where it started, which is much more exact than a quarter turn made by eye. A mistake smaller than 2% is left alone, because no hand does better.
+
+Like the correction of stick drift, it belongs to the controller and comes back each time this controller is connected, whatever the profile. The switch on its line turns it off. A gyroscope changes a little when it warms up: the tool keeps correcting that by itself while the controller lies still.
+
+This works for every controller that sends its movements, phones included. It is not offered for the movements that come through GameSir Nexus, which has already changed them.
+
+## Turn exactly like your hands
+
+With the gyroscope as a mouse, the tool can make the view turn as far as the controller does. In the Motion tab, under the speed, click "Set it in the game", then follow the steps written over the game. They are the same as for the [flick stick](#flick-stick): a full turn with the stick, the tool makes it again, and you put it right.
+
+At 100%, a quarter turn of your hands is then a quarter turn in the game. At 200%, it is half a turn. This is kept in the profile, since each game has its own speed. Do it again if you change the speed of the mouse in the game.
+
+This needs a game that accepts a mouse and a controller together.
 
 ## Gyroscope of the G7 Pro
 
