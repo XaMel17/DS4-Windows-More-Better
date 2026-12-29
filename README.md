@@ -6,7 +6,7 @@ This tool listens to the controller, applies your rules and sends the result to 
 
 This is a separate project, written from scratch. It is not made by the authors of DS4Windows and has no link with them. It used to be called G7 Pro Turbo.
 
-![Controller view](controller.png)
+![Controller view](images/controller.png)
 
 **[Download the latest version](https://github.com/XaMel17/DS4-Windows-More-Better/releases/latest)**, then see [Setup](#setup).
 
@@ -35,7 +35,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 - Any rule copied to another button, to another profile or to all of them, with one button in the list
 - Filter for a worn button that presses twice, and speed of the mouse moved by buttons
 
-![List of rules](screenshot.png)
+![List of rules](images/screenshot.png)
 
 ### Sticks
 
@@ -63,7 +63,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 - A controller in 3D that moves like the one in your hands: Xbox, PS5 or Joy-Con
 - Motion server for emulators (Cemuhook protocol)
 
-![Gyroscope and touchpad of a PS5 controller](motion.png)
+![Gyroscope and touchpad of a PS5 controller](images/motion.png)
 
 ### Your controllers
 
@@ -85,7 +85,7 @@ This is a separate project, written from scratch. It is not made by the authors 
 - Exact values sent by the controller, to check a stick or a trigger
 - If the tool is killed or crashes, the real controller stops being hidden at once
 
-![Three controllers at the same time](several.png)
+![Three controllers at the same time](images/several.png)
 
 ### Your profiles
 
@@ -113,11 +113,11 @@ This is a separate project, written from scratch. It is not made by the authors 
 - Tells you when a new version is out, with a small popup: install it in one click, or keep yours. Can be turned off
 - English, French, Spanish, German, Italian and Portuguese
 
-![The page of the tool](app.png)
+![The page of the tool](images/app.png)
 
 The explanations are under the mouse. What needs you, like a warning or a step to do, always stays written in the page.
 
-![The explanation of a function, with the mouse on it](hover.png)
+![The explanation of a function, with the mouse on it](images/hover.png)
 
 ## Setup
 
@@ -144,11 +144,11 @@ Any controller that Windows treats as an Xbox controller should work, on any USB
 
 With several controllers, a row appears at the top of the window: click one to see its buttons and choose its profile. Press a button to see which one it is. The Controllers tab has a switch for each, to leave it alone. Windows only has four places for Xbox controllers, real and virtual ones together: with more than two, choose PS4 or PS5 as the controller seen by games. The gyroscope without Nexus works on one G7 Pro at a time.
 
-![The page of the controllers, with a PS5 one](options.png)
+![The page of the controllers, with a PS5 one](images/options.png)
 
 ### Controllers of any brand
 
-![Showing the buttons of a new controller](teach.png)
+![Showing the buttons of a new controller](images/teach.png)
 
 Many controllers don't talk like an Xbox one: most of them over Bluetooth, those made for phones, old ones, arcade sticks, adapters. Windows sees them, but most games don't. The tool reads them directly, and games get the Xbox 360, PS4 or PS5 controller it makes from them, with your rules and every setting. This also works in simple mode.
 
@@ -180,7 +180,7 @@ Over Bluetooth, the Disconnect button of the Controllers tab, or the small one n
 
 ### Two controllers, one player
 
-![Two controllers that play as one](pair.png)
+![Two controllers that play as one](images/pair.png)
 
 With two controllers plugged in, click "Play as one" at the top of the window, or turn on "Two controllers, one player" in the Controllers tab. Games then see a single controller that receives the buttons of both. If both push the same stick, the two movements are added together. Each one keeps its own profile, its rules and its correction of stick drift, and both vibrate. If the profile of one of them makes the sound of the game felt, both feel it.
 
@@ -188,7 +188,7 @@ If one is unplugged, the other keeps playing and the game notices nothing. This 
 
 ### Phone as a controller
 
-![A phone that plays, and its page in the tool](phone.png)
+![A phone that plays, and its page in the tool](images/phone.png)
 
 1. Connect the phone to the same Wi-Fi as the PC.
 2. In the Controllers tab, turn on "Phone as a controller". The first time, click Allow: Windows asks for an administrator, then lets the devices of your own network reach the tool.
@@ -201,7 +201,7 @@ A phone looks like the controller that games see. Choose PS4 or PS5 in "Controll
 
 **Mouse and keyboard.** Touch the mouse at the top of the page. The first time, the PC asks if this phone may move its pointer and type: click Allow. The switch is under the code, in the Controllers tab, and it is off until you say yes.
 
-![The phone as the mouse and the keyboard of the PC](phone-desk.png)
+![The phone as the mouse and the keyboard of the PC](images/phone-desk.png)
 
 - Slide one finger to move the pointer, tap to click, tap then slide to drag
 - Two fingers scroll, and a tap with both is a right click
@@ -215,7 +215,7 @@ The rest is in the Settings of the page, on the phone:
 
 **Move the buttons.** Drag a button to move it, pinch it or use the slider to change its size. "Put them back" returns to the usual places. The tool keeps them for each phone, with separate places for the controller and for the eight buttons, held sideways or upright.
 
-![Moving the buttons on the phone](phone-edit.png)
+![Moving the buttons on the phone](images/phone-edit.png)
 
 **Gyroscope.** Turn the phone to aim, to steer, or to move the mouse: its use is chosen in the Motion tab, like for any controller, and a phone in three dimensions follows yours there. Browsers only share movements with a protected page, so the phone then opens one from the [website of the tool](https://xamel17.github.io/DS4-Windows-More-Better/phone.html). It asks if this page may reach the devices of your network: choose Allow, that is how it finds your PC. This works with recent versions of Chrome, Edge and Brave. The website only gives a small page that looks for the PC. The code and what you play are never sent to it.
 
@@ -223,7 +223,7 @@ On an iPhone, with Firefox, or without internet, the PC shows its own protected 
 
 When the gyroscope is on but nothing arrives, the phone says so in orange, and the Motion tab too, with what to do. Brave blocks the sensors at first: open its Settings, then Site settings, then Motion sensors, and turn them on.
 
-![The Motion tab with the gyroscope of a phone](phone-motion.png)
+![The Motion tab with the gyroscope of a phone](images/phone-motion.png)
 
 **Vibration.** An Android phone vibrates with the game when the page is open in Chrome. If the Test button of the Settings does nothing, take the phone out of silent mode, and raise "Media vibration" in its sound settings: pages use that one. No iPhone lets a page vibrate, and neither does Firefox. The speaker can hum instead, and the edges of the screen light up, stronger or weaker like the vibration.
 
@@ -235,13 +235,13 @@ A touch screen is not as quick or as precise as a real controller, and its delay
 
 ### PS4 and PS5
 
-![Controller view with a PS5 controller](playstation.png)
+![Controller view with a PS5 controller](images/playstation.png)
 
 DualShock 4, DualSense and DualSense Edge are read directly, by cable or Bluetooth, and can be seen by games as an Xbox 360, a PS4 or a PS5 controller. With the last two, the gyroscope and the touchpad go through as well. Close DS4Windows first, so that they do not both send the same buttons.
 
 ### Joy-Con
 
-![Controller view with two Joy-Con](joycon.png)
+![Controller view with two Joy-Con](images/joycon.png)
 
 1. Click Connect Joy-Con.
 2. Hold the small round button on the rail of each Joy-Con until its green lights run. The tool finds it and connects it.
@@ -302,7 +302,7 @@ With several controllers, each one is hidden on its own. If one is slow to appea
 
 New rule, Macro, then Record: play the sequence on the controller and click Finish. The buttons, their timing and both sticks are recorded. Turn "Record the sticks too" off to keep only the buttons.
 
-![A macro with sticks](macro.png)
+![A macro with sticks](images/macro.png)
 
 - Click a step to change it: its buttons, its length, and the direction of each stick by dragging the dot.
 - A stick that a step doesn't move stays free, so you can keep walking or aiming while the macro plays.
@@ -312,7 +312,7 @@ New rule, Macro, then Record: play the sequence on the controller and click Fini
 
 ## Recoil
 
-![Recoil rule](recoil.png)
+![Recoil rule](images/recoil.png)
 
 A recoil rule adds a push to the right stick while its button is held, on top of what you do with the stick. The button still reaches the game.
 
@@ -326,7 +326,7 @@ Many online games treat this as cheating and ban for it.
 
 ## Radial menu
 
-![Radial menu](radial.png)
+![Radial menu](images/radial.png)
 
 Choose Radial menu in a rule. Hold the button: a wheel shows up in the middle of the screen. Push the stick towards a choice and let go of the button to send it. With the stick back in the middle, nothing is sent. The game doesn't receive that stick until it is back in the middle.
 
@@ -353,7 +353,7 @@ Over Bluetooth, this controller passes itself off as a PS4 one and sends nothing
 
 ## Ready-made settings
 
-![Ready-made settings of a stick](sticks.png)
+![Ready-made settings of a stick](images/sticks.png)
 
 Each stick and each trigger has a "Ready-made settings" button at the top of its card. Choose one, play, and change it by hand if you want: it then says "Yours". Cancel brings the old settings back.
 
@@ -377,7 +377,7 @@ For a worn stick, [the measure](#stick-drift) is better: it corrects yours exact
 
 ## Stick drift
 
-![Stick drift measured and corrected](drift.png)
+![Stick drift measured and corrected](images/drift.png)
 
 Open Sticks and click Measure and correct. For each stick:
 
@@ -405,7 +405,7 @@ B cancels, and nothing changes. This needs the completely hidden mode and a game
 
 ## Vibration in the triggers
 
-![Vibration in the triggers](triggers.png)
+![Vibration in the triggers](images/triggers.png)
 
 Some controllers, like the G7 Pro and those of the Xbox One and Series, have a small motor in each trigger. Few PC games use them.
 
@@ -418,7 +418,7 @@ There is nothing to install: the driver of Windows already knows these motors, o
 
 ## Feel the sound of the game
 
-![Vibration made from the sound of the game](sound.png)
+![Vibration made from the sound of the game](images/sound.png)
 
 In the Triggers tab, under Vibration, turn on "Feel the sound of the game". Deep sounds like explosions and engines turn the strong motor, sharp ones like shots turn the light one. It works with any controller that vibrates. When the game sends its own vibration too, the strongest of the two is felt.
 
@@ -432,7 +432,7 @@ It has been felt in a game with a G7 Pro. With two controllers that play as one,
 
 ## Test of the controller
 
-![The page that tests a controller](test.png)
+![The page that tests a controller](images/test.png)
 
 In the Controllers tab, click Test. The page shows what the controller really sends, before any setting:
 
@@ -445,7 +445,7 @@ Handy before buying a used controller, or to know whether a problem comes from i
 
 ## Health of the controller
 
-![Health of the controller](health.png)
+![Health of the controller](images/health.png)
 
 In the Controllers tab, this card shows how the controller wears out. It counts while the tool is started, and shows:
 
@@ -481,7 +481,7 @@ An anti-cheat can block this driver or refuse to start a game. The controller th
 
 ## Calibrate the gyroscope
 
-![What the gyroscope got wrong, before and after](calibration.png)
+![What the gyroscope got wrong, before and after](images/calibration.png)
 
 No gyroscope is perfect: lying on a table, it still says that it turns a little, and a full turn is rarely counted as 360 degrees. In the Motion tab, click Calibrate. The page guides you, and the controller has to stay flat on a table.
 
@@ -505,7 +505,7 @@ This needs a game that accepts a mouse and a controller together.
 
 ## Gyroscope of the G7 Pro
 
-![Gyroscope of the G7 Pro](gyroscope.png)
+![Gyroscope of the G7 Pro](images/gyroscope.png)
 
 Open Motion and click Turn on. The controller disconnects for a few seconds, comes back in its Xbox mode, and the page shows it in 3D. Then choose what the movements do.
 
@@ -534,7 +534,7 @@ To use it as the gyroscope of a PS4 controller, with an emulator, or with the bu
 
 ## Keyboard and mouse
 
-![The keyboard and the mouse as a controller](keys.png)
+![The keyboard and the mouse as a controller](images/keys.png)
 
 For a game that only takes a controller, or for a second player without one.
 
@@ -578,7 +578,7 @@ A rule that starts a program or uses the Windows key arrives switched off, from 
 
 ## Library of profiles
 
-![The library, with a profile for Minecraft and everything it changes](library.png)
+![The library, with a profile for Minecraft and everything it changes](images/library.png)
 
 Under your profiles, click "Find one for your game". Type the name of a game, or what you want to do: "gyroscope", "mouse", "less to hold". The games that are open, or that already have a profile, come first. Then come the profiles made by players, with the name of their author and the newest at the top.
 
@@ -598,7 +598,7 @@ The tool downloads the list when you open this page, and again every minute whil
 
 ## Over the game
 
-![The controller drawn over the game](overlay.png)
+![The controller drawn over the game](images/overlay.png)
 
 The messages and the controller are turned on and off in the App tab, under "Over the game". "Edit" there opens the edit mode over the whole screen: drag them to where you want them, pull a corner to resize, and choose their colours in the panel. Enter keeps the changes, Esc drops them. The place suits any screen, whatever its size.
 
@@ -606,13 +606,13 @@ Like the radial menu, they are windows that the mouse goes through, so they can'
 
 ## Search
 
-![Looking for the dead zone](search.png)
+![Looking for the dead zone](images/search.png)
 
 Press Ctrl + F, or click the magnifier at the top of the window, and type a few letters: "vibration", "delay", "language". Enter opens the first answer at the right place, with a frame around it. The arrows choose another one. Everyday words work too, in the language of the tool, and small typing mistakes don't matter.
 
 ## When it doesn't work
 
-![Every step from the controller to the game](doctor.png)
+![Every step from the controller to the game](images/doctor.png)
 
 Click the question mark at the top of the window. The tool follows the whole way and puts a mark on each step:
 
