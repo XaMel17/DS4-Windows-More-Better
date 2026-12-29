@@ -280,7 +280,7 @@ The correction of stick drift has been tested with simulated worn sticks, not wi
 
 The full turn of the flick stick and the Disconnect button are new, and have only been tested with simulated controllers.
 
-The calibration of the gyroscope has only been tested with simulated controllers, whose errors were known. The same goes for the view that turns exactly like your hands.
+The calibration of the gyroscope has been tested on a real G7 Pro, and with simulated controllers whose errors were known. The view that turns exactly like your hands has only been tested with simulated ones.
 
 The gyroscope of the G7 Pro has been tested on the same controller. It is still recent, so tell me if a movement goes the wrong way.
 
